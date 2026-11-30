@@ -56,5 +56,5 @@ cd /path/to/Una && git pull && sudo bash install.sh
 docker compose pull && docker compose up -d
 ```
 
-- **多语言文档**：[简体中文](https://github.com/PHOENIX-collab-bot/Una/blob/main/README.md) · [English](https://github.com/PHOENIX-collab-bot/Una/blob/main/README.en.md) · [日本語](https://github.com/PHOENIX-collab-bot/Una/blob/main/README.ja.md) · [العربية](https://github.com/PHOENIX-collab-bot/Una/blob/main/README.ar.md)
+- **多语言文档**：[English (Default)](https://github.com/PHOENIX-collab-bot/Una/blob/main/README.md) · [简体中文](https://github.com/PHOENIX-collab-bot/Una/blob/main/README.zh-CN.md) · [日本語](https://github.com/PHOENIX-collab-bot/Una/blob/main/README.ja.md) · [العربية](https://github.com/PHOENIX-collab-bot/Una/blob/main/README.ar.md)
 - **完整更新日志**：[`CHANGELOG.md`](https://github.com/PHOENIX-collab-bot/Una/blob/main/CHANGELOG.md) · **技术架构**：[`docs/ARCHITECTURE.md`](https://github.com/PHOENIX-collab-bot/Una/blob/main/docs/ARCHITECTURE.md)

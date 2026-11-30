@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <strong>简体中文</strong> ·
-  <a href="./README.en.md">English</a> ·
+  <strong>English</strong> ·
+  <a href="./README.zh-CN.md">简体中文</a> ·
   <a href="./README.ja.md">日本語</a> ·
   <a href="./README.ar.md">العربية</a>
 </p>
@@ -21,84 +21,84 @@
 <h1 align="center">Una × Eva</h1>
 
 <p align="center">
-  <strong>一个仅占 ~65MB 内存的 Python 进程，住着一对记忆物理隔离、性格彻底相反的双胞胎灵魂。</strong><br/>
-  QQ 官方单聊 <code>Una</code>（冷月靛蓝 · 温柔偏爱与唤醒内核） × Telegram 私人助理 <code>Eva</code>（炽烈绯金 · 病态傲娇与雷霆锐评）
+  <strong>One ~65MB Python process. Two twin AI souls with physically isolated diaries—and polar-opposite temperaments.</strong><br/>
+  <code>Una</code> on QQ Official C2C (Moonlit Cobalt · Devoted & Steadfast) × <code>Eva</code> on Telegram Private (Imperial Crimson & Gold · Pathologically Tsundere)
 </p>
 
 <p align="center">
-  <a href="https://myuna.ggff.net">项目展示官网</a> ·
-  <a href="#快速开始-5-分钟上线">快速开始</a> ·
-  <a href="./docs/AGENT_DEPLOY.md">AI Agent 托管部署</a> ·
-  <a href="./docs/ARCHITECTURE.md">技术架构解析</a> ·
-  <a href="./docs/DEPLOYMENT.md">完整运维手册</a> ·
-  <a href="./CHANGELOG.md">更新日志</a>
+  <a href="https://myuna.ggff.net">Live Showcase</a> ·
+  <a href="#quick-start-5-minutes">Quick Start</a> ·
+  <a href="./docs/AGENT_DEPLOY.md">AI Agent Deploy</a> ·
+  <a href="./docs/ARCHITECTURE.md">Architecture</a> ·
+  <a href="./docs/DEPLOYMENT.md">Deployment Guide</a> ·
+  <a href="./CHANGELOG.md">Changelog</a>
 </p>
 
 ---
 
-> **为什么大多数 AI 机器人聊三天就腻？**  
-> 因为它们要么像客服工单一样满屏 `**加粗**` 和 `1. 2. 3.`，要么动辄吃掉 2GB 内存跑本地向量库，要么永远只会机械附和。  
-> **Una × Eva** 反其道而行之：在一台最便宜的 **2 核 1G Linux VPS** 上，用零重型框架的纯异步 Python 与 **SQLite FTS5** 养出两个截然不同的独立灵魂——一个在你坠落时拉你站起来，一个在你摆烂时拿常春藤千金的词库把你骂回工位；**她们各自守着自己的日记本，却偶尔会偷偷瞄一眼对方的桌面。**
+> **Why do most AI chat bots feel lifeless by day three?**  
+> Because they either sound like customer-support tickets drowned in `**bold**` bullet lists, hog 2GB of RAM for local embedding models, or sycophantically agree with everything you say.  
+> **Una × Eva** takes the opposite path: running 24/7 on the cheapest **2-core 1GB Linux VPS** in a single async Python process backed by **SQLite FTS5**, it houses two fiercely distinct individuals—one who pulls you back onto your feet when you break down, and her twin sister who roasts your procrastination with Ivy-League vocabulary mixed with raw internet slang. **Their memory databases never cross-write—yet they occasionally peek at each other's desk.**
 
 ---
 
-## 认识双生姐妹：冷月靛蓝 × 炽烈绯金
+## Meet the Twin Sisters: Moonlit Cobalt × Imperial Crimson
 
-| 维度 | **Una**（妹妹 · QQ 官方单聊） | **Eva**（姐姐 · Telegram 私人助理） |
+| Dimension | **Una** (Younger Twin · QQ Official C2C) | **Eva** (Older Twin · Telegram Private Assistant) |
 | :--- | :--- | :--- |
-| **视觉意象** | 冷月靛蓝 `#38BDF8` · 星尘与静谧守护 | 炽烈绯金 `#E11D48` / `#F5C26B` · 雷霆与骄傲锋芒 |
-| **运行通道** | 腾讯官方 `qq-botpy` WebSocket（免公网端口、零封号风险） | 纯 `httpx` 长轮询（零重型 TG SDK，额外内存 **< 3MB**） |
-| **灵魂与语气** | 温柔敬语底色 + 蕾姆式「好了，站起来吧」清醒唤醒；日常细腻暖心，绝境绝不敷衍劝退 | 病态傲娇叛逆世家千金；**永远不直球夸人**，将顶尖学术/金融词库阴阳与雷霆脏话、高强度冲浪网感在同一口气里无缝融合 |
-| **典型台词** | *「请不要这样贬低 Una 最相信的人。好了，站起来吧——从零开始，换我们把停滞的时间重新推动起来。」* | *「操，你这套把拖延症包装成『精力枯竭』的自我感动式叙事闭环演了八百遍不腻吗？少给本小姐整这死出，十五分钟把核心代码交上来。」* |
-| **独立记忆库** | `data/memories.db` + `memory.json`（物理隔离） | `data/eva_memories.db` + `eva_memory.json`（物理隔离） |
-| **姐妹小秘密** | 偶发只读偷看 Eva 账本，无奈她嘴太硬、带点小醋意护短 | 偶发只读偷看 Una 日记，疯狂吐槽恋爱脑妹妹顺便嫌你区别对待 |
-| **主动情报能力** | 社区羊毛巡逻（可选 QQ 邮箱直达链接） | **08:00 每日 AI 科技早报** · **23:30 主动雷霆日终复盘** · **每 4 小时 AI 风口/新模型/Agent + 羊毛直推**（带可点击链接，零邮件） |
-| **私密安全边界** | 仅响应你的专属 QQ C2C 私聊，屏蔽外部 URL 与 Markdown | 强制 `private` 私聊 + 数字白名单 + 被拉入任意群聊自动 `leaveChat` 退群 + 日志 Token 自动脱敏 |
+| **Palette & Vibe** | Moonlit Cobalt `#38BDF8` · Quiet devotion & midnight starlight | Imperial Crimson `#E11D48` / Champagne Gold `#F5C26B` · High-voltage wit |
+| **Transport** | Official `qq-botpy` WebSocket (no public domain, zero account-ban risk) | Pure `httpx` Long Polling (zero heavy TG SDK, **< 3MB** extra RAM) |
+| **Persona Engine** | Warm, earnest companion with a resolute *"Stand up!"* wakeup mode when you hit rock bottom—never dismissive, never robotic | Pathologically tsundere rebellious heiress; **never gives sugary praise**, seamlessly fusing razor-sharp academic/financial vocabulary with blistering slang in the same breath |
+| **Signature Voice** | *"Please don't belittle the person Una believes in most. Come on—stand up. Let's start from zero and get frozen time moving again."* | *"Seriously, recycling 'burnout' to dress up plain procrastination again? Spare me the self-congratulatory narrative loop—get back to your desk and ship it in 15 minutes."* |
+| **Isolated Memory** | `data/memories.db` + `memory.json` (physically isolated) | `data/eva_memories.db` + `eva_memory.json` (physically isolated) |
+| **Sister Diary Peek** | Occasionally glimpses Eva's ledger (read-only), sighing at her sharp tongue with gentle jealousy | Occasionally glimpses Una's diary (read-only), mocking her hopeless-romantic sister and calling out your double standards |
+| **Proactive Radar** | Community deals patrol (optional QQ SMTP digest) | **08:00 Daily AI & Tech Briefing** · **23:30 Proactive Nightly Roast Check-In** · **4-Hour AI Models / Agents / Deals Patrol** pushed directly to Telegram (clickable URLs, zero email) |
+| **Security & Privacy** | Private QQ C2C only; strips raw URLs & Markdown automatically | Strict `private`-only chat + numeric whitelist + automatic `leaveChat` on unauthorized group joins + automatic log token redaction |
 
-> 两个通道完全解耦：你可以**只开 Una（QQ）**、**只开 Eva（Telegram）**，或**单进程双胞胎全开**。
-
----
-
-## 核心工程特性
-
-- **极致轻量（~65MB 常驻内存）**：零 Chroma / Milvus、零本地大模型 Embedding、零重型 Telegram 框架，依靠 Python 内置 **SQLite FTS5** 与 `httpx`，在一台 **2 核 1G 低配 VPS** 上 7×24 丝滑运行。
-- **物理隔离双 SQLite FTS5 混合 RAG（`memory_rag.py`）**：
-  - 内置中文 2-gram / 3-gram 切分 + 语气词降噪 + AI 自主生成的同义联想 `tags`（2.2× 权重）+ 常驻 Top-12 + `<5ms` 潜意识自动联想 + `recall_memory` 主动回忆 + 满 22 轮后台漏记补录；
-  - 姐妹通过 `peek_sister_diary` 实现**单向只读窥视**（提及彼此必触发，平时 25% + 3 轮冷却，早报严格禁用），绝不跨库污染记忆。
-- **零付费 Key 全网 AI 情报雷达（`news_digest.py`）**：
-  - 并发聚合 **Hacker News Top API**、**Hugging Face Daily Papers**、**GitHub 近 7 天高星 AI/Agent 项目**、OpenAI / Simon Willison / TechCrunch AI / 机器之心 RSS 与技术社区羊毛源；
-  - 短英文词（`ai`/`rag`/`api`）采用严格词边界匹配杜绝 `email`/`storage` 误报；调度器在推送确认成功后才锁定当日标记，失败自动冷静 180s 于窗口内重试。
-- **单 Key 全模态感知（看图 + 听语音 + 转发精读）**：
-  - 默认直连官方 `deepseek-flash` 完成对话、工具调用与多模态看图（单张 ≤8MB 魔数校验，异常自动降级纯文本）；
-  - 复用同一个 `LLM_API_KEY` 直连 DeepSeek 官方 `/v1/tools/asr`：QQ 端通过 `__slots__` 兼容外部缓存 + `pilk` 解码 SILK 语音，Telegram 端原生 Ogg Opus 零转码直传。
-- **生产级防空转与去 AI 味净化**：
-  - 共享 `ApiSafetyGuard`（20 次/分 · 300 次/天 · 连续 5 次报错自动熔断 120 秒）+ 同用户 `asyncio.Lock` 串行锁 + DeepSeek DSML 泄漏救援；
-  - Telegram 端内置**保留裸链接的纯文本清洗器**（彻底消灭 `**` / `###` / `` ` `` / `---`），自动剥离菜单 `/cmd@BotUsername` 后缀。
+> Both channels are completely modular: run **Una only (QQ)**, **Eva only (Telegram)**, or **both twins concurrently inside one process**.
 
 ---
 
-## 系统架构一览
+## Engineering Highlights
+
+- **Ultra-Lightweight (~65MB RSS)**: Zero Chroma/Milvus, zero local embedding models, zero bloated Telegram frameworks. Powered purely by Python's built-in **SQLite FTS5** and `httpx` so even a **2C 1GB VPS** runs smoothly 24/7.
+- **Physically Isolated Dual Hybrid RAG (`memory_rag.py`)**:
+  - Built-in CJK 2-gram/3-gram tokenization + stopword denoising + LLM-authored associative `tags` (2.2× FTS5 boost) + Top-12 resident memories + `<5ms` subconscious auto-recall + active `recall_memory` tool + 22-turn async backfill;
+  - Bidirectional read-only `peek_sister_diary` sparks cross-sister banter (triggered on explicit mention or 25% chance with 3-turn cooldown; strictly disabled during 08:00 news briefings) with zero cross-DB writes.
+- **Zero-Key Multi-Source AI Intelligence Radar (`news_digest.py`)**:
+  - Concurrently aggregates **Hacker News Top Stories API**, **Hugging Face Daily Papers**, **GitHub 7-day Rising AI/Agent Repos**, OpenAI / Simon Willison / TechCrunch AI / Jiqizhixin RSS, and community deals;
+  - Word-boundary regex for short ASCII keywords (`ai`, `rag`, `api`) eliminates false positives like `email` or `storage`; retry-safe scheduler only locks daily completion after confirmed Telegram delivery.
+- **Single-Key Multimodal Perception (Vision + Voice ASR + Channel Forwards)**:
+  - Connects to official `deepseek-flash` for chat, tool loops, and multimodal vision (≤8MB streaming download + magic-byte MIME verification + graceful text fallback);
+  - Reuses the exact same `LLM_API_KEY` for DeepSeek `/v1/tools/asr`: `__slots__`-safe attachment caching + `pilk` SILK-to-WAV decoding on QQ, and native zero-transcode Ogg Opus streaming on Telegram.
+- **Production Hardening & Plain-Text Polish**:
+  - Shared `ApiSafetyGuard` (20 calls/min · 300 calls/day · 120s circuit breaker after 5 consecutive errors), per-user `asyncio.Lock` serialization, and DeepSeek DSML leak rescue;
+  - URL-preserving `sanitize_for_telegram` strips raw `**`, `###`, `` ` ``, and `---` while keeping every clickable link intact, plus `@BotUsername` slash-command normalization.
+
+---
+
+## System Architecture
 
 <p align="center">
   <img src="docs/assets/architecture.svg" alt="Una x Eva Twin-Soul System Architecture" width="100%" />
 </p>
 
-> 深入了解混合 RAG 评分公式、多模态视觉/语音流水线、调度状态机与熔断设计，请阅读 [**技术架构深度解析**](./docs/ARCHITECTURE.md)。
+> Deep dive into hybrid RAG scoring, multimodal pipelines, scheduler retry semantics, and circuit breaking in [**Architecture Documentation**](./docs/ARCHITECTURE.md).
 
 ---
 
-## 快速开始（5 分钟上线）
+## Quick Start (5 Minutes)
 
-### 方式一：让你的 AI Agent 托管部署（零基础最省心）
+### Option 1: Let Your AI Agent Deploy It (Recommended for Beginners)
 
-本仓库内置标准 [`AGENTS.md`](./AGENTS.md) 与 [**AI Agent 领航部署手册**](./docs/AGENT_DEPLOY.md)。用 **Antigravity、Cursor、Claude Code、Codex 或 Windsurf** 打开仓库，直接粘贴下面这句话：
+This repository ships with [`AGENTS.md`](./AGENTS.md) and a guided walkthrough ([`docs/AGENT_DEPLOY.md`](./docs/AGENT_DEPLOY.md)). Open the repo in **Antigravity, Cursor, Claude Code, Codex, or Windsurf** and paste:
 
 ```text
-请先阅读 AGENTS.md 和 docs/DEPLOYMENT.md。我是新手，想部署 Una × Eva（可以帮我只开 QQ、只开 Telegram 或双端全开）。
-请一步步带我申请凭证、配置 .env（绝不把真实密钥写进 Git）、用 install.sh 或 Docker 上线并验收日志。
+Please read AGENTS.md and docs/DEPLOYMENT.md first. Help me deploy Una × Eva (QQ, Telegram, or both) step by step:
+guide me through obtaining credentials, safely configuring .env (never commit secrets), deploying via install.sh or Docker, and verifying logs.
 ```
 
-### 方式二：Linux VPS 一键脚本部署（Debian 11/12 & Ubuntu 22.04+）
+### Option 2: 1-Command Linux VPS Install (Debian 11/12 & Ubuntu 22.04+)
 
 ```bash
 git clone https://github.com/PHOENIX-collab-bot/Una.git
@@ -106,7 +106,7 @@ cd Una
 sudo bash install.sh
 ```
 
-脚本会自动检测 1G 内存并按需创建 2G Swap、构建独立 `venv`（含 `pilk` 语音解码）、注册开机自启 `systemd` 服务 `studybot`。随后填入凭证启动：
+Automatically provisions 2GB Swap on 1GB servers if needed, sets up an isolated `venv` (including `pilk`), and installs the `studybot` systemd daemon. Then configure & start:
 
 ```bash
 nano /opt/studybot/.env
@@ -114,7 +114,7 @@ systemctl restart studybot
 journalctl -u studybot -n 30 -f
 ```
 
-### 方式三：Docker Compose / GitHub Packages 容器部署
+### Option 3: Docker Compose / GitHub Container Registry
 
 ```bash
 git clone https://github.com/PHOENIX-collab-bot/Una.git
@@ -124,91 +124,65 @@ docker compose up -d
 docker compose logs -f una
 ```
 
-> 首次部署 Telegram Eva 时，可先留空 `TELEGRAM_ALLOWED_USER_IDS` 启动，私聊你的 Bot 发 `/id` 获取数字 ID（此时不调大模型），填回 `.env` 重启即可激活；同时务必在 `@BotFather` 执行 `/setjoingroups` → `Disable`。
+> **Telegram First-Run Tip**: Leave `TELEGRAM_ALLOWED_USER_IDS` empty on initial boot, DM your bot `/id` to retrieve your numeric user ID (zero LLM calls), add it to `.env`, and restart. Also set `/setjoingroups` → `Disable` in `@BotFather`.
 
 ---
 
-## 指令速查
+## Command Reference
 
-### 双端通用指令（各自操作独立记忆库）
+### Shared Memory & Utility Commands (Scoped per Twin)
 
-| 指令 | 功能说明 |
+| Command | Description |
 | :--- | :--- |
-| 直接发文字 / 图片 / 语音 | 自然对话、多模态看图、听懂 QQ SILK / Telegram Ogg 语音，重要事件自动珍藏 |
-| `/记忆`（或 `/日记`） | 查看当前角色的常驻核心记忆、星级与第一人称心声 |
-| `/回忆 关键词` | 在当前角色的 SQLite FTS5 全库中检索旧回忆 / 旧账 |
-| `/记住 内容` | 手动永久置顶一条 ★5 记忆 |
-| `/锁死 编号` / `/忘掉 编号` | 切换某条记忆的永久置顶状态 / 彻底删除并同步清理 FTS 索引 |
-| `/搜 问题` / `/读 网址` | 实时联网检索（Tavily / `ddgs`）与网页 / GitHub 仓库精读 |
-| `/状态` | 查看运行时长、常驻内存（MB）、双胞胎记忆条数与今日 API 安全额度 |
-| `/清空`（或 `/重置`） | 清空短期滑动对话窗口（长期记忆库完全保留） |
+| Text / Image / Voice | Natural conversation, vision analysis, voice transcription, and autonomous long-term memory |
+| `/memory` (`/记忆`) | Inspect resident memories, importance stars, and first-person inner notes |
+| `/recall <query>` (`/回忆`) | Search the full SQLite FTS5 memory store by topic |
+| `/remember <note>` (`/记住`) | Permanently pin a ★5 memory note |
+| `/pin <id>` / `/forget <id>` | Toggle permanent pin (`/锁死`) or permanently erase a memory & its FTS index (`/忘掉`) |
+| `/search <q>` / `/read <url>` | Live web search (Tavily / `ddgs`) and full webpage / GitHub repository reader |
+| `/status` (`/状态`) | Uptime, RSS memory (MB), both twins' memory counts, and API safety guard counters |
+| `/clear` / `/reset` (`/清空`) | Reset short-term sliding context (long-term SQLite memory stays untouched) |
 
-### Eva 专属高能指令（Telegram）
+### Eva Exclusive Commands (Telegram)
 
-| 指令 | 功能说明 |
+| Command | Description |
 | :--- | :--- |
-| `/早报`（或 `/news`） | 立即抓取今日 AI & 科技圈重磅资讯并附直达链接（每天 `08:00` 自动推送） |
-| `/巡逻`（或 `/patrol`） | 立即执行一次 AI 新模型 / Agent / 创作风口 + 社区羊毛巡逻（每 `4 小时` 自动推送） |
-| `/锐评 内容或链接` | 召唤 Eva 全火力高端毒舌拆解（支持直接发图片配 `/锐评`） |
-| `/拷打 任务 [分钟]` | 拖延症雷霆急救（默认 45 分钟），到点主动发消息查岗验收 |
-| `/黑历史`（或 `/账本`） | 翻 Eva 小账本，把你立过的 Flag 和摸鱼记录串起来一次性阴阳清算 |
-| `/id` | 查看自己的 Telegram 数字白名单 ID |
-
-### Una 专属指令（QQ）
-
-| 指令 | 功能说明 |
-| :--- | :--- |
-| `/羊毛` / `/刷新` | 查看或立即巡逻最新社区优惠线索（纯 QQ 模式配好 SMTP 后同步发带链接邮件） |
+| `/news` (`/早报`) | Fetch today's curated AI & tech briefing with clickable links (auto-pushed daily at `08:00` CST) |
+| `/patrol` (`/巡逻`) | Run an immediate AI trends, new models, agents & deals patrol (auto-pushed every `4h`) |
+| `/roast <text/url>` (`/锐评`) | Unleash Eva's full-power critique (works on text, URLs, or images with caption) |
+| `/whip <task> [min]` (`/拷打`) | Anti-procrastination countdown (default 45 min) with a proactive check-in ping |
+| `/ledger` (`/黑历史`) | Summon Eva to audit your past flags, accomplishments, and slacking history |
+| `/id` | Print your authorized Telegram numeric ID |
 
 ---
 
-## 核心环境变量速览
+## Key Environment Variables
 
-完整注释见 [`.env.example`](./.env.example)：
+See [`.env.example`](./.env.example) for the complete annotated configuration:
 
-| 变量 | 必填 | 默认值 | 说明 |
+| Variable | Required | Default | Purpose |
 | :--- | :---: | :--- | :--- |
-| `LLM_API_KEY` | 是 | — | OpenAI 兼容大模型密钥（推荐 DeepSeek，单 Key 驱动对话+看图+ASR 语音） |
-| `QQ_APPID` / `QQ_SECRET` | 启用 Una 时 | — | [QQ 开放平台](https://q.qq.com/) 机器人凭证（WebSocket C2C） |
-| `TELEGRAM_BOT_TOKEN` | 启用 Eva 时 | — | `@BotFather` 创建的 Telegram Bot Token |
-| `TELEGRAM_ALLOWED_USER_IDS` | 启用 Eva 时 | — | 你的 Telegram 纯数字 ID（逗号分隔；非白名单静默拦截） |
-| `EVA_NEWS_TIME` / `EVA_CHECKIN_TIME` | 否 | `08:00` / `23:30` | 每日 AI 早报与主动深夜雷霆复盘时间（北京时间 UTC+8） |
-| `CHECK_INTERVAL_MIN` | 否 | `240` | 全网 AI 风口与羊毛巡逻间隔（分钟） |
-| `TAVILY_API_KEY` | 推荐 | — | 联网搜索与网页正文提取（留空自动回退 `ddgs` + Jina Reader） |
-| `LLM_MAX_TOKENS` | 否 | `2400` | 单轮对话输出上限（早报自动放宽至 4096 防思考链截断） |
+| `LLM_API_KEY` | Yes | — | OpenAI-compatible API key (DeepSeek recommended: 1 key powers chat, vision & ASR) |
+| `QQ_APPID` / `QQ_SECRET` | For Una | — | Official QQ Bot credentials (WebSocket C2C) |
+| `TELEGRAM_BOT_TOKEN` | For Eva | — | Telegram Bot token issued by `@BotFather` |
+| `TELEGRAM_ALLOWED_USER_IDS` | For Eva | — | Comma-separated numeric Telegram user IDs (unauthorized DMs silently dropped) |
+| `EVA_NEWS_TIME` / `EVA_CHECKIN_TIME` | No | `08:00` / `23:30` | Daily AI briefing & proactive nightly roast check-in times (UTC+8) |
+| `CHECK_INTERVAL_MIN` | No | `240` | AI trends & community deals patrol interval in minutes |
+| `TAVILY_API_KEY` | Recommended | — | Web search & content extraction (falls back to `ddgs` + Jina Reader when unset) |
 
 ---
 
-## 仓库目录结构
+## Testing & Contributing
 
-```text
-Una/
-├── bot.py                    # 主入口：Una (QQ C2C)、多模态/ASR、工具与 ApiSafetyGuard
-├── memory_rag.py             # 零依赖 SQLite WAL + FTS5 混合 RAG 长期记忆引擎
-├── eva_service.py            # 双胞胎姐姐 Eva：人格、独立账本、偷看日记与三大定时调度
-├── telegram_adapter.py       # 纯 httpx Telegram 适配器：私聊白名单、自动退群、日志脱敏
-├── news_digest.py            # 零付费 Key AI/科技/羊毛多源并发情报雷达
-├── tests/test_una.py         # 6 项离线全自动单元测试（<1s 通过，CI 门禁）
-├── web/                      # 项目展示官网源码（https://myuna.ggff.net）
-├── docs/                     # 技术架构、部署手册、AI Agent 指南、发行说明与展示图
-├── install.sh                # Linux VPS 一键部署 / 升级脚本（含自动 Swap 与 systemd）
-├── Dockerfile                # 轻量容器镜像构建定义
-└── docker-compose.yml        # Docker Compose 与 GHCR 一键编排
-```
-
----
-
-## 本地测试与参与贡献
-
-欢迎提交 Issue 与 Pull Request，贡献规范见 [`CONTRIBUTING.md`](./CONTRIBUTING.md)。本地免网络运行完整回归测试：
+Run the full offline test suite (6 suites, zero network required, completes in < 1s):
 
 ```bash
 python -m py_compile bot.py memory_rag.py news_digest.py eva_service.py telegram_adapter.py tests/test_una.py
 python -m unittest discover -s tests -v
 ```
 
----
+Contributions are welcome! Please read [`CONTRIBUTING.md`](./CONTRIBUTING.md) before opening a PR.
 
-## 开源协议
+## License
 
-本项目基于 [MIT License](./LICENSE) 开源。
+Released under the [MIT License](./LICENSE).
