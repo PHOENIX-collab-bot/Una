@@ -137,7 +137,7 @@ API_MAX_CALLS_PER_MIN = _env_int("API_MAX_CALLS_PER_MIN", 20, 5)
 API_MAX_CALLS_PER_DAY = _env_int("API_MAX_CALLS_PER_DAY", 300, 50)
 API_ERR_BREAKER_THRESHOLD = 5
 API_ERR_BREAKER_COOLDOWN_SEC = 120
-LLM_MAX_TOKENS = 1200
+LLM_MAX_TOKENS = _env_int("LLM_MAX_TOKENS", 2400, 600)
 
 # 使用外部有界字典缓存原始附件与已处理 msg_id（彻底兼容 __slots__ 类，杜绝 AttributeError 与重连重放）
 RAW_ATTACHMENTS_CACHE: OrderedDict[str, list] = OrderedDict()
@@ -207,6 +207,10 @@ async def safe_chat_completion(**kwargs):
     try:
         resp = await llm_client.chat.completions.create(**kwargs)
         api_guard.record_success()
+        if getattr(resp, "choices", None) and getattr(resp.choices[0], "finish_reason", None) == "length":
+            usage = getattr(resp, "usage", None)
+            comp_tok = getattr(usage, "completion_tokens", "?") if usage else "?"
+            print(f"[LLM TRUNCATED] 输出触及 max_tokens={kwargs.get('max_tokens')} 上限 (completion_tokens={comp_tok})")
         return resp
     except Exception as e:
         api_guard.record_error(e)
@@ -1189,7 +1193,7 @@ category 只能从以下选项选：约定与羁绊、情绪与心事、目标�
                 model=LLM_MODEL,
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0.2,
-                max_tokens=600,
+                max_tokens=1500,
             )
             raw = (resp.choices[0].message.content or "").strip()
             raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.I | re.S).strip()
@@ -1656,7 +1660,7 @@ async def summarize_deals_with_persona(deals: list[dict]) -> tuple[bool, str, li
             {"role": "user", "content": prompt},
         ],
         temperature=0.4,
-        max_tokens=900,
+        max_tokens=2400,
     )
     return parse_deals_selection(resp.choices[0].message.content or "", batch)
 

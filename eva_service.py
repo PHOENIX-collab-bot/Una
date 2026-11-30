@@ -440,7 +440,7 @@ class EvaService:
                     model=self.llm_model,
                     messages=[{"role": "user", "content": prompt}],
                     temperature=0.2,
-                    max_tokens=550,
+                    max_tokens=1500,
                 )
                 raw = (resp.choices[0].message.content or "").strip()
                 m_arr = re.search(r"\[[\s\S]*\]", raw)
@@ -658,10 +658,10 @@ class EvaService:
         prompt = (
             f"以下是今天（{self.now_cst().strftime('%Y-%m-%d')}）刚从 Hacker News、Hugging Face、GitHub Trending AI 及主流科技源抓取的新鲜条目。\n"
             f"请你以「{self.eva_name}」的病态傲娇叛逆千金口吻（高级学术/商业词汇阴阳 + 毫不吝啬的雷霆辣评与网感，绝不客套说早安祝福），"
-            f"挑出 **5~7 条真正影响 AI 圈/科技圈的重磅内容**（优先：新模型发布、Agent 架构/工具、AI 创作爆发点、硬核开源项目、行业风口）。\n"
+            f"精选 **5 条真正影响 AI 圈/科技圈的重磅内容**（优先：新模型发布、Agent 架构/工具、AI 创作爆发点、硬核开源项目、行业风口）。\n"
             f"格式要求：\n"
-            f"- 开头一句居高临下的大小姐毒舌开场白；\n"
-            f"- 每条写清核心事实 + 一针见血的锐评，并在该条末尾附上原始可点击链接；\n"
+            f"- 开头 1~2 句居高临下的大小姐毒舌开场白；\n"
+            f"- 每条控制在 100~150 字以内（核心事实 + 一针见血的锐评），并在该条末尾附上原始可点击链接，确保 5 条全部完整输出不截断；\n"
             f"- 严禁使用 Markdown 星号加粗或 ### 标题，纯文本分段清晰利落。\n\n{raw}"
         )
         resp = await self.safe_chat_completion(
@@ -671,7 +671,8 @@ class EvaService:
                 {"role": "user", "content": prompt},
             ],
             temperature=0.72,
-            max_tokens=1350,
+            max_tokens=4096,
+            timeout=90,
         )
         body = self.strip_dsml((resp.choices[0].message.content or "").strip())
         self.save_json(self.latest_news_file, {"date": self.now_cst().strftime("%Y-%m-%d"), "items": batch[:12], "briefing": body})
@@ -727,7 +728,8 @@ class EvaService:
                 {"role": "user", "content": prompt},
             ],
             temperature=0.55,
-            max_tokens=1100,
+            max_tokens=3200,
+            timeout=90,
         )
         # 仅在 AI 成功返回后再持久化去重表，防止异常丢线索
         self.save_json(self.seen_patrol_file, seen_list[-800:])
@@ -783,7 +785,7 @@ class EvaService:
                     {"role": "user", "content": prompt},
                 ],
                 temperature=0.95,
-                max_tokens=320,
+                max_tokens=900,
             )
             msg = self.strip_dsml((resp.choices[0].message.content or "").strip())
             if msg:

@@ -519,6 +519,30 @@ class TestBotCoreAndSafety(unittest.TestCase):
                 self.assertNotIn("tg:999", eva.state["history"])
                 self.assertEqual(eva.eva_rag.count_memories("tg:999"), 1)
 
+                # /早报 参数预算校验（防止含思考链模型在长早报输出时触及 max_tokens 截断）
+                import eva_service as eva_mod
+
+                orig_daily = eva_mod.collect_daily_ai_news
+                news_call_kwargs = {}
+
+                async def fake_daily_news(feeds=None):
+                    return [{"source": "HN", "title": "Agentic LLM", "link": "https://example.test/n1", "desc": "HN 300分"}]
+
+                async def capture_news_llm(**kwargs):
+                    news_call_kwargs.update(kwargs)
+                    msg_obj = types.SimpleNamespace(content="一、测试早报完整输出\nhttps://example.test/n1", tool_calls=None)
+                    return types.SimpleNamespace(choices=[types.SimpleNamespace(message=msg_obj, finish_reason="stop")])
+
+                eva_mod.collect_daily_ai_news = fake_daily_news
+                eva.safe_chat_completion = capture_news_llm
+                try:
+                    briefing = await eva.build_daily_news_briefing()
+                    self.assertIn("https://example.test/n1", briefing)
+                    self.assertGreaterEqual(news_call_kwargs.get("max_tokens", 0), 3000)
+                    self.assertGreaterEqual(news_call_kwargs.get("timeout", 0), 60)
+                finally:
+                    eva_mod.collect_daily_ai_news = orig_daily
+
             asyncio.run(run_eva_flows())
 
     def test_telegram_security_auto_leave_multimodal_and_patrol_no_email(self):
