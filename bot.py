@@ -126,6 +126,8 @@ ARCHIVE_BATCH_TURNS = 6
 RESIDENT_MEMORY_LIMIT = 12
 AUTO_RECALL_LIMIT = 6
 backfill_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+chat_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+_BG_TASKS: set[asyncio.Task] = set()
 
 # 多模态识图、语音听觉与防空转烧 Token 熔断保护配置
 MAX_IMAGES_PER_MSG = 3
@@ -365,7 +367,7 @@ def load_json(path: Path, default):
 
 def save_json(path: Path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp_path = path.with_name(f".{path.name}.{os.getpid()}.{time.time_ns()}.tmp")
     tmp_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     os.replace(tmp_path, path)
 
@@ -388,10 +390,19 @@ def strip_dsml(text: str) -> str:
 
 def sanitize_for_qq(text: str) -> str:
     """QQ 官方机器人禁止回复未备案白名单链接，并清除偶发 DSML 标签与生硬 Markdown 符号"""
-    text = strip_dsml(text)
+    text = strip_dsml(text).replace("\r\n", "\n")
+    text = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r"\1 [链接已省略]", text)
     text = re.sub(r"https?://\S+", "[链接已省略]", text)
-    text = re.sub(r"\*\*(.*?)\*\*", r"\1", text)
-    text = re.sub(r"^#{1,6}\s+", "", text, flags=re.M)
+    text = re.sub(r"```[a-zA-Z0-9_-]*\n?", "", text)
+    text = text.replace("```", "")
+    text = re.sub(r"`([^`\n]+)`", r"\1", text)
+    text = re.sub(r"(?m)^\s*#{1,6}\s+", "", text)
+    text = re.sub(r"(?m)^\s*>\s?", "", text)
+    text = re.sub(r"(?m)^\s*[-*_]{3,}\s*$", "", text)
+    text = re.sub(r"\*\*(.+?)\*\*", r"\1", text, flags=re.S)
+    text = re.sub(r"__(.+?)__", r"\1", text, flags=re.S)
+    text = re.sub(r"(?<!\*)\*([^*\n]+)\*(?!\*)", r"\1", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
     if len(text) > 1450:
         text = text[:1420] + "\n…"
     return text.strip()
@@ -1238,7 +1249,9 @@ def save_turn(user_id: str, user_text: str, assistant_text: str):
         to_archive = history[: ARCHIVE_BATCH_TURNS * 2]
         memory_store["history"][user_id] = history[ARCHIVE_BATCH_TURNS * 2 :]
         save_json(MEMORY_FILE, memory_store)
-        asyncio.create_task(backfill_missed_memories(user_id, to_archive))
+        t = asyncio.create_task(backfill_missed_memories(user_id, to_archive))
+        _BG_TASKS.add(t)
+        t.add_done_callback(_BG_TASKS.discard)
     else:
         save_json(MEMORY_FILE, memory_store)
 
@@ -1823,6 +1836,8 @@ class CompanionBotClient(botpy.Client):
         super().__init__(*args, **kwargs)
         self._watcher_started = False
         self._eva_started = False
+        self._watcher_task: asyncio.Task | None = None
+        self._eva_task: asyncio.Task | None = None
 
     async def on_ready(self):
         fts_mode = "SQLite FTS5" if memory_rag.fts_enabled else "SQLite 兼容检索"
@@ -1833,10 +1848,10 @@ class CompanionBotClient(botpy.Client):
         )
         if not self._watcher_started and DEAL_EMAIL_ENABLED:
             self._watcher_started = True
-            asyncio.create_task(self.deal_watcher_loop())
+            self._watcher_task = asyncio.create_task(self.deal_watcher_loop())
         if not self._eva_started and TELEGRAM_BOT_TOKEN:
             self._eva_started = True
-            asyncio.create_task(build_telegram_adapter().run_forever())
+            self._eva_task = asyncio.create_task(build_telegram_adapter().run_forever())
 
     async def deal_watcher_loop(self):
         await asyncio.sleep(5)
@@ -1850,6 +1865,25 @@ class CompanionBotClient(botpy.Client):
             await asyncio.sleep(CHECK_INTERVAL_MIN * 60)
 
     async def handle_message(
+        self,
+        user_id: str,
+        text: str,
+        image_data_urls: list[str] | None = None,
+        failed_images: int = 0,
+        voice_transcripts: list[str] | None = None,
+        failed_voices: int = 0,
+    ) -> str:
+        async with chat_locks[user_id]:
+            return await self._handle_message_locked(
+                user_id,
+                text,
+                image_data_urls=image_data_urls,
+                failed_images=failed_images,
+                voice_transcripts=voice_transcripts,
+                failed_voices=failed_voices,
+            )
+
+    async def _handle_message_locked(
         self,
         user_id: str,
         text: str,
@@ -2003,7 +2037,7 @@ class CompanionBotClient(botpy.Client):
             return f"嗯，{BOT_NAME}已经轻轻抹掉 #{mid}「{item['content']}」这条记录啦。"
 
         if text.startswith("/搜") or text.startswith("/search"):
-            q = re.sub(r"^/(搜|search)\s*", "", text).strip()
+            q = re.sub(r"^/(?:搜索|搜|search)\s*", "", text).strip()
             if not q:
                 return f"想让{BOT_NAME}去查什么呢？像这样说就好：/搜 2026黑五 VPS 推荐"
             return await force_search_and_answer(user_id, q)
@@ -2021,7 +2055,11 @@ class CompanionBotClient(botpy.Client):
 
         if text in ("/刷新", "/refresh"):
             summary, count = await patrol_deals(force_email=True)
-            tip = f"（带链接的完整版{BOT_NAME}也已经发到{USER_NICKNAME}的 QQ 邮箱啦。）" if (count > 0 and SMTP_USER) else ""
+            tip = (
+                f"（带链接的完整版{BOT_NAME}也已经发到{USER_NICKNAME}的 QQ 邮箱啦。）"
+                if (count > 0 and DEAL_EMAIL_ENABLED and SMTP_USER and SMTP_PASS)
+                else ""
+            )
             return f"{summary}\n{tip}".strip()
 
         return await chat_with_companion(user_id, text)

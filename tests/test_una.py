@@ -715,6 +715,151 @@ class TestBotCoreAndSafety(unittest.TestCase):
                 else:
                     sys.modules[k] = prev
 
+    def test_audit_hardening_regressions(self):
+        """覆盖全面审计修复项：Token 日志脱敏、@Bot 指令剥离、短词误命中、早报不偷看日记、调度器失败重试与同用户并发锁"""
+        import datetime
+
+        stubs = _install_bot_stubs()
+        saved_mods = {k: sys.modules.get(k) for k in stubs}
+        sys.modules.update(stubs)
+        try:
+            import eva_service as eva_mod
+            from news_digest import _is_ai_or_tech_hot
+            from telegram_adapter import TelegramBotAdapter, normalize_telegram_command
+
+            # 1. 短英文词边界过滤：防 "ai" 误命中 "email/daily/main"、"rag" 误命中 "storage"、"api" 误命中 "capital"
+            self.assertFalse(_is_ai_or_tech_hot("Daily email storage upgrade on main server"))
+            self.assertFalse(_is_ai_or_tech_hot("Capital container waiting for shipping"))
+            self.assertTrue(_is_ai_or_tech_hot("New AI Agent with local RAG API released"))
+            self.assertTrue(_is_ai_or_tech_hot("国产AI助手发布新推理模型"))
+
+            # 2. Telegram @BotUsername 菜单后缀剥离
+            self.assertEqual(normalize_telegram_command("/news@MyDemoBot", "MyDemoBot"), "/news")
+            self.assertEqual(normalize_telegram_command("/roast@MyDemoBot 看看这个", "mydemobot"), "/roast 看看这个")
+            self.assertEqual(normalize_telegram_command("/id@MyDemoBot"), "/id")
+            self.assertEqual(normalize_telegram_command("/news@OtherBot", "MyDemoBot"), "/news@OtherBot")
+
+            with tempfile.TemporaryDirectory() as td:
+                data_dir = pathlib.Path(td) / "audit_data"
+                ns = _load_bot_namespace(data_dir)
+                eva = ns["get_eva_service"]()
+                una_rag = ns["memory_rag"]
+
+                # 3. QQ sanitize_for_qq 深度清除 Markdown 同时屏蔽链接
+                qq_clean = ns["sanitize_for_qq"](
+                    "### 标题\n**加粗** *斜体* `code` [点这里](https://example.test/a)\n---\n> 引用"
+                )
+                self.assertIn("[链接已省略]", qq_clean)
+                self.assertNotIn("https://", qq_clean)
+                self.assertNotIn("**", qq_clean)
+                self.assertNotIn("###", qq_clean)
+                self.assertNotIn("`", qq_clean)
+                self.assertNotIn("---", qq_clean)
+
+                # 4. TelegramBotAdapter._redact 绝不让明文 Bot Token 泄漏到日志
+                fake_tok = "999888777:AAFakeSecretTokenValue1234567890"
+                adapter = TelegramBotAdapter(
+                    bot_token=fake_tok,
+                    allowed_user_ids={10001},
+                    push_chat_id=10001,
+                    eva_service=eva,
+                    stream_download_bytes=ns["_stream_download_bytes"],
+                    detect_image_mime=ns["detect_image_mime"],
+                    detect_asr_audio_format=ns["detect_asr_audio_format"],
+                    transcribe_audio_deepseek=ns["transcribe_audio_deepseek"],
+                    strip_dsml=ns["strip_dsml"],
+                )
+                redacted = adapter._redact(f"502 Bad Gateway for url https://api.telegram.org/bot{fake_tok}/getUpdates")
+                self.assertNotIn(fake_tok, redacted)
+                self.assertIn("<BOT_TOKEN>", redacted)
+
+                # 5. 早报严格禁用偷看 Una 日记（即便 Una 记忆库存在内容也绝不注入早报）
+                una_rag.save_memory(
+                    "qq_owner",
+                    "和 Una 约定下个月去京都赏樱",
+                    importance=5,
+                    category="约定与羁绊",
+                    feeling="私密日记绝不能进科技早报",
+                    tags=["京都", "约定", "AI"],
+                )
+                captured_news_sys = []
+                orig_daily = eva_mod.collect_daily_ai_news
+
+                async def fake_daily_news(feeds=None):
+                    return [{"source": "HN", "title": "LLM News", "link": "https://example.test/x", "desc": "HN 200"}]
+
+                async def fake_news_llm(**kwargs):
+                    captured_news_sys.append(kwargs["messages"][0]["content"])
+                    msg_obj = types.SimpleNamespace(content="一、测试早报\nhttps://example.test/x", tool_calls=None)
+                    return types.SimpleNamespace(choices=[types.SimpleNamespace(message=msg_obj, finish_reason="stop")])
+
+                eva_mod.collect_daily_ai_news = fake_daily_news
+                eva.safe_chat_completion = fake_news_llm
+                try:
+                    asyncio.run(eva.build_daily_news_briefing())
+                    self.assertNotIn("京都赏樱", captured_news_sys[-1])
+                finally:
+                    eva_mod.collect_daily_ai_news = orig_daily
+
+                # 6. 调度器跨小时窗口 + 失败不锁定日期 + 动态 owner_uid 解析 + 并发锁串行化
+                eva.news_hour, eva.news_min = 8, 45
+                eva.checkin_hour, eva.checkin_min = 23, 30
+                self.assertTrue(eva._in_schedule_window(datetime.datetime(2026, 12, 1, 9, 5), 8, 45))
+                self.assertFalse(eva._in_schedule_window(datetime.datetime(2026, 12, 1, 9, 15), 8, 45))
+
+                async def run_sched_and_lock_checks():
+                    eva.now_cst = lambda: datetime.datetime(2026, 12, 1, 23, 35)
+                    owner_box = {"uid": "tg:777888"}
+                    push_outcomes = [False, True]
+                    pushed_msgs = []
+
+                    async def flaky_push(msg: str) -> bool:
+                        pushed_msgs.append(msg)
+                        return push_outcomes.pop(0)
+
+                    eva.set_push_callback(flaky_push)
+                    runtime = {"next_patrol_ts": 9e18, "news_retry_after": 0.0, "checkin_retry_after": 0.0}
+
+                    # 第一次推送失败：不得写入 last_checkin_date，且必须回滚 pending_checkin
+                    await eva.run_scheduler_tick(lambda: owner_box["uid"], runtime=runtime)
+                    self.assertEqual(eva.state["last_checkin_date"], "")
+                    self.assertNotIn("tg:777888", eva.state["pending_checkin"])
+                    self.assertGreater(runtime["checkin_retry_after"], 0.0)
+
+                    # 冷静期过后重试成功：写入 last_checkin_date 并激活真实 owner_uid 的 pending_checkin
+                    runtime["checkin_retry_after"] = 0.0
+                    await eva.run_scheduler_tick(lambda: owner_box["uid"], runtime=runtime)
+                    self.assertEqual(eva.state["last_checkin_date"], "2026-12-01")
+                    self.assertIn("tg:777888", eva.state["pending_checkin"])
+
+                    # 同用户并发消息必须按锁严格串行（无并发重叠）
+                    in_flight = 0
+                    max_overlap = 0
+
+                    async def slow_llm(**kwargs):
+                        nonlocal in_flight, max_overlap
+                        in_flight += 1
+                        max_overlap = max(max_overlap, in_flight)
+                        await asyncio.sleep(0.03)
+                        in_flight -= 1
+                        msg_obj = types.SimpleNamespace(content="哼，排队滚过来。", tool_calls=None)
+                        return types.SimpleNamespace(choices=[types.SimpleNamespace(message=msg_obj)])
+
+                    eva.safe_chat_completion = slow_llm
+                    await asyncio.gather(
+                        eva.handle_message("tg:777888", "第一句"),
+                        eva.handle_message("tg:777888", "第二句"),
+                    )
+                    self.assertEqual(max_overlap, 1)
+
+                asyncio.run(run_sched_and_lock_checks())
+        finally:
+            for k, prev in saved_mods.items():
+                if prev is None:
+                    sys.modules.pop(k, None)
+                else:
+                    sys.modules[k] = prev
+
 
 if __name__ == "__main__":
     unittest.main()

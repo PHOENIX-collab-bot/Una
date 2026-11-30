@@ -117,11 +117,30 @@ def parse_feed_xml(xml_text: str, source_name: str, limit: int = 20) -> list[dic
     return items
 
 
+_SHORT_ASCII_KW_RE: dict[str, re.Pattern[str]] = {
+    kw: re.compile(rf"(?<![a-z0-9]){re.escape(kw)}(?![a-z0-9])")
+    for kw in AI_TREND_KEYWORDS
+    if kw.isascii() and len(kw) <= 3
+}
+
+
+def _kw_matches(hay: str, kw: str) -> bool:
+    if not kw:
+        return False
+    if kw.isascii() and len(kw) <= 3:
+        pat = _SHORT_ASCII_KW_RE.get(kw)
+        if pat is None:
+            pat = re.compile(rf"(?<![a-z0-9]){re.escape(kw)}(?![a-z0-9])")
+            _SHORT_ASCII_KW_RE[kw] = pat
+        return bool(pat.search(hay))
+    return kw in hay
+
+
 def _is_ai_or_tech_hot(title: str, desc: str = "", extra_keywords: list[str] | None = None) -> bool:
     hay = f"{title} {desc}".lower()
-    if any(kw in hay for kw in AI_TREND_KEYWORDS):
+    if any(_kw_matches(hay, kw) for kw in AI_TREND_KEYWORDS):
         return True
-    if extra_keywords and any(kw in hay for kw in extra_keywords if kw):
+    if extra_keywords and any(_kw_matches(hay, kw.lower()) for kw in extra_keywords if kw):
         return True
     return False
 

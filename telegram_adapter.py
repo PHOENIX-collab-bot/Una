@@ -7,6 +7,22 @@ from typing import Awaitable, Callable
 import httpx
 
 _URL_RE = re.compile(r"https?://[^\s<>)\]]+")
+_BOT_TOKEN_IN_URL_RE = re.compile(r"(bot)\d+:[A-Za-z0-9_-]{20,}")
+_TG_CMD_MENTION_RE = re.compile(r"^(/[^\s@]+)@([A-Za-z0-9_]{3,})(?=\s|$)")
+
+
+def normalize_telegram_command(text: str, bot_username: str = "") -> str:
+    """剥离 Telegram 菜单自动附带的 @BotUsername 后缀（如 /news@MyBot -> /news）"""
+    s = (text or "").strip()
+    if not s.startswith("/"):
+        return s
+    m = _TG_CMD_MENTION_RE.match(s)
+    if not m:
+        return s
+    target_user = m.group(2)
+    if bot_username and target_user.lower() != bot_username.lower():
+        return s
+    return m.group(1) + s[m.end() :]
 
 
 def sanitize_for_telegram(text: str, strip_dsml_fn: Callable[[str], str] | None = None) -> str:
@@ -140,7 +156,16 @@ class TelegramBotAdapter:
 
         self._offset: int = 0
         self._client: httpx.AsyncClient | None = None
+        self._bot_username: str = ""
+        self._inflight_tasks: set[asyncio.Task] = set()
         self.eva_service.set_push_callback(self.push_to_owner)
+
+    def _redact(self, err: object) -> str:
+        """清除异常信息中 httpx 附带的 Telegram Bot Token，防止明文泄漏进 systemd 日志"""
+        msg = str(err)
+        if self.bot_token:
+            msg = msg.replace(self.bot_token, "<BOT_TOKEN>")
+        return _BOT_TOKEN_IN_URL_RE.sub(r"\1<REDACTED>", msg)
 
     def _get_client(self) -> httpx.AsyncClient:
         if self._client is None:
@@ -176,7 +201,7 @@ class TelegramBotAdapter:
         try:
             return await self.send_text(self.push_chat_id, text)
         except Exception as e:
-            print(f"[TG PUSH ERR] {e}")
+            print(f"[TG PUSH ERR] {self._redact(e)}")
             return False
 
     async def _keep_typing(self, chat_id: int, stop_event: asyncio.Event):
@@ -200,7 +225,7 @@ class TelegramBotAdapter:
             data = await self._stream_download_bytes(self._get_client(), url, max_bytes)
             return data, Path(file_path).name
         except Exception as e:
-            print(f"[TG FILE ERR] {e}")
+            print(f"[TG FILE ERR] {self._redact(e)}")
             return None, ""
 
     async def _extract_media(self, msg: dict) -> tuple[list[str], int, list[str], int]:
@@ -274,7 +299,7 @@ class TelegramBotAdapter:
                 try:
                     await self.api_post("leaveChat", {"chat_id": chat_id})
                 except Exception as e:
-                    print(f"[TG SECURITY ERR] 自动退群失败：{e}")
+                    print(f"[TG SECURITY ERR] 自动退群失败：{self._redact(e)}")
             return
 
         msg = update.get("message")
@@ -298,16 +323,19 @@ class TelegramBotAdapter:
 
         sender_int = int(sender_id)
         chat_int = int(chat_id)
-        raw_text = (msg.get("text") or msg.get("caption") or "").strip()
+        raw_text = normalize_telegram_command(msg.get("text") or msg.get("caption") or "", self._bot_username)
 
         # 首次部署引导：当白名单尚未配置时，仅允许 /id 查询数字 ID，绝对不调大模型
         if not self.allowed_user_ids:
             if raw_text.split()[0] in ("/id", "/start") if raw_text else False:
-                await self.send_text(
-                    chat_int,
-                    f"你的 Telegram 数字 ID 是：{sender_int}\n"
-                    f"请将其填入 .env 的 TELEGRAM_ALLOWED_USER_IDS={sender_int} 并重启服务后，{self.eva_service.eva_name} 才会正式理你。",
-                )
+                try:
+                    await self.send_text(
+                        chat_int,
+                        f"你的 Telegram 数字 ID 是：{sender_int}\n"
+                        f"请将其填入 .env 的 TELEGRAM_ALLOWED_USER_IDS={sender_int} 并重启服务后，{self.eva_service.eva_name} 才会正式理你。",
+                    )
+                except Exception as e:
+                    print(f"[TG SEND ERR] {self._redact(e)}")
             else:
                 print(f"[TG SECURITY] 白名单未配置，已拦截来自 {sender_int} 的非 /id 消息")
             return
@@ -318,7 +346,10 @@ class TelegramBotAdapter:
             return
 
         if raw_text == "/id":
-            await self.send_text(chat_int, f"你的已授权 Telegram ID：{sender_int}")
+            try:
+                await self.send_text(chat_int, f"你的已授权 Telegram ID：{sender_int}")
+            except Exception as e:
+                print(f"[TG SEND ERR] {self._redact(e)}")
             return
 
         # 若尚未显式指定主动推送目标，自动绑定当前已授权主人 chat_id
@@ -346,13 +377,16 @@ class TelegramBotAdapter:
                 print(f"[TG GUARD] {e}")
                 reply = f"啧，触发防空转安全阀了（{e}），先歇两分钟别刷屏。"
             else:
-                print(f"[TG CHAT ERR] {type(e).__name__}: {e}")
+                print(f"[TG CHAT ERR] {type(e).__name__}: {self._redact(e)}")
                 reply = f"操，接口刚抽风报错了（{type(e).__name__}），稍后再试。"
         finally:
             stop_typing.set()
             typing_task.cancel()
 
-        await self.send_text(chat_int, reply)
+        try:
+            await self.send_text(chat_int, reply)
+        except Exception as e:
+            print(f"[TG SEND ERR] {self._redact(e)}")
 
     async def run_forever(self):
         me_label = self.eva_service.eva_name
@@ -360,17 +394,18 @@ class TelegramBotAdapter:
             me = await self.api_post("getMe", {})
             uname = ((me.get("result") or {}).get("username")) or ""
             if uname:
+                self._bot_username = uname
                 me_label = f"{self.eva_service.eva_name} (@{uname})"
         except Exception as e:
-            print(f"[TG INIT WARN] getMe 校验异常：{e}")
+            print(f"[TG INIT WARN] getMe 校验异常：{self._redact(e)}")
 
         print(
             f"[READY:TG] {me_label} 已上线（Telegram 专属私聊 | 白名单人数：{len(self.allowed_user_ids)} | "
             f"防拉群自动退群：已开启 | 记忆库：eva_memories.db 独立隔离）！"
         )
 
-        owner_uid = f"tg:{self.push_chat_id}" if self.push_chat_id is not None else "tg:owner"
-        scheduler_task = asyncio.create_task(self.eva_service.scheduler_loop(owner_uid))
+        get_owner_uid = lambda: f"tg:{self.push_chat_id}" if self.push_chat_id is not None else ""
+        scheduler_task = asyncio.create_task(self.eva_service.scheduler_loop(get_owner_uid))
         backoff = 2
 
         try:
@@ -389,11 +424,13 @@ class TelegramBotAdapter:
                         uid = int(upd.get("update_id") or 0)
                         if uid >= self._offset:
                             self._offset = uid + 1
-                        asyncio.create_task(self.handle_update(upd))
+                        task = asyncio.create_task(self.handle_update(upd))
+                        self._inflight_tasks.add(task)
+                        task.add_done_callback(self._inflight_tasks.discard)
                 except asyncio.CancelledError:
                     raise
                 except Exception as e:
-                    print(f"[TG POLL ERR] {e}，{backoff}s 后重试...")
+                    print(f"[TG POLL ERR] {self._redact(e)}，{backoff}s 后重试...")
                     await asyncio.sleep(backoff)
                     backoff = min(30, backoff * 2)
         finally:

@@ -52,6 +52,8 @@ def peek_sister_diary(
     """
     if sister_rag is None:
         return []
+    if force_prob is not None and force_prob <= 0.0:
+        return []
 
     _TURN_COUNTER[reader_key] += 1
     turn_no = _TURN_COUNTER[reader_key]
@@ -195,8 +197,10 @@ class EvaService:
         self.state.setdefault("last_checkin_date", "")
 
         self.backfill_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+        self.chat_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
         self.push_callback: Callable[[str], Awaitable[bool]] | None = None
         self.active_whip_tasks: set[asyncio.Task] = set()
+        self.active_bg_tasks: set[asyncio.Task] = set()
         self.tools = self._build_tools()
 
     def set_push_callback(self, cb: Callable[[str], Awaitable[bool]]):
@@ -419,7 +423,9 @@ class EvaService:
             to_archive = history[: 6 * 2]
             self.state["history"][user_id] = history[6 * 2 :]
             self._save_state()
-            asyncio.create_task(self._backfill_missed_memories(user_id, to_archive))
+            t = asyncio.create_task(self._backfill_missed_memories(user_id, to_archive))
+            self.active_bg_tasks.add(t)
+            t.add_done_callback(self.active_bg_tasks.discard)
         else:
             self._save_state()
 
@@ -525,13 +531,17 @@ class EvaService:
         is_voice: bool = False,
         mode: str = "chat",
     ) -> str:
-        # 检查是否处于 23:30 深夜复盘等待答卷窗口（4 小时内有效）
+        # 检查是否处于 23:30 深夜复盘等待答卷窗口（4 小时内有效；成功后才清除，防止接口报错丢复盘）
+        consume_checkin = False
         if mode == "chat":
             pending_ts = float(self.state["pending_checkin"].get(user_id) or 0.0)
-            if pending_ts > 0 and (time.time() - pending_ts) <= 4 * 3600:
-                mode = "checkin_review"
-                self.state["pending_checkin"].pop(user_id, None)
-                self._save_state()
+            if pending_ts > 0:
+                if (time.time() - pending_ts) <= 4 * 3600:
+                    mode = "checkin_review"
+                    consume_checkin = True
+                else:
+                    self.state["pending_checkin"].pop(user_id, None)
+                    self._save_state()
 
         history = self.state["history"].setdefault(user_id, [])
         prev_user_text = ""
@@ -566,14 +576,42 @@ class EvaService:
                     tool_choice="auto",
                 )
             except Exception as e:
-                if step == 0 and e.__class__.__name__ != "ApiGuardBlocked":
-                    resp = await self.safe_chat_completion(
-                        model=self.llm_model,
-                        messages=base_messages,
-                        temperature=0.9,
-                    )
-                else:
+                if e.__class__.__name__ == "ApiGuardBlocked":
                     raise
+                if step == 0:
+                    print(f"[EVA TOOLS FALLBACK] {e}")
+                    try:
+                        resp = await self.safe_chat_completion(
+                            model=self.llm_model,
+                            messages=base_messages,
+                            temperature=0.9,
+                        )
+                    except Exception as e2:
+                        if e2.__class__.__name__ == "ApiGuardBlocked":
+                            raise
+                        if image_data_urls:
+                            print(f"[EVA VISION FALLBACK] 当前模型接口暂未接受图片输入：{e2}")
+                            fallback_messages = list(base_messages[:-1])
+                            fallback_messages.append(
+                                {
+                                    "role": "user",
+                                    "content": (
+                                        f"{text}\n\n"
+                                        f"（注：{self.user_nickname}刚发来 {len(image_data_urls)} 张图片，但视觉通道临时抽风没读进去。"
+                                        f"用{self.eva_name}嘴毒傲娇的口吻嫌弃一句图没加载出来，同时回应他的文字内容。）"
+                                    ).strip(),
+                                }
+                            )
+                            resp = await self.safe_chat_completion(
+                                model=self.llm_model,
+                                messages=fallback_messages,
+                                temperature=0.88,
+                            )
+                        else:
+                            raise e2
+                else:
+                    print(f"[EVA STEP {step} FALLBACK] {e}")
+                    break
 
             msg = resp.choices[0].message
             tool_calls = getattr(msg, "tool_calls", None)
@@ -613,6 +651,15 @@ class EvaService:
 
             raw_content = (msg.content or "").strip()
             if "DSML" in raw_content:
+                print("[EVA DSML GUARD] 检测到泄漏 DSML 标签，提取查询并转纯文本汇总")
+                leaked_queries = re.findall(
+                    r'name="query"[^>]*>(.*?)</[|｜]+DSML[|｜]+\s*parameter>',
+                    raw_content,
+                    flags=re.S,
+                )
+                for q in leaked_queries[:2]:
+                    if q.strip():
+                        collected_notes.append(await self.web_search(q.strip(), max_results=5))
                 cleaned = self.strip_dsml(raw_content)
                 answer = cleaned if (not collected_notes and cleaned) else ""
                 break
@@ -628,15 +675,28 @@ class EvaService:
                 blocks.append("（以下为刚查到的资料，用本小姐的高级毒舌口吻总结，保留必要链接）：\n" + "\n\n---\n\n".join(collected_notes)[:6500])
             synth_text = (text + ("\n\n" + "\n\n".join(blocks) if blocks else "")).strip()
             synth_messages.append({"role": "user", "content": self._build_user_content(synth_text, image_data_urls, is_voice)})
-            synth_resp = await self.safe_chat_completion(
-                model=self.llm_model,
-                messages=synth_messages,
-                temperature=0.82,
-            )
+            try:
+                synth_resp = await self.safe_chat_completion(
+                    model=self.llm_model,
+                    messages=synth_messages,
+                    temperature=0.82,
+                )
+            except Exception as e:
+                if e.__class__.__name__ == "ApiGuardBlocked":
+                    raise
+                synth_messages[-1] = {"role": "user", "content": synth_text}
+                synth_resp = await self.safe_chat_completion(
+                    model=self.llm_model,
+                    messages=synth_messages,
+                    temperature=0.82,
+                )
             answer = self.strip_dsml((synth_resp.choices[0].message.content or "").strip())
 
         if not answer:
             answer = f"啧，网络抽风卡了一下，你刚才那堆废话给本小姐再发一遍。"
+
+        if consume_checkin:
+            self.state["pending_checkin"].pop(user_id, None)
 
         prefix = "".join(
             (["[语音]"] if is_voice else [])
@@ -669,7 +729,14 @@ class EvaService:
         resp = await self.safe_chat_completion(
             model=self.llm_model,
             messages=[
-                {"role": "system", "content": self.build_eva_system_prompt("daily_news", query_text="AI 新模型 Agent 早报")},
+                {
+                    "role": "system",
+                    "content": self.build_eva_system_prompt(
+                        "daily_news",
+                        query_text="AI 新模型 Agent 早报",
+                        force_peek_prob=0.0,
+                    ),
+                },
                 {"role": "user", "content": prompt},
             ],
             temperature=0.72,
@@ -767,10 +834,11 @@ class EvaService:
         should_push = (not first_run) or force_reply
         return should_push, full_msg, len(selected)
 
-    async def build_nightly_checkin_prompt(self, user_id: str) -> str:
+    async def build_nightly_checkin_prompt(self, user_id: str, *, mark_date: bool = True) -> str:
         """生成每晚 23:30 主动发出的雷霆查岗消息并标记待复盘状态"""
         self.state["pending_checkin"][user_id] = time.time()
-        self.state["last_checkin_date"] = self.now_cst().strftime("%Y-%m-%d")
+        if mark_date:
+            self.state["last_checkin_date"] = self.now_cst().strftime("%Y-%m-%d")
         self._save_state()
 
         prompt = (
@@ -850,11 +918,16 @@ class EvaService:
         )
 
     def _help_text(self) -> str:
+        patrol_label = (
+            f"{self.patrol_interval_min // 60} 小时"
+            if self.patrol_interval_min >= 60 and self.patrol_interval_min % 60 == 0
+            else f"{self.patrol_interval_min} 分钟"
+        )
         return (
             f"本小姐 {self.eva_name} 的指令清单（记不住就多看两遍，少来问蠢问题）：\n"
             f"- 直接发文字 / 图片 / 语音 / 转发频道帖子：随时开聊、看图、听 Ogg 语音、精读外链\n"
             f"- /早报：立刻抓取今日 AI & 科技圈重磅资讯（每天 {self.news_hour:02d}:{self.news_min:02d} 自动推）\n"
-            f"- /巡逻：立刻触发一次 AI 新模型 / Agent / 创作风口 + 羊毛巡逻（每 {self.patrol_interval_min // 60} 小时自动推）\n"
+            f"- /巡逻：立刻触发一次 AI 新模型 / Agent / 创作风口 + 羊毛巡逻（每 {patrol_label}自动推）\n"
             f"- /锐评 内容或链接（也可配图）：召唤本小姐全火力毒舌拆解\n"
             f"- /拷打 任务 [分钟数，默认45]：拖延症雷霆急救，到点主动查岗\n"
             f"- /黑历史：翻本小姐小账本清算你立过的 Flag 和摸鱼记录\n"
@@ -865,6 +938,25 @@ class EvaService:
         )
 
     async def handle_message(
+        self,
+        user_id: str,
+        text: str,
+        image_data_urls: list[str] | None = None,
+        failed_images: int = 0,
+        voice_transcripts: list[str] | None = None,
+        failed_voices: int = 0,
+    ) -> str:
+        async with self.chat_locks[user_id]:
+            return await self._handle_message_locked(
+                user_id,
+                text,
+                image_data_urls=image_data_urls,
+                failed_images=failed_images,
+                voice_transcripts=voice_transcripts,
+                failed_voices=failed_voices,
+            )
+
+    async def _handle_message_locked(
         self,
         user_id: str,
         text: str,
@@ -1013,7 +1105,7 @@ class EvaService:
             return f"啧，算你走运，#{item['id']}「{item['content']}」本小姐已经撕掉销毁了。"
 
         if text.startswith("/搜") or text.startswith("/search"):
-            q = re.sub(r"^/(搜|search)\s*", "", text).strip()
+            q = re.sub(r"^/(?:搜索|搜|search)\s*", "", text).strip()
             if not q:
                 return "要查什么写清楚：/搜 DeepSeek 最新模型"
             raw = await self.web_search(q, max_results=6)
@@ -1029,50 +1121,99 @@ class EvaService:
         return await self.chat_with_eva(user_id, text)
 
     # === 三个主动定时后台协程（北京时间 UTC+8，全部直推 Telegram，绝不发邮件） ===
-    async def scheduler_loop(self, owner_uid: str):
+    @staticmethod
+    def _in_schedule_window(now: datetime.datetime, target_h: int, target_m: int, window_min: int = 25) -> bool:
+        """跨小时安全的当日定时触发窗口判断（避免如 23:50 等跨点配置被截断）"""
+        delta = (now.hour * 60 + now.minute) - (target_h * 60 + target_m)
+        return 0 <= delta <= window_min
+
+    async def run_scheduler_tick(
+        self,
+        owner_uid: str | Callable[[], str],
+        *,
+        runtime: dict[str, float],
+    ) -> None:
+        """执行单轮调度检查：推送成功后才落盘当天标记，失败自动冷静 180s 后于窗口内重试"""
+        now = self.now_cst()
+        today = now.strftime("%Y-%m-%d")
+        now_ts = time.time()
+        resolved_uid = owner_uid() if callable(owner_uid) else owner_uid
+
+        # 1. 每日 08:00 科技 / AI 早报（当天 25 分钟窗口内触发，仅推送成功后锁定当天日期）
+        if (
+            self.push_callback is not None
+            and self.state.get("last_news_date") != today
+            and now_ts >= runtime.get("news_retry_after", 0.0)
+            and self._in_schedule_window(now, self.news_hour, self.news_min, window_min=25)
+        ):
+            print(f"[EVA NEWS] {now.strftime('%H:%M')} 开始生成今日 AI & 科技早报...")
+            try:
+                briefing = await self.build_daily_news_briefing()
+                pushed = bool(await self.push_callback(briefing))
+                if pushed:
+                    self.state["last_news_date"] = today
+                    self._save_state()
+                else:
+                    runtime["news_retry_after"] = time.time() + 180
+                    print("[EVA NEWS WARN] 早报推送未确认成功，180s 后将在触发窗口内自动重试")
+            except Exception as e:
+                runtime["news_retry_after"] = time.time() + 180
+                print(f"[EVA NEWS ERR] {e}，180s 后重试")
+
+        # 2. 每日 23:30 深夜主动雷霆复盘（仅推送成功后锁定当天日期，动态解析真实主人 UID）
+        if (
+            self.push_callback is not None
+            and resolved_uid
+            and self.state.get("last_checkin_date") != today
+            and now_ts >= runtime.get("checkin_retry_after", 0.0)
+            and self._in_schedule_window(now, self.checkin_hour, self.checkin_min, window_min=25)
+        ):
+            print(f"[EVA CHECKIN] {now.strftime('%H:%M')} 发起深夜雷霆日终复盘...")
+            try:
+                checkin_msg = await self.build_nightly_checkin_prompt(resolved_uid, mark_date=False)
+                pushed = bool(await self.push_callback(checkin_msg))
+                if pushed:
+                    self.state["last_checkin_date"] = today
+                    self._save_state()
+                else:
+                    self.state["pending_checkin"].pop(resolved_uid, None)
+                    self._save_state()
+                    runtime["checkin_retry_after"] = time.time() + 180
+                    print("[EVA CHECKIN WARN] 深夜复盘推送失败，已回滚待复盘标记，180s 后重试")
+            except Exception as e:
+                self.state["pending_checkin"].pop(resolved_uid, None)
+                self._save_state()
+                runtime["checkin_retry_after"] = time.time() + 180
+                print(f"[EVA CHECKIN ERR] {e}，180s 后重试")
+
+        # 3. 每 4 小时 AI 新模型 / Agent / 创作风口 + 羊毛联合巡逻
+        if self.push_callback is not None and now_ts >= runtime.get("next_patrol_ts", 0.0):
+            runtime["next_patrol_ts"] = now_ts + self.patrol_interval_min * 60
+            print(f"[EVA PATROL] {now.strftime('%H:%M:%S')} 启动 4h AI风口 & 羊毛巡逻...")
+            should_push, msg, count = await self.run_four_hour_patrol(force_reply=False)
+            if should_push and count > 0:
+                pushed = bool(await self.push_callback(msg))
+                if pushed:
+                    print(f"[EVA PATROL PUSH] 已直推 {count} 条精选情报到 Telegram")
+                else:
+                    print(f"[EVA PATROL WARN] 精选 {count} 条情报推送失败，下轮再试")
+            else:
+                print(f"[EVA PATROL] 巡逻完毕（新增精选 {count} 条，静默不打扰）")
+
+    async def scheduler_loop(self, owner_uid: str | Callable[[], str]):
         """统一调度：08:00 早报 + 23:30 深夜雷霆复盘 + 每 4 小时 AI 风口/羊毛巡逻"""
-        next_patrol_ts = time.time() + 180  # 启动 3 分钟后做首次基线巡逻，避免与启动撞车
+        runtime = {
+            "next_patrol_ts": time.time() + 180,  # 启动 3 分钟后做首次基线巡逻，避免与启动撞车
+            "news_retry_after": 0.0,
+            "checkin_retry_after": 0.0,
+        }
         print(
             f"[EVA SCHEDULER] 已启动（早报 {self.news_hour:02d}:{self.news_min:02d} | "
             f"深夜复盘 {self.checkin_hour:02d}:{self.checkin_min:02d} | 巡逻每 {self.patrol_interval_min} 分钟）"
         )
         while True:
             try:
-                now = self.now_cst()
-                today = now.strftime("%Y-%m-%d")
-
-                # 1. 每日 08:00 科技 / AI 早报（当天 08:00~08:25 窗口触发一次）
-                if (
-                    self.push_callback is not None
-                    and self.state.get("last_news_date") != today
-                    and (now.hour == self.news_hour and self.news_min <= now.minute <= min(59, self.news_min + 25))
-                ):
-                    self.state["last_news_date"] = today
-                    self._save_state()
-                    print(f"[EVA NEWS] {now.strftime('%H:%M')} 开始生成今日 AI & 科技早报...")
-                    briefing = await self.build_daily_news_briefing()
-                    await self.push_callback(briefing)
-
-                # 2. 每日 23:30 深夜主动雷霆复盘（当天 23:30~23:55 窗口触发一次）
-                if (
-                    self.push_callback is not None
-                    and self.state.get("last_checkin_date") != today
-                    and (now.hour == self.checkin_hour and self.checkin_min <= now.minute <= min(59, self.checkin_min + 25))
-                ):
-                    print(f"[EVA CHECKIN] {now.strftime('%H:%M')} 发起深夜雷霆日终复盘...")
-                    checkin_msg = await self.build_nightly_checkin_prompt(owner_uid)
-                    await self.push_callback(checkin_msg)
-
-                # 3. 每 4 小时 AI 新模型 / Agent / 创作风口 + 羊毛联合巡逻
-                if self.push_callback is not None and time.time() >= next_patrol_ts:
-                    next_patrol_ts = time.time() + self.patrol_interval_min * 60
-                    print(f"[EVA PATROL] {now.strftime('%H:%M:%S')} 启动 4h AI风口 & 羊毛巡逻...")
-                    should_push, msg, count = await self.run_four_hour_patrol(force_reply=False)
-                    if should_push and count > 0:
-                        await self.push_callback(msg)
-                        print(f"[EVA PATROL PUSH] 已直推 {count} 条精选情报到 Telegram")
-                    else:
-                        print(f"[EVA PATROL] 巡逻完毕（新增精选 {count} 条，静默不打扰）")
+                await self.run_scheduler_tick(owner_uid, runtime=runtime)
             except Exception as e:
                 print(f"[EVA SCHEDULER ERR] {e}")
 
