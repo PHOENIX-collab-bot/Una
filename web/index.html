@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-soul="eva">
+<html lang="en" data-soul="eva">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Una × Eva — Lightweight Twin-Soul 7×24 AI Companions (Telegram &amp; QQ)</title>
-  <meta name="description" content="Featherweight single-process 7×24 twin-soul AI companions: Eva on Telegram Private (tsundere AI briefing, 23:30 roast check-in &amp; 4h radar) and Una on QQ Official C2C (gentle devotion &amp; wakeup mode), powered by isolated SQLite FTS5 hybrid RAG, sister diary peeking, vision &amp; DeepSeek ASR." />
-  <meta name="theme-color" content="#090a10" id="themeColorMeta" />
+  <meta name="description" content="Featherweight single-process 7×24 twin-soul AI companions: Eva on Telegram Private (tsundere AI briefing, 23:30 roast check-in &amp; 4h radar) and Una on QQ Official C2C (devoted wakeup mode), powered by isolated SQLite FTS5 hybrid RAG and sister diary peeking." />
+  <meta name="theme-color" content="#0a0608" id="themeColorMeta" />
   <link rel="canonical" href="https://myuna.ggff.net/" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="alternate icon" href="favicon.svg" />
@@ -15,7 +15,7 @@
   <meta property="og:url" content="https://myuna.ggff.net/" />
   <meta property="og:site_name" content="Una × Eva Open Source" />
   <meta property="og:title" content="Una × Eva — Twin-Soul 7×24 AI Companions on Telegram &amp; QQ" />
-  <meta property="og:description" content="One lightweight Python process (~65MB RAM). Two physically isolated SQLite FTS5 memory vaults. Sister diary peeking, 08:00 AI briefing, 23:30 roast check-in, vision &amp; voice ASR." />
+  <meta property="og:description" content="One featherweight Python process (~65MB RAM). Two isolated SQLite FTS5 memory vaults. Sister diary peeking, 08:00 AI briefing, 23:30 roast check-in, vision &amp; voice ASR." />
   <meta property="og:image" content="https://myuna.ggff.net/assets/una-eva-banner.jpg" />
   <meta property="og:image:width" content="1376" />
   <meta property="og:image:height" content="768" />
@@ -26,260 +26,287 @@
   <meta name="twitter:description" content="Telegram Private (Eva) × QQ Official C2C (Una) · Isolated SQLite FTS5 RAG · Sister Diary Peek · MIT Open Source" />
   <meta name="twitter:image" content="https://myuna.ggff.net/assets/una-eva-banner.jpg" />
 
-  <!-- Latin & Monospace Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="ambient-clash" aria-hidden="true">
-    <div class="ambient-orb orb-una"></div>
-    <div class="ambient-orb orb-eva"></div>
+  <!-- Dynamic Luxury Clash Background Atmosphere -->
+  <div class="clash-atmosphere" aria-hidden="true">
+    <div class="clash-glow glow-una"></div>
+    <div class="clash-glow glow-eva"></div>
+    <div class="clash-seam-beam"></div>
   </div>
 
+  <!-- Crisp, Uncluttered Single-Row Header -->
   <header class="site-header">
     <div class="container nav-inner">
       <a class="brand" href="#top" aria-label="Una x Eva Home">
         <span class="brand-mark" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
-            <path d="M 16 32 A 16 16 0 1 0 48 32" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" opacity="0.55" />
+          <svg width="18" height="18" viewBox="0 0 64 64" fill="none">
+            <path d="M 16 32 A 16 16 0 1 0 48 32" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" opacity="0.55" />
             <path d="M 32 11 L 35.4 24.6 L 49 28 L 35.4 31.4 L 32 45 L 28.6 31.4 L 15 28 L 28.6 24.6 Z" fill="currentColor" />
-            <circle cx="47" cy="17" r="3.2" fill="var(--accent-secondary)" />
+            <circle cx="47" cy="17" r="3.4" fill="var(--accent-gold)" />
           </svg>
         </span>
         <span class="brand-title">Una <span class="brand-x">×</span> Eva</span>
-        <span class="brand-tag">v1.1 · MIT</span>
       </a>
 
       <nav class="nav-links" aria-label="Primary Navigation">
-        <a href="#souls" data-nav-target="souls" data-i18n="nav.souls">Twin Souls</a>
-        <a href="#showcase" data-nav-target="showcase" data-i18n="nav.showcase">Live Experience</a>
+        <a href="#dossier" data-nav-target="dossier" data-i18n="nav.souls">Twin Souls</a>
+        <a href="#showcase" data-nav-target="showcase" data-i18n="nav.showcase">Live Demo</a>
         <a href="#architecture" data-nav-target="architecture" data-i18n="nav.arch">Architecture</a>
-        <a href="#engineering" data-nav-target="engineering" data-i18n="nav.eng">Lightweight &amp; CLI</a>
-        <a href="#deploy" data-nav-target="deploy" data-i18n="nav.deploy">Quick Deploy</a>
+        <a href="#engineering" data-nav-target="engineering" data-i18n="nav.eng">Commands</a>
+        <a href="#deploy" data-nav-target="deploy" data-i18n="nav.deploy">Deploy</a>
       </nav>
 
       <div class="nav-actions">
-        <!-- Quick Header Soul Pill -->
-        <div class="nav-soul-pill" role="group" aria-label="Switch Active Twin Soul">
-          <button type="button" class="nav-soul-btn active" data-soul-trigger="eva" title="Switch theme &amp; spotlight to Eva (Telegram)">
-            <span class="soul-dot eva"></span>
-            <span>Eva</span>
-          </button>
-          <button type="button" class="nav-soul-btn" data-soul-trigger="una" title="Switch theme &amp; spotlight to Una (QQ)">
-            <span class="soul-dot una"></span>
-            <span>Una</span>
-          </button>
-        </div>
-
-        <!-- 3-Language Switcher: EN / 中文 / 日本語 -->
-        <div id="langToggle" class="icon-btn lang-btn" role="group" aria-label="Switch Language">
+        <div id="langToggle" class="lang-pill" role="group" aria-label="Switch Language">
           <button type="button" class="lang-opt active" data-lang-opt="en">EN</button>
-          <span class="lang-sep" aria-hidden="true">/</span>
-          <button type="button" class="lang-opt" data-lang-opt="zh">中文</button>
-          <span class="lang-sep" aria-hidden="true">/</span>
-          <button type="button" class="lang-opt" data-lang-opt="ja">日本語</button>
+          <button type="button" class="lang-opt" data-lang-opt="zh">中</button>
+          <button type="button" class="lang-opt" data-lang-opt="ja">日</button>
         </div>
 
-        <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle Theme">
-          <svg id="themeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
-          </svg>
-          <span id="themeLabel">Paper</span>
-        </button>
-
-        <a class="btn btn-primary btn-sm" href="https://github.com/PHOENIX-collab-bot/Una" target="_blank" rel="noopener noreferrer">
+        <a class="btn btn-nav-gh" href="https://github.com/PHOENIX-collab-bot/Una" target="_blank" rel="noopener noreferrer" aria-label="GitHub Repository">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.16-.02-2.11-3.2.69-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.95 10.95 0 0 1 5.77 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.24 2.75.12 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
           </svg>
-          <span>GitHub</span>
+          <span class="gh-text">GitHub</span>
         </a>
       </div>
     </div>
   </header>
 
   <main id="top">
-    <!-- 01 · Hero + Interactive Twin-Soul Clash Stage -->
-    <section id="souls" class="hero">
+    <!-- 01 · Clean Single-Screen Split-Clash Hero (Fits 100% inside 1440×900) -->
+    <section class="hero" data-enter>
       <div class="container hero-grid">
         <div class="hero-copy">
-          <div class="eyebrow" data-i18n="hero.eyebrow">FEATHERWEIGHT TWIN-SOUL AI · TELEGRAM &amp; QQ</div>
-          <h1 class="hero-title" data-i18n-html="hero.title">
-            <span class="latin-serif">Two Souls, One Featherweight Process.</span>
-            Imperial Crimson on Telegram.<br/>Moonlit Cobalt on QQ.
-          </h1>
-          <p class="hero-desc" data-i18n="hero.desc">
-            A single ~65MB async Python runtime housing two twin sisters with physically isolated SQLite FTS5 memory vaults and polar-opposite personalities—who occasionally peek at each other's diary.
-          </p>
-
-          <!-- Interactive Twin-Soul Mode Switcher (Drives entire site palette & spotlight) -->
-          <div class="soul-switcher-box" aria-label="Interactive Persona &amp; Palette Switcher">
-            <div class="soul-switcher-head">
-              <span class="mono-badge" data-i18n="soul.switchBadge">INTERACTIVE SOUL SWITCHER</span>
-              <span class="chrome-sub" data-i18n="soul.switchHint">Click to shift palette, persona &amp; live preview (Key: S)</span>
-            </div>
-            <div class="soul-toggle-grid" role="tablist">
-              <button type="button" role="tab" aria-selected="true" class="soul-select-card eva active" data-soul-trigger="eva">
-                <div class="soul-card-top">
-                  <span class="soul-pill-tag eva">TELEGRAM · PRIMARY</span>
-                  <span class="soul-hex">#E11D48 × #F5C26B</span>
-                </div>
-                <div class="soul-card-name">Eva <span data-i18n="soul.evaRole">· Rebellious Heiress</span></div>
-                <div class="soul-card-sub" data-i18n="soul.evaShort">08:00 AI Briefing · 23:30 Roast · 4h Trend Radar</div>
-              </button>
-
-              <button type="button" role="tab" aria-selected="false" class="soul-select-card una" data-soul-trigger="una">
-                <div class="soul-card-top">
-                  <span class="soul-pill-tag una">QQ OFFICIAL C2C</span>
-                  <span class="soul-hex">#38BDF8 × #E2E8F0</span>
-                </div>
-                <div class="soul-card-name">Una <span data-i18n="soul.unaRole">· Steadfast Devotion</span></div>
-                <div class="soul-card-sub" data-i18n="soul.unaShort">Gentle Comfort ↔ "Stand Up!" Wakeup Mode</div>
-              </button>
-            </div>
+          <!-- Interactive Soul Segmented Control (Transforms entire site palette & hero copy) -->
+          <div class="hero-soul-switch" role="tablist" aria-label="Switch Active Twin Soul">
+            <span class="soul-slider-thumb" aria-hidden="true"></span>
+            <button type="button" role="tab" aria-selected="true" class="hero-soul-tab active" data-soul-trigger="eva">
+              <span class="soul-dot eva"></span>
+              <span data-i18n="hero.tabEva">EVA · Telegram</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" class="hero-soul-tab" data-soul-trigger="una">
+              <span class="soul-dot una"></span>
+              <span data-i18n="hero.tabUna">UNA · QQ C2C</span>
+            </button>
           </div>
+
+          <div id="heroEyebrow" class="eyebrow"></div>
+          <h1 id="heroTitle" class="hero-title"></h1>
+          <p id="heroDesc" class="hero-desc"></p>
 
           <div class="hero-cta">
             <a class="btn btn-primary" href="#showcase">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
               </svg>
-              <span data-i18n="hero.ctaDemo">Try Telegram &amp; QQ Demos</span>
+              <span data-i18n="hero.ctaDemo">Try Live Demos</span>
             </a>
-            <a class="btn btn-secondary" href="#architecture" data-i18n="hero.ctaArch">Interactive Architecture</a>
             <a class="btn btn-secondary" href="#deploy" data-i18n="hero.ctaDeploy">5-Min Deploy</a>
           </div>
 
-          <div class="spec-ruler" aria-label="Core Metrics">
-            <div class="spec-cell">
-              <span class="spec-val">~65 MB</span>
-              <span class="spec-label" data-i18n="hero.spec1">Featherweight Process</span>
+          <div class="hero-proof-bar" aria-label="Core Highlights">
+            <div class="proof-item">
+              <strong data-i18n="hero.m1Val">~65 MB</strong>
+              <span data-i18n="hero.m1Lab">Featherweight Runtime</span>
             </div>
-            <div class="spec-cell">
-              <span class="spec-val">2 Vaults</span>
-              <span class="spec-label" data-i18n="hero.spec2">Isolated SQLite FTS5</span>
+            <div class="proof-item">
+              <strong data-i18n="hero.m2Val">2 Vaults</strong>
+              <span data-i18n="hero.m2Lab">Isolated SQLite FTS5</span>
             </div>
-            <div class="spec-cell">
-              <span class="spec-val">&lt; 5 ms</span>
-              <span class="spec-label" data-i18n="hero.spec3">Hybrid Tag Recall</span>
-            </div>
-            <div class="spec-cell">
-              <span class="spec-val">1 API Key</span>
-              <span class="spec-label" data-i18n="hero.spec4">Chat + Vision + ASR</span>
+            <div class="proof-item">
+              <strong data-i18n="hero.m3Val">1 API Key</strong>
+              <span data-i18n="hero.m3Lab">Chat · Vision · Voice</span>
             </div>
           </div>
         </div>
 
-        <!-- Right: Interactive Split-Color Visual & Active Soul Dossier -->
-        <div class="hero-stage-col">
-          <figure class="hero-plate" id="heroPlate">
-            <div class="plate-meta-top">
-              <span id="plateBadge">CLASH EDITION · EVA SPOTLIGHT</span>
-              <span>TELEGRAM × QQ DUAL ENGINE</span>
+        <!-- Right: Dramatic Interactive Split-Clash Visual Stage -->
+        <div class="hero-visual-col">
+          <div id="clashStage" class="clash-stage">
+            <div class="clash-stage-bar">
+              <span id="stageStatusPill" class="stage-pill"></span>
+              <span class="stage-key-hint" data-i18n="hero.keyHint">Click character or press S</span>
             </div>
 
-            <div class="plate-frame clash-frame">
-              <img src="assets/una-eva-banner.jpg" alt="Una (Moonlit Cobalt) and Eva (Imperial Crimson &amp; Gold) split editorial illustration" />
-              <!-- Interactive Split Hotspots over the image -->
-              <button type="button" class="clash-hotspot left" data-soul-trigger="una" aria-label="Focus Una (Moonlit Cobalt)">
-                <span class="hotspot-pill una">UNA · QQ C2C</span>
+            <div class="clash-viewport">
+              <img src="assets/una-eva-banner.jpg" alt="Una (Moonlit Cobalt) and Eva (Imperial Crimson &amp; Gold) twin-soul key visual" class="clash-img" />
+              <!-- Dramatic veil that dims the inactive sister so the chosen color clash POPS -->
+              <div class="clash-veil veil-left" aria-hidden="true"></div>
+              <div class="clash-veil veil-right" aria-hidden="true"></div>
+              <div class="clash-diagonal-glow" aria-hidden="true"></div>
+
+              <!-- Clickable Character Zones -->
+              <button type="button" class="stage-zone zone-una" data-soul-trigger="una" id="zoneUnaBtn">
+                <span class="zone-badge una" data-i18n="hero.zoneUna">UNA · QQ</span>
               </button>
-              <button type="button" class="clash-hotspot right" data-soul-trigger="eva" aria-label="Focus Eva (Imperial Crimson)">
-                <span class="hotspot-pill eva">EVA · TELEGRAM</span>
+              <button type="button" class="stage-zone zone-eva" data-soul-trigger="eva" id="zoneEvaBtn">
+                <span class="zone-badge eva" data-i18n="hero.zoneEva">EVA · TELEGRAM</span>
               </button>
             </div>
 
-            <!-- Active Soul Live Dossier Card (Morphs dynamically on switch!) -->
-            <div id="soulDossier" class="soul-dossier">
-              <div class="dossier-head">
-                <div>
-                  <span id="dossierChannelBadge" class="mono-badge">TELEGRAM PRIVATE · PURE HTTPX</span>
-                  <h2 id="dossierTitle" class="dossier-title">Eva — Pathologically Tsundere Heiress</h2>
-                </div>
-                <button id="peekDiaryBtn" type="button" class="ctrl-btn peek-btn">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                  <span id="peekBtnLabel">Peek Sister's Diary</span>
-                </button>
-              </div>
-
-              <p id="dossierDesc" class="dossier-desc"></p>
-
-              <blockquote id="dossierQuote" class="dossier-quote"></blockquote>
-
-              <div id="dossierTags" class="dossier-tags"></div>
+            <!-- Live Signature Quote Ticker (Morphs smoothly on switch) -->
+            <div id="heroQuoteStrip" class="hero-quote-strip">
+              <span id="heroQuoteSpeaker" class="quote-speaker">EVA</span>
+              <p id="heroQuoteText" class="quote-line"></p>
             </div>
-          </figure>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- 02 · Interactive Live Product Showcase (Telegram Eva Primary > QQ Una) -->
+    <!-- 02 · Interactive Twin-Soul Contrast Dossier + Live Sister Diary Peek Moment -->
+    <section id="dossier" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow" data-i18n="dossier.eyebrow">01 / CONTRAST &amp; CHEMISTRY</div>
+            <h2 class="section-title" data-i18n-html="dossier.title">One Process, <em>Two Polar-Opposite Souls</em></h2>
+          </div>
+          <p class="section-lead" data-i18n="dossier.lead">
+            Click either sister card to shift the entire page's color system and spotlight—or trigger a live read-only Sister Diary Peek across the physical database seam.
+          </p>
+        </div>
+
+        <div class="twin-clash-grid">
+          <!-- EVA CARD (Primary — Telegram — Imperial Crimson & Champagne Gold) -->
+          <article class="soul-card card-eva active" data-soul-trigger="eva" tabindex="0" role="button" aria-pressed="true">
+            <div class="soul-card-header">
+              <span class="soul-badge eva" data-i18n="dossier.evaBadge">PRIMARY · TELEGRAM PRIVATE</span>
+              <span class="soul-palette-chips" aria-hidden="true">
+                <i style="background:#e11d48"></i>
+                <i style="background:#f5c26b"></i>
+              </span>
+            </div>
+            <h3 class="soul-card-title" data-i18n="dossier.evaTitle">Eva — Pathologically Tsundere Heiress</h3>
+            <p class="soul-card-desc" data-i18n="dossier.evaDesc"></p>
+            <ul class="soul-spec-list" id="evaSpecList"></ul>
+            <div class="soul-card-foot">
+              <code class="db-tag eva">data/eva_memories.db</code>
+              <span class="soul-active-ind" data-i18n="dossier.activeLabel">ACTIVE SPOTLIGHT</span>
+            </div>
+          </article>
+
+          <!-- CENTER SEAM: Interactive Read-Only Sister Diary Peek Trigger -->
+          <div class="diary-peek-bridge">
+            <div class="bridge-line" aria-hidden="true"></div>
+            <button id="peekDiaryBtn" type="button" class="peek-orb-btn">
+              <span class="peek-orb-ring" aria-hidden="true"></span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span data-i18n="dossier.peekTrigger">Peek Diary</span>
+            </button>
+            <span class="bridge-caption" data-i18n="dossier.bridgeLabel">Read-Only Seam</span>
+            <div class="bridge-line" aria-hidden="true"></div>
+          </div>
+
+          <!-- UNA CARD (Secondary — QQ Official C2C — Moonlit Cobalt & Silver) -->
+          <article class="soul-card card-una" data-soul-trigger="una" tabindex="0" role="button" aria-pressed="false">
+            <div class="soul-card-header">
+              <span class="soul-badge una" data-i18n="dossier.unaBadge">COMPANION · QQ OFFICIAL C2C</span>
+              <span class="soul-palette-chips" aria-hidden="true">
+                <i style="background:#38bdf8"></i>
+                <i style="background:#e2e8f0"></i>
+              </span>
+            </div>
+            <h3 class="soul-card-title" data-i18n="dossier.unaTitle">Una — Steadfast Devotion &amp; Wakeup Resolve</h3>
+            <p class="soul-card-desc" data-i18n="dossier.unaDesc"></p>
+            <ul class="soul-spec-list" id="unaSpecList"></ul>
+            <div class="soul-card-foot">
+              <code class="db-tag una">data/memories.db</code>
+              <span class="soul-active-ind" data-i18n="dossier.activeLabel">ACTIVE SPOTLIGHT</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- Animated Live Sister Diary Peek Reveal Drawer -->
+        <div id="peekStage" class="peek-stage" aria-live="polite">
+          <div class="peek-stage-head">
+            <span id="peekLogTag" class="mono-badge warm">[DIARY PEEK · READ-ONLY]</span>
+            <span id="peekDirection" class="chrome-sub"></span>
+            <button id="peekNextBtn" type="button" class="ctrl-btn" data-i18n="dossier.peekFlip">Flip Perspective ⇄</button>
+          </div>
+          <div class="peek-stage-body">
+            <div class="peek-source-entry">
+              <span class="peek-mini-label" id="peekSourceLabel"></span>
+              <p id="peekSourceText"></p>
+            </div>
+            <div class="peek-arrow" aria-hidden="true">→</div>
+            <div class="peek-reaction">
+              <span class="peek-mini-label" id="peekReactLabel"></span>
+              <p id="peekReactText"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 · Telegram-First Live Interactive Showcase -->
     <section id="showcase" class="section">
       <div class="container">
         <div class="section-head">
           <div>
-            <div class="eyebrow">01 / LIVE INTERACTIVE PREVIEW</div>
-            <h2 class="section-title" data-i18n-html="demo.title">Telegram-First <em>Interactive Simulations</em></h2>
+            <div class="eyebrow" data-i18n="demo.eyebrow">02 / LIVE INTERACTIVE PREVIEW</div>
+            <h2 class="section-title" data-i18n-html="demo.title">Telegram-First <em>Real Experience</em></h2>
           </div>
-          <p class="section-lead" data-i18n="demo.lead">
-            Rebuilt directly from live Telegram and QQ sessions with personal identifiers strictly redacted. Test Eva's 08:00 AI briefing, 23:30 roast check-in, Ogg voice ASR, dual isolated memory vaults, and Una's wakeup mode.
-          </p>
+          <p class="section-lead" data-i18n="demo.lead"></p>
         </div>
 
         <div class="showcase-tabs" role="tablist" aria-label="Interactive Product Previews">
           <button class="showcase-tab" role="tab" aria-selected="true" data-showcase="tg">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-            <span data-i18n="demo.tabTg">Eva · Telegram Private Assistant (Primary)</span>
+            <span data-i18n="demo.tabTg">Eva · Telegram Assistant</span>
           </button>
           <button class="showcase-tab" role="tab" aria-selected="false" data-showcase="memory">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></svg>
-            <span data-i18n="demo.tabMem">Isolated Dual RAG &amp; Sister Diary Peek</span>
+            <span data-i18n="demo.tabMem">Dual Isolated FTS5 Vaults</span>
           </button>
           <button class="showcase-tab" role="tab" aria-selected="false" data-showcase="chat">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            <span data-i18n="demo.tabChat">Una · QQ Official C2C Companion</span>
+            <span data-i18n="demo.tabChat">Una · QQ C2C Companion</span>
           </button>
         </div>
 
-        <!-- Panel 1 (PRIMARY): Eva on Telegram (08:00 AI Briefing / 23:30 Nightly Roast & /whip / 4h Radar & Ogg Voice) -->
+        <!-- Panel 1 (PRIMARY): Eva on Telegram -->
         <div id="panel-tg" class="showcase-panel active">
-          <div class="mock-window tg-window">
+          <div class="mock-window">
             <div class="mock-chrome">
               <div class="chrome-left">
                 <span class="chrome-dots" aria-hidden="true"><span></span><span></span><span></span></span>
                 <div>
-                  <div class="chrome-title" data-i18n="tg.chromeTitle">Eva · Telegram Private Assistant (Whitelist + Auto-Leave Guard)</div>
+                  <div class="chrome-title" data-i18n="tg.chromeTitle"></div>
                   <div id="tgChromeSub" class="chrome-sub"></div>
                 </div>
               </div>
               <div class="sub-switch" role="tablist" aria-label="Telegram Scenario Switch">
-                <button type="button" role="tab" aria-selected="true" class="active" data-tg-mode="news" data-i18n="tg.modeNews">08:00 AI Briefing (/news)</button>
-                <button type="button" role="tab" aria-selected="false" data-tg-mode="checkin" data-i18n="tg.modeCheckin">23:30 Roast &amp; /whip</button>
-                <button type="button" role="tab" aria-selected="false" data-tg-mode="patrol" data-i18n="tg.modePatrol">4h AI &amp; Deals Radar</button>
+                <button type="button" role="tab" aria-selected="true" class="active" data-tg-mode="news" data-i18n="tg.modeNews"></button>
+                <button type="button" role="tab" aria-selected="false" data-tg-mode="checkin" data-i18n="tg.modeCheckin"></button>
+                <button type="button" role="tab" aria-selected="false" data-tg-mode="patrol" data-i18n="tg.modePatrol"></button>
               </div>
             </div>
 
-            <!-- TG Mode 1: 08:00 AI & Tech Briefing (Pure Plain Text + Clickable Links, Zero Markdown Slop) -->
+            <!-- TG Mode 1: 08:00 AI Briefing -->
             <div id="tgNewsView" class="chat-body">
-              <div class="mode-callout">
-                <span data-i18n="tg.newsCallout">08:00 CST AUTO-PUSH · Hacker News + Hugging Face + GitHub Trending AI · Pure Plain Text (0 Markdown)</span>
-              </div>
-
-              <div class="chat-row user">
-                <div class="chat-bubble">/news</div>
-              </div>
-
+              <div class="mode-callout"><span data-i18n="tg.newsCallout"></span></div>
+              <div class="chat-row user"><div class="chat-bubble" data-i18n="tg.newsCmd">/news</div></div>
               <div class="chat-row bot">
                 <div class="chat-avatar eva-av" aria-hidden="true">E</div>
                 <div class="chat-bubble" data-i18n-html="tg.newsReply"></div>
               </div>
             </div>
 
-            <!-- TG Mode 2: 23:30 Proactive Nightly Roast Check-In + /whip & Diary Peek -->
+            <!-- TG Mode 2: 23:30 Nightly Roast + Interactive /whip Countdown -->
             <div id="tgCheckinView" class="chat-body" hidden>
-              <div class="mode-callout">
-                <span data-i18n="tg.checkinCallout">23:30 CST PROACTIVE PING · Auto-switches next reply into checkin_review + autonomous save_memory</span>
+              <div class="whip-interactive-bar">
+                <div class="whip-info">
+                  <span class="mono-badge warm" data-i18n="tg.whipBadge">23:30 CHECK-IN &amp; /WHIP</span>
+                  <span id="whipTimerText" class="chrome-sub" data-i18n="tg.whipReady">Click to simulate Eva's proactive countdown check-in</span>
+                </div>
+                <button id="whipSimBtn" type="button" class="ctrl-btn active" data-i18n="tg.whipRun">Run 23:30 Ping Simulation</button>
               </div>
 
               <div class="chat-row bot">
@@ -287,29 +314,29 @@
                 <div class="chat-bubble" data-i18n-html="tg.checkinPing"></div>
               </div>
 
-              <div class="chat-row user">
-                <div class="chat-bubble" data-i18n="tg.checkinUser">Finished refactoring the Telegram adapter and passed all 6 unit test suites.</div>
+              <div id="whipUserRow" class="chat-row user">
+                <div class="chat-bubble" data-i18n="tg.checkinUser"></div>
               </div>
 
-              <div class="chat-row bot">
+              <div id="whipRoastRow" class="chat-row bot">
                 <div class="chat-avatar eva-av" aria-hidden="true">E</div>
                 <div class="chat-bubble" data-i18n-html="tg.checkinRoast"></div>
               </div>
             </div>
 
-            <!-- TG Mode 3: 4-Hour AI Trend & Deals Radar (KEEP vs NONE Zero-Email Direct Push) -->
+            <!-- TG Mode 3: 4h AI & Deals Radar -->
             <div id="tgPatrolView" class="mail-shell" hidden>
               <div class="patrol-subbar">
                 <div>
-                  <h3 class="mail-subject" data-i18n="tg.patrolTitle">[Eva 4h AI &amp; Deals Radar] Direct Telegram Push · Zero Email Required</h3>
+                  <h3 class="mail-subject" data-i18n="tg.patrolTitle"></h3>
                   <div class="mail-meta">
-                    <span data-i18n="tg.patrolMeta1">Sources: HN · GitHub AI · HF Papers · NodeSeek · LET · V2EX</span>
-                    <span data-i18n="tg.patrolMeta2">Word-Boundary Filter: Blocks "email/storage" false positives</span>
+                    <span data-i18n="tg.patrolMeta1"></span>
+                    <span data-i18n="tg.patrolMeta2"></span>
                   </div>
                 </div>
                 <div class="sub-switch" role="tablist">
-                  <button type="button" class="active" data-mail-mode="kept" data-i18n="mail.modeKept">Curated Push (KEEP)</button>
-                  <button type="button" data-mail-mode="filtered" data-i18n="mail.modeFiltered">Silent Skip (NONE)</button>
+                  <button type="button" class="active" data-mail-mode="kept" data-i18n="mail.modeKept"></button>
+                  <button type="button" data-mail-mode="filtered" data-i18n="mail.modeFiltered"></button>
                 </div>
               </div>
 
@@ -321,8 +348,8 @@
               <div id="mailFilteredView" hidden>
                 <div class="mail-none-banner">
                   <div class="mail-none-head">
-                    <h4 class="mail-none-title" data-i18n="mail.noneTitle">Zero-Noise Guarantee: Low-Value Chatter Silently Dropped</h4>
-                    <span class="mono-badge warm" data-i18n="mail.noneBadge">ACTION: SILENT SKIP (NONE)</span>
+                    <h4 class="mail-none-title" data-i18n="mail.noneTitle"></h4>
+                    <span class="mono-badge warm" data-i18n="mail.noneBadge"></span>
                   </div>
                   <p class="mail-none-desc" data-i18n="mail.noneDesc"></p>
                 </div>
@@ -332,21 +359,21 @@
           </div>
         </div>
 
-        <!-- Panel 2: Dual Isolated SQLite FTS5 RAG Explorer + Sister Diary Peek -->
+        <!-- Panel 2: Dual Isolated SQLite FTS5 Memory Vaults -->
         <div id="panel-memory" class="showcase-panel">
           <div class="mock-window">
             <div class="mock-chrome">
               <div class="chrome-left">
                 <span class="chrome-dots" aria-hidden="true"><span></span><span></span><span></span></span>
                 <div>
-                  <div class="chrome-title" data-i18n-html="mem.chromeTitle">Physically Isolated Dual SQLite FTS5 Memory Vaults</div>
-                  <div class="chrome-sub" data-i18n="mem.chromeSub">eva_memories.db (Telegram) ⊥ memories.db (QQ) · Zero cross-writes · Read-only sister diary peek</div>
+                  <div class="chrome-title" data-i18n="mem.chromeTitle"></div>
+                  <div class="chrome-sub" data-i18n="mem.chromeSub"></div>
                 </div>
               </div>
               <div class="sub-switch" role="tablist" aria-label="Select Memory Database">
-                <button type="button" class="active" data-mem-db="eva" data-i18n="mem.dbEva">Eva's Ledger (Telegram)</button>
-                <button type="button" data-mem-db="una" data-i18n="mem.dbUna">Una's Vault (QQ)</button>
-                <button type="button" data-mem-db="all" data-i18n="mem.dbAll">Compare Both</button>
+                <button type="button" class="active" data-mem-db="eva" data-i18n="mem.dbEva"></button>
+                <button type="button" data-mem-db="una" data-i18n="mem.dbUna"></button>
+                <button type="button" data-mem-db="all" data-i18n="mem.dbAll"></button>
               </div>
             </div>
 
@@ -354,11 +381,11 @@
               <div class="memory-controls">
                 <div class="rag-search-wrap">
                   <svg class="rag-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-                  <input id="ragQueryInput" class="rag-search-input" type="search" placeholder="Search FTS5 tags or memories..." aria-label="Search Sanitized Memories" />
+                  <input id="ragQueryInput" class="rag-search-input" type="search" aria-label="Search Sanitized Memories" />
                 </div>
 
                 <div class="tier-filters" role="group" aria-label="Filter by Star Tier">
-                  <button type="button" class="chip-btn active" data-tier="all" data-i18n="mem.allTiers">All Tiers</button>
+                  <button type="button" class="chip-btn active" data-tier="all" data-i18n="mem.allTiers"></button>
                   <button type="button" class="chip-btn" data-tier="5">★★★★★</button>
                   <button type="button" class="chip-btn" data-tier="4">★★★★</button>
                   <button type="button" class="chip-btn" data-tier="3">★★★</button>
@@ -368,7 +395,7 @@
               </div>
 
               <div class="quick-queries">
-                <span data-i18n="mem.quickLabel">Try cross-word Tag recall:</span>
+                <span data-i18n="mem.quickLabel"></span>
                 <div id="quickPillsWrap" class="quick-pills-wrap"></div>
               </div>
 
@@ -377,31 +404,27 @@
           </div>
         </div>
 
-        <!-- Panel 3: Una on QQ Official C2C (Wakeup / Voice ASR / Vision) -->
+        <!-- Panel 3: Una on QQ Official C2C -->
         <div id="panel-chat" class="showcase-panel">
           <div class="mock-window">
             <div class="mock-chrome">
               <div class="chrome-left">
                 <span class="chrome-dots" aria-hidden="true"><span></span><span></span><span></span></span>
                 <div>
-                  <div class="chrome-title" data-i18n="chat.chromeTitle">Una · QQ Official Private Chat (C2C)</div>
+                  <div class="chrome-title" data-i18n="chat.chromeTitle"></div>
                   <div id="chatChromeSub" class="chrome-sub"></div>
                 </div>
               </div>
-              <div class="sub-switch" role="tablist" aria-label="Chat Scenario Switch">
-                <button type="button" role="tab" aria-selected="true" class="active" data-chat-mode="wakeup" data-i18n="chat.modeWakeup">"Stand Up!" Wakeup</button>
-                <button type="button" role="tab" aria-selected="false" data-chat-mode="voice" data-i18n="chat.modeVoice">Voice ASR</button>
-                <button type="button" role="tab" aria-selected="false" data-chat-mode="vision" data-i18n="chat.modeVision">Multimodal Vision</button>
+              <div class="sub-switch" role="tablist" aria-label="QQ Scenario Switch">
+                <button type="button" role="tab" aria-selected="true" class="active" data-chat-mode="wakeup" data-i18n="chat.modeWakeup"></button>
+                <button type="button" role="tab" aria-selected="false" data-chat-mode="voice" data-i18n="chat.modeVoice"></button>
+                <button type="button" role="tab" aria-selected="false" data-chat-mode="vision" data-i18n="chat.modeVision"></button>
               </div>
             </div>
 
             <div id="chatWakeup" class="chat-body">
-              <div class="chat-row user">
-                <div class="chat-bubble" data-i18n="chat.u1"></div>
-              </div>
-              <div class="mode-callout">
-                <span data-i18n="chat.callout"></span>
-              </div>
+              <div class="chat-row user"><div class="chat-bubble" data-i18n="chat.u1"></div></div>
+              <div class="mode-callout"><span data-i18n="chat.callout"></span></div>
               <div class="chat-row bot">
                 <div class="chat-avatar una-av" aria-hidden="true">U</div>
                 <div class="chat-bubble" data-i18n-html="chat.b1"></div>
@@ -409,9 +432,7 @@
             </div>
 
             <div id="chatVoice" class="chat-body" hidden>
-              <div class="mode-callout">
-                <span data-i18n="chat.voiceCallout"></span>
-              </div>
+              <div class="mode-callout"><span data-i18n="chat.voiceCallout"></span></div>
               <div class="chat-time" data-i18n="chat.voicePrompt"></div>
               <div class="chat-row user">
                 <div class="voice-cluster">
@@ -422,7 +443,7 @@
                       <span></span><span></span><span></span><span></span><span></span>
                     </span>
                     <span id="voiceDuration">8&quot;</span>
-                    <span id="voiceHint" class="voice-hint-label">Transcribe</span>
+                    <span id="voiceHint" class="voice-hint-label"></span>
                   </button>
                   <div id="asrTraceBox" class="asr-trace" hidden>
                     <div class="asr-trace-head">
@@ -454,9 +475,7 @@
                   <span data-i18n="chat.v1"></span>
                 </div>
               </div>
-              <div class="mode-callout">
-                <span data-i18n="chat.vCallout"></span>
-              </div>
+              <div class="mode-callout"><span data-i18n="chat.vCallout"></span></div>
               <div class="chat-row bot">
                 <div class="chat-avatar una-av" aria-hidden="true">U</div>
                 <div class="chat-bubble" data-i18n-html="chat.v2"></div>
@@ -467,31 +486,29 @@
       </div>
     </section>
 
-    <!-- 03 · Archify-Inspired Interactive Architecture Stage -->
+    <!-- 04 · Interactive Pipeline Architecture -->
     <section id="architecture" class="section">
       <div class="container">
         <div class="section-head">
           <div>
-            <div class="eyebrow">02 / INTERACTIVE ARCHITECTURE</div>
-            <h2 class="section-title" data-i18n-html="arch.title">Inside the <em>Twin-Soul Pipeline</em></h2>
+            <div class="eyebrow" data-i18n="arch.eyebrow">03 / INTERACTIVE ARCHITECTURE</div>
+            <h2 class="section-title" data-i18n-html="arch.title"></h2>
           </div>
-          <p class="section-lead" data-i18n="arch.lead">
-            Step through 4 production pipelines, run auto-play walkthroughs, or click any node to inspect upstream/downstream paths and jump straight to the GitHub source file.
-          </p>
+          <p class="section-lead" data-i18n="arch.lead"></p>
         </div>
 
         <div class="scenario-tabs" role="tablist" aria-label="Architecture Scenarios">
           <button class="scenario-tab" role="tab" aria-selected="true" data-scenario="patrol">
-            <span class="tab-num">01</span><span data-i18n="arch.tab4">Eva · Telegram Radar &amp; Schedule</span>
+            <span class="tab-num">01</span> <span data-i18n="arch.tab4"></span>
           </button>
           <button class="scenario-tab" role="tab" aria-selected="false" data-scenario="rag">
-            <span class="tab-num">02</span><span data-i18n="arch.tab2">Dual SQLite FTS5 &amp; Diary Peek</span>
+            <span class="tab-num">02</span> <span data-i18n="arch.tab2"></span>
           </button>
           <button class="scenario-tab" role="tab" aria-selected="false" data-scenario="multimodal">
-            <span class="tab-num">03</span><span data-i18n="arch.tab1">Single-Key Vision &amp; Voice ASR</span>
+            <span class="tab-num">03</span> <span data-i18n="arch.tab1"></span>
           </button>
           <button class="scenario-tab" role="tab" aria-selected="false" data-scenario="tools">
-            <span class="tab-num">04</span><span data-i18n="arch.tab3">Web Search, GitHub &amp; Safety Guard</span>
+            <span class="tab-num">04</span> <span data-i18n="arch.tab3"></span>
           </button>
         </div>
 
@@ -504,14 +521,14 @@
             <div class="archify-controls">
               <button id="prevStepBtn" class="ctrl-btn" type="button">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-                <span data-i18n="arch.prev">Prev</span>
+                <span data-i18n="arch.prev"></span>
               </button>
               <button id="playStoryBtn" class="ctrl-btn" type="button" aria-pressed="false">
                 <svg id="playIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-                <span id="playLabel" data-i18n="arch.play">Auto Play</span>
+                <span id="playLabel" data-i18n="arch.play"></span>
               </button>
               <button id="nextStepBtn" class="ctrl-btn" type="button">
-                <span data-i18n="arch.next">Next</span>
+                <span data-i18n="arch.next"></span>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
               </button>
             </div>
@@ -520,26 +537,26 @@
           <div class="archify-stage">
             <div id="storyRail" class="story-rail" aria-label="Story Walkthrough"></div>
             <div class="diagram-wrap">
-              <svg id="archSvg" class="diagram-svg" viewBox="0 0 920 430" role="img" aria-label="Una x Eva Interactive System Architecture"></svg>
+              <svg id="archSvg" class="diagram-svg" viewBox="0 0 980 430" role="img" aria-label="Una x Eva System Architecture"></svg>
             </div>
           </div>
 
           <div id="nodeInspector" class="node-inspector" aria-live="polite">
             <div>
               <div class="inspector-title-row">
-                <span id="insBadge" class="mono-badge warm">NODE INSPECTOR</span>
+                <span id="insBadge" class="mono-badge warm">NODE</span>
                 <h3 id="insTitle" class="inspector-title"></h3>
                 <span id="insMetric" class="mono-badge sage"></span>
               </div>
               <p id="insDesc" class="inspector-desc"></p>
             </div>
             <div class="inspector-actions">
-              <button id="traceUpBtn" class="ctrl-btn" type="button" data-i18n="arch.traceUp">Upstream</button>
-              <button id="traceDownBtn" class="ctrl-btn" type="button" data-i18n="arch.traceDown">Downstream</button>
-              <button id="traceResetBtn" class="ctrl-btn" type="button" data-i18n="arch.traceReset">Reset Step</button>
+              <button id="traceUpBtn" class="ctrl-btn" type="button" data-i18n="arch.traceUp"></button>
+              <button id="traceDownBtn" class="ctrl-btn" type="button" data-i18n="arch.traceDown"></button>
+              <button id="traceResetBtn" class="ctrl-btn" type="button" data-i18n="arch.traceReset"></button>
               <a id="insSrcLink" class="src-link" href="https://github.com/PHOENIX-collab-bot/Una/blob/main/eva_service.py" target="_blank" rel="noopener noreferrer">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-                <span id="insSrcText">SRC · eva_service.py</span>
+                <span id="insSrcText">SRC</span>
               </a>
             </div>
           </div>
@@ -547,35 +564,30 @@
       </div>
     </section>
 
-    <!-- 04 · Featherweight Engineering Design & Interactive Command Console -->
+    <!-- 05 · Featherweight Core & Interactive Slash Command Console -->
     <section id="engineering" class="section">
       <div class="container">
         <div class="section-head">
           <div>
-            <div class="eyebrow">03 / FEATHERWEIGHT DESIGN &amp; CLI</div>
-            <h2 class="section-title" data-i18n-html="eng.title">Featherweight Core &amp; <em>Command Console</em></h2>
+            <div class="eyebrow" data-i18n="eng.eyebrow">04 / FEATHERWEIGHT &amp; COMMANDS</div>
+            <h2 class="section-title" data-i18n-html="eng.title"></h2>
           </div>
-          <p class="section-lead" data-i18n="eng.lead">
-            Skip multi-gigabyte vector databases and bloated bot frameworks. Pure Python standard-library SQLite FTS5 and httpx keep the entire twin-soul runtime featherweight anywhere.
-          </p>
+          <p class="section-lead" data-i18n="eng.lead"></p>
         </div>
 
         <div class="eng-grid">
-          <!-- Left: Featherweight Architecture Comparison + Safety Guard -->
           <div class="eng-card">
             <div class="eng-card-head">
-              <span class="mono-badge">ZERO HEAVY DEPENDENCIES</span>
-              <span class="mono-badge sage" data-i18n="eng.ramBadge">~65 MB Total Footprint</span>
+              <span class="mono-badge" data-i18n="eng.zeroBadge"></span>
+              <span class="mono-badge sage" data-i18n="eng.ramBadge"></span>
             </div>
-            <h3 class="eng-card-title" data-i18n="eng.ramTitle">Why It Runs Effortlessly Anywhere</h3>
-            <p class="eng-card-desc" data-i18n="eng.ramDesc">
-              Both Una and Eva share one async Python event loop with zero external vector servers or local embedding models.
-            </p>
+            <h3 class="eng-card-title" data-i18n="eng.ramTitle"></h3>
+            <p class="eng-card-desc" data-i18n="eng.ramDesc"></p>
 
             <div class="ram-bars">
               <div class="ram-row">
                 <div class="ram-row-top">
-                  <span data-i18n="eng.barUna">Una + Eva Twin Runtime (Async Python + SQLite FTS5)</span>
+                  <span data-i18n="eng.barUna"></span>
                   <span class="ram-val accent">~65 MB</span>
                 </div>
                 <div class="ram-track"><div class="ram-fill accent" style="width: 11%"></div></div>
@@ -583,7 +595,7 @@
 
               <div class="ram-row">
                 <div class="ram-row-top">
-                  <span data-i18n="eng.barCaddy">Telegram Pure-httpx Long Polling Overhead</span>
+                  <span data-i18n="eng.barCaddy"></span>
                   <span class="ram-val sage">&lt; 3 MB</span>
                 </div>
                 <div class="ram-track"><div class="ram-fill sage" style="width: 4%"></div></div>
@@ -591,18 +603,18 @@
 
               <div class="ram-row">
                 <div class="ram-row-top">
-                  <span data-i18n="eng.barFree">Dual SQLite FTS5 Inverted Index Query Latency</span>
+                  <span data-i18n="eng.barFree"></span>
                   <span class="ram-val">&lt; 5 ms · 0 Token</span>
                 </div>
                 <div class="ram-track"><div class="ram-fill muted" style="width: 7%"></div></div>
               </div>
 
-              <div class="ram-divider" data-i18n="eng.barCompareLabel">Comparison · Typical Heavy Agent Stack</div>
+              <div class="ram-divider" data-i18n="eng.barCompareLabel"></div>
 
               <div class="ram-row">
                 <div class="ram-row-top">
-                  <span data-i18n="eng.barHeavy">Local Embedding Model + External Vector DB</span>
-                  <span class="ram-val warm" data-i18n="eng.barHeavyVal">800–1500+ MB · Heavy</span>
+                  <span data-i18n="eng.barHeavy"></span>
+                  <span class="ram-val warm" data-i18n="eng.barHeavyVal"></span>
                 </div>
                 <div class="ram-track dashed"><div class="ram-fill warm" style="width: 96%"></div></div>
               </div>
@@ -611,39 +623,24 @@
             <div class="guard-box">
               <div class="guard-head">
                 <span class="mono-badge warm">ApiSafetyGuard</span>
-                <span class="chrome-sub" data-i18n="eng.guardSub">Shared Anti-Burn Circuit Breaker</span>
+                <span class="chrome-sub" data-i18n="eng.guardSub"></span>
               </div>
               <div class="guard-grid">
-                <div class="guard-cell">
-                  <strong>20 / min</strong>
-                  <span data-i18n="eng.g1">Per-Min Cap</span>
-                </div>
-                <div class="guard-cell">
-                  <strong>300 / day</strong>
-                  <span data-i18n="eng.g2">Daily Quota</span>
-                </div>
-                <div class="guard-cell">
-                  <strong>5 err → 120s</strong>
-                  <span data-i18n="eng.g3">Auto Breaker</span>
-                </div>
-                <div class="guard-cell">
-                  <strong>4096 tok</strong>
-                  <span data-i18n="eng.g4">Dynamic Budget</span>
-                </div>
+                <div class="guard-cell"><strong>20 / min</strong><span data-i18n="eng.g1"></span></div>
+                <div class="guard-cell"><strong>300 / day</strong><span data-i18n="eng.g2"></span></div>
+                <div class="guard-cell"><strong>5 err → 120s</strong><span data-i18n="eng.g3"></span></div>
+                <div class="guard-cell"><strong>4096 tok</strong><span data-i18n="eng.g4"></span></div>
               </div>
             </div>
           </div>
 
-          <!-- Right: Interactive Telegram & QQ Slash Command Console -->
           <div class="cmd-card">
             <div class="eng-card-head">
-              <span class="mono-badge">TELEGRAM &amp; QQ COMMANDS</span>
-              <span class="chrome-sub" data-i18n="eng.cmdHint">Click any command to preview live response</span>
+              <span class="mono-badge" data-i18n="eng.cmdBadge"></span>
+              <span class="chrome-sub" data-i18n="eng.cmdHint"></span>
             </div>
-            <h3 class="eng-card-title" data-i18n="eng.cmdTitle">Interactive Slash Command Console</h3>
-            <p class="eng-card-desc" data-i18n="eng.cmdDesc">
-              Eva's exclusive Telegram commands (/news, /roast, /whip, /ledger, /patrol) plus shared hybrid RAG &amp; web tools:
-            </p>
+            <h3 class="eng-card-title" data-i18n="eng.cmdTitle"></h3>
+            <p class="eng-card-desc" data-i18n="eng.cmdDesc"></p>
 
             <div id="cmdList" class="cmd-pills" role="tablist" aria-label="Slash Commands"></div>
 
@@ -654,11 +651,9 @@
                   <code id="cmdSyntax" class="cmd-syntax">/news</code>
                 </div>
                 <div class="cmd-console-actions">
-                  <button id="copyCmdBtn" class="ctrl-btn" type="button">
-                    <span data-i18n="eng.copyCmd">Copy</span>
-                  </button>
+                  <button id="copyCmdBtn" class="ctrl-btn" type="button"><span data-i18n="eng.copyCmd"></span></button>
                   <a id="cmdSrcLink" class="src-link" href="https://github.com/PHOENIX-collab-bot/Una/blob/main/eva_service.py" target="_blank" rel="noopener noreferrer">
-                    <span id="cmdSrcLabel">SRC · eva_service.py</span>
+                    <span id="cmdSrcLabel">SRC</span>
                   </a>
                 </div>
               </div>
@@ -670,7 +665,7 @@
                   <span id="cmdUserSample"></span>
                 </div>
                 <div class="cmd-sim-output">
-                  <div id="cmdOutActor" class="cmd-out-label">Eva · Telegram Reply</div>
+                  <div id="cmdOutActor" class="cmd-out-label"></div>
                   <pre id="cmdBotSample" class="cmd-out-pre"></pre>
                 </div>
               </div>
@@ -680,29 +675,27 @@
       </div>
     </section>
 
-    <!-- 05 · Quick Deploy + Subtle GitHub Star Whisper -->
+    <!-- 06 · Quick Deploy + Subtle GitHub Star Whisper + Open Source Contact -->
     <section id="deploy" class="section">
       <div class="container">
         <div class="section-head">
           <div>
-            <div class="eyebrow">04 / FIVE-MINUTE DEPLOYMENT</div>
-            <h2 class="section-title" data-i18n-html="deploy.title">Three Ways to <em>Launch in 5 Minutes</em></h2>
+            <div class="eyebrow" data-i18n="deploy.eyebrow">05 / FIVE-MINUTE DEPLOYMENT</div>
+            <h2 class="section-title" data-i18n-html="deploy.title"></h2>
           </div>
-          <p class="section-lead" data-i18n-html="deploy.lead">
-            Run Eva on Telegram, Una on QQ, or both twins together. Built-in <code>AGENTS.md</code> and <code>install.sh</code> make setup effortless.
-          </p>
+          <p class="section-lead" data-i18n-html="deploy.lead"></p>
         </div>
 
         <div class="deploy-shell">
           <div class="deploy-head">
             <div class="deploy-tabs" role="tablist" aria-label="Deployment Methods">
-              <button class="deploy-tab" role="tab" aria-selected="true" data-deploy="agent" data-i18n="deploy.tabAgent">AI Agent Guided (Easiest)</button>
-              <button class="deploy-tab" role="tab" aria-selected="false" data-deploy="linux" data-i18n="deploy.tabLinux">1-Line Linux Script</button>
+              <button class="deploy-tab" role="tab" aria-selected="true" data-deploy="agent" data-i18n="deploy.tabAgent"></button>
+              <button class="deploy-tab" role="tab" aria-selected="false" data-deploy="linux" data-i18n="deploy.tabLinux"></button>
               <button class="deploy-tab" role="tab" aria-selected="false" data-deploy="docker">Docker Compose</button>
             </div>
             <button id="copyDeployBtn" class="ctrl-btn" type="button">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              <span data-i18n="deploy.copyBtn">Copy Snippet</span>
+              <span data-i18n="deploy.copyBtn"></span>
             </button>
           </div>
           <div class="deploy-body">
@@ -711,71 +704,55 @@
           </div>
         </div>
 
-        <!-- Subtle, Understated GitHub Star Callout (Not flashy, quiet editorial note) -->
+        <!-- Subtle, Understated GitHub Star Whisper (Low-key editorial note) -->
         <div class="star-whisper" aria-label="GitHub Star Note">
           <div class="star-whisper-left">
             <span class="star-spark" aria-hidden="true">★</span>
-            <p class="star-whisper-text" data-i18n="star.note">
-              If Una × Eva's twin-soul persona design or zero-dependency SQLite FTS5 RAG sparks an idea for your own project, a quiet Star on GitHub helps more builders discover it.
-            </p>
+            <p class="star-whisper-text" data-i18n="star.note"></p>
           </div>
           <a class="star-whisper-btn" href="https://github.com/PHOENIX-collab-bot/Una" target="_blank" rel="noopener noreferrer">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-            <span data-i18n="star.btn">Star on GitHub</span>
-            <span class="star-repo-path">PHOENIX-collab-bot/Una ↗</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            <span data-i18n="star.btn"></span>
+            <span class="star-repo-path">Una ↗</span>
           </a>
         </div>
-      </div>
-    </section>
 
-    <!-- 06 · Open Source & Collaboration Contact -->
-    <section id="contact" class="section">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <div class="eyebrow">05 / OPEN SOURCE &amp; COLLABORATION</div>
-            <h2 class="section-title" data-i18n-html="contact.title">Open Source &amp; <em>Direct Contact</em></h2>
-          </div>
-          <p class="section-lead" data-i18n="contact.lead">
-            Released under the MIT License with 4-language documentation (EN / ZH / JA / AR), offline unit tests, and automated GHCR Docker images.
-          </p>
-        </div>
-
-        <div class="contact-grid">
+        <!-- Open Source & Collaboration Grid (Balanced 2-column layout) -->
+        <div id="contact" class="contact-grid">
           <div class="repo-card">
-            <div class="mono-badge" style="margin-bottom:14px;">MIT LICENSE · PUBLIC REPO</div>
+            <div class="mono-badge" style="margin-bottom:14px;" data-i18n="contact.repoBadge"></div>
             <h3>PHOENIX-collab-bot / Una</h3>
-            <p data-i18n="contact.repoDesc">Full source code, 6 offline CI test suites, Python wheel, and GitHub Packages Docker image are openly hosted on GitHub.</p>
+            <p data-i18n="contact.repoDesc"></p>
             <div class="repo-links">
               <a class="repo-link-tile" href="https://github.com/PHOENIX-collab-bot/Una" target="_blank" rel="noopener noreferrer">
-                <span data-i18n="contact.linkSource">GitHub Repository</span>
-                <span aria-hidden="true">↗</span>
+                <span data-i18n="contact.linkSource"></span><span aria-hidden="true">↗</span>
               </a>
               <a class="repo-link-tile" href="https://github.com/PHOENIX-collab-bot/Una/releases" target="_blank" rel="noopener noreferrer">
-                <span data-i18n="contact.linkReleases">Releases &amp; Packages</span>
-                <span aria-hidden="true">↗</span>
+                <span data-i18n="contact.linkReleases"></span><span aria-hidden="true">↗</span>
               </a>
               <a class="repo-link-tile" href="https://github.com/PHOENIX-collab-bot/Una/blob/main/docs/AGENT_DEPLOY.md" target="_blank" rel="noopener noreferrer">
-                <span data-i18n="contact.linkAgent">AI Agent Deploy Guide</span>
-                <span aria-hidden="true">↗</span>
+                <span data-i18n="contact.linkAgent"></span><span aria-hidden="true">↗</span>
               </a>
               <a class="repo-link-tile" href="https://github.com/PHOENIX-collab-bot/Una/issues" target="_blank" rel="noopener noreferrer">
-                <span data-i18n="contact.linkIssues">Issues &amp; Discussions</span>
-                <span aria-hidden="true">↗</span>
+                <span data-i18n="contact.linkIssues"></span><span aria-hidden="true">↗</span>
               </a>
+            </div>
+            <div class="repo-meta-strip">
+              <span data-i18n="contact.meta1">EN · 中文 · 日本語 · العربية READMEs</span>
+              <span data-i18n="contact.meta2">6 Offline Tests · GHCR Docker</span>
             </div>
           </div>
 
           <div class="contact-card">
-            <div class="mono-badge warm" style="margin-bottom:14px;">DIRECT CONTACT</div>
-            <h3 data-i18n="contact.cardTitle">Connect &amp; Collaborate</h3>
-            <p data-i18n="contact.cardDesc">For open-source collaboration, custom persona engineering, or technical discussions, reach out anytime:</p>
+            <div class="mono-badge warm" style="margin-bottom:14px;" data-i18n="contact.directBadge"></div>
+            <h3 data-i18n="contact.cardTitle"></h3>
+            <p data-i18n="contact.cardDesc"></p>
 
             <div class="contact-list">
               <div class="contact-row">
                 <div class="contact-left">
                   <span class="contact-icon" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
                   </span>
                   <div>
                     <span class="contact-label">X (TWITTER)</span>
@@ -783,29 +760,29 @@
                   </div>
                 </div>
                 <div class="contact-btns">
-                  <a class="ctrl-btn" href="https://x.com/TaintedEvaaaa" target="_blank" rel="noopener noreferrer" data-i18n="contact.visit">Visit ↗</a>
+                  <a class="ctrl-btn" href="https://x.com/TaintedEvaaaa" target="_blank" rel="noopener noreferrer" data-i18n="contact.visit"></a>
                 </div>
               </div>
 
               <div class="contact-row">
                 <div class="contact-left">
                   <span class="contact-icon" aria-hidden="true">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.16-.02-2.11-3.2.69-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.95 10.95 0 0 1 5.77 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.24 2.75.12 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.16-.02-2.11-3.2.69-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.95 10.95 0 0 1 5.77 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.24 2.75.12 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
                   </span>
                   <div>
-                    <span class="contact-label">GITHUB PROFILE</span>
+                    <span class="contact-label">GITHUB</span>
                     <span class="contact-value">github.com/PHOENIX-collab-bot</span>
                   </div>
                 </div>
                 <div class="contact-btns">
-                  <a class="ctrl-btn" href="https://github.com/PHOENIX-collab-bot" target="_blank" rel="noopener noreferrer" data-i18n="contact.visit">Visit ↗</a>
+                  <a class="ctrl-btn" href="https://github.com/PHOENIX-collab-bot" target="_blank" rel="noopener noreferrer" data-i18n="contact.visit"></a>
                 </div>
               </div>
 
               <div class="contact-row">
                 <div class="contact-left">
                   <span class="contact-icon" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>
                   </span>
                   <div>
                     <span class="contact-label">GMAIL</span>
@@ -813,24 +790,24 @@
                   </div>
                 </div>
                 <div class="contact-btns">
-                  <button class="ctrl-btn copy-val" type="button" data-copy="xiaoxia098481@gmail.com" data-i18n="contact.copy">Copy</button>
-                  <a class="ctrl-btn" href="mailto:xiaoxia098481@gmail.com" data-i18n="contact.email">Email</a>
+                  <button class="ctrl-btn copy-val" type="button" data-copy="xiaoxia098481@gmail.com" data-i18n="contact.copy"></button>
+                  <a class="ctrl-btn" href="mailto:xiaoxia098481@gmail.com" data-i18n="contact.email"></a>
                 </div>
               </div>
 
               <div class="contact-row">
                 <div class="contact-left">
                   <span class="contact-icon" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>
                   </span>
                   <div>
-                    <span class="contact-label">QQ EMAIL</span>
+                    <span class="contact-label">QQ MAIL</span>
                     <span class="contact-value">3965129907@qq.com</span>
                   </div>
                 </div>
                 <div class="contact-btns">
-                  <button class="ctrl-btn copy-val" type="button" data-copy="3965129907@qq.com" data-i18n="contact.copy">Copy</button>
-                  <a class="ctrl-btn" href="mailto:3965129907@qq.com" data-i18n="contact.email">Email</a>
+                  <button class="ctrl-btn copy-val" type="button" data-copy="3965129907@qq.com" data-i18n="contact.copy"></button>
+                  <a class="ctrl-btn" href="mailto:3965129907@qq.com" data-i18n="contact.email"></a>
                 </div>
               </div>
             </div>
@@ -842,13 +819,12 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span data-i18n="footer.left">Una × Eva Open Source Project · Featherweight Single-Process Twin-Soul AI · Shortcuts: S (Soul) / L (Lang) / T (Theme)</span>
+      <span data-i18n="footer.left"></span>
       <span>MIT License · myuna.ggff.net</span>
     </div>
   </footer>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
   <script src="app.js"></script>
 </body>
 </html>
