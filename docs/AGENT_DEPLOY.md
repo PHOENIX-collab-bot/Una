@@ -1,87 +1,82 @@
-# 小白专属：结合你自己的 AI Agent 一键部署 Una
+# 小白专属：让你的 AI Agent 一键部署 Una × Eva
 
-如果你对 Linux 命令行、SSH 或服务器运维不太熟悉，**最省心的办法就是把本仓库直接交给你的 AI Agent**（如 **Antigravity、Cursor、Claude Code、OpenAI Codex、Windsurf** 等）。
+如果你对 Linux 命令行、SSH 或 Docker 运维不熟悉，**最省心的做法就是把本仓库直接交给你的 AI Agent**（如 **Antigravity、Cursor、Claude Code、OpenAI Codex、Windsurf** 等）。
 
-本仓库根目录内置了 [`AGENTS.md`](../AGENTS.md)，任何支持读仓库的 AI Agent 打开后都会立刻理解 Una 的架构、安全规范和部署流程，像私人运维工程师一样手把手带你跑通。
+本仓库根目录内置了标准化协议 [`AGENTS.md`](../AGENTS.md)，任何支持读取仓库的 AI Agent 打开后都会自动掌握 Una（QQ）与 Eva（Telegram）的架构、隐私安全红线与一键部署步骤，像私人运维工程师一样带你跑通。
 
 ---
 
-## 整体协作流程示意图
+## 协作流程图
 
 ```mermaid
 sequenceDiagram
     actor User as 你（部署新手）
-    participant Agent as 你的 AI Agent（Antigravity / Cursor / Claude Code）
-    participant Platforms as QQ 开放平台 & DeepSeek
-    participant VPS as 你的 Linux 服务器 / Docker
+    participant Agent as 你的 AI Agent (Antigravity / Cursor / Claude Code)
+    participant Platforms as QQ 开放平台 / Telegram BotFather / DeepSeek
+    participant VPS as 你的 Linux VPS / Docker
 
-    User->>Agent: 1. 打开本仓库并粘贴“一键领航提示词”
-    Agent->>User: 2. 列出极简凭证清单（只问必填项）
-    User->>Platforms: 3. 按指引注册获取 AppID/Secret 与 API Key
-    User->>Agent: 4. 提供你的服务器部署方式与个性化称呼
-    Agent->>VPS: 5. 生成配置与一键部署命令（install.sh / Docker）
-    VPS-->>User: 6. Una 上线（[READY]），手机 QQ 发消息/图片/语音验收
+    User->>Agent: 1. 打开本仓库并发送“一键领航提示词”
+    Agent->>User: 2. 确认想启用 Una(QQ)、Eva(TG) 或双胞胎全开，列出极简凭证清单
+    User->>Platforms: 3. 按指引申请对应凭证（并关闭 TG 拉群权限）
+    User->>Agent: 4. 告知服务器部署方式与个性化称呼
+    Agent->>VPS: 5. 生成配置并执行 install.sh 或 docker compose
+    VPS-->>User: 6. 看到 [READY] / [READY:TG]，双端发消息验收上线
 ```
 
 ---
 
-## 第一步：打开项目
-
-任选一种方式把仓库放到本地文件夹并用你的 AI Agent 打开：
+## 第一步：把仓库放到本地并用 AI Agent 打开
 
 ```bash
 git clone https://github.com/PHOENIX-collab-bot/Una.git
 ```
 
-*(如果连 Git 都没装，也可以直接在 GitHub 页面点击 **Code → Download ZIP** 解压后，用你的 AI Agent 打开解压出来的文件夹。)*
+*(没装 Git 也可直接在 GitHub 页面点击 **Code → Download ZIP** 解压，再用你的 AI Agent 打开文件夹。)*
 
 ---
 
-## 第二步：复制下面任意一段提示词发给你的 Agent
+## 第二步：复制一段提示词直接发给你的 Agent
 
-### 场景 A：零基础手把手领航部署（最推荐）
-
-直接整段复制发送给你的 Agent：
+### 场景 A：零基础部署双胞胎（Una + Eva 全家桶，最推荐）
 
 ```text
 请先阅读本仓库的 AGENTS.md 和 docs/DEPLOYMENT.md。
-我是零基础新手，想部署一个属于我自己的 7×24 在线 Una QQ 伴侣机器人。
-请按以下方式带我一步步完成（每次只让我做 1~2 件事，不要一次丢一堆命令）：
-1. 先告诉我需要去哪些官网申请哪些凭证，分清【必填】和【可选】；
-2. 问我部署环境（比如海外 Linux VPS、本地电脑 Docker 等）以及我希望 Una 怎么称呼我；
-3. 帮我生成安全的配置操作命令（提醒我不要把真实密钥提交到 Git），并用最简单的方式（install.sh 或 docker compose）部署上线；
-4. 最后教我怎么看日志和发 3 条测试消息（文字、图片、语音）确认全部功能正常。
+我是零基础新手，想在我的服务器上部署 Una × Eva v1.1（QQ 的 Una + Telegram 的 Eva，或者先只开其中一个）。
+请按以下节奏带我一步步完成（每次只让我做 1~2 件事，别一次丢一堆命令）：
+1. 先问我打算开 QQ(Una)、Telegram(Eva) 还是双端全开，并只列出对应【必填】凭证的申请步骤；
+2. 提醒我为 Telegram Bot 在 @BotFather 开启 /setjoingroups -> Disable 禁止拉群，并带我用 /id 拿到白名单数字 ID；
+3. 帮我生成安全的配置操作命令（严禁把真实密钥写进仓库文件或提交到 Git），用 install.sh 或 docker compose 部署上线；
+4. 部署完成后帮我核对日志中的 [READY]、[READY:TG]、[EVA SCHEDULER] 并带我做文字/图片/语音/早报验收。
 ```
 
 ---
 
-### 场景 B：你已经有 Linux VPS 且想快速全自动升级/托管
+### 场景 B：已部署 Una v1.0，想无损升级并激活 Telegram 姐姐 Eva
 
 ```text
-请阅读本仓库的 AGENTS.md。我有一台 Debian/Ubuntu 服务器，准备用 install.sh（或 Docker Compose）部署 Una。
+请阅读 AGENTS.md 与 docs/RELEASE_NOTES_v1.1.0.md。
+我的 Linux VPS 已经在跑 Una v1.0（目录 /opt/studybot，服务名 studybot）。
 请帮我：
-1. 检查当前仓库代码并跑一遍 `python -m unittest discover -s tests -v` 确认本地无误；
-2. 生成一条在服务器上从拉取仓库、执行 install.sh 到配置 .env 的完整引导步骤；
-3. 告诉我如何在 QQ 开放平台配置 IP 白名单和单聊（C2C）WebSocket 事件订阅；
-4. 部署完帮我核对 `journalctl -u studybot` 日志中的 [READY]、[VISION]、[VOICE:DeepSeekASR] 和 [CORE MEMORY] 标志。
+1. 在保留服务器现有 .env 与 memories.db 零丢失的前提下，同步升级到 v1.1；
+2. 指导我在 @BotFather 创建 Eva 机器人、关闭加群权限，并安全追加 TELEGRAM_BOT_TOKEN 与 TELEGRAM_ALLOWED_USER_IDS 到服务器 .env；
+3. 重启服务并检查 journalctl 日志，确认 Una 与 Eva 双端并发在线且记忆库物理隔离。
 ```
 
 ---
 
-### 场景 C：想把 Una 改造成你专属的角色人设
-
-在部署前或部署后，可以直接让你的 Agent 帮你微调人设：
+### 场景 C：定制专属于你的姐妹人设或作息时间
 
 ```text
-请阅读 bot.py 中的 build_companion_system_prompt 和 .env.example。
-我想把机器人的名字改成「____」，希望她称呼我为「____」，性格偏「____（例如：温柔治愈 / 毒舌傲娇 / 冷静理性学习搭子）」。
-请在不破坏原有记忆工具（save_memory / recall_memory）、DSML 防泄漏保护和 QQ 无链接输出规则的前提下，帮我修改配置或提示词，修改完跑一遍 tests/test_una.py 确认全部通过。
+请阅读 bot.py（Una 提示词）、eva_service.py（Eva 提示词）和 .env.example。
+我想微调她们的名字、称呼、早报时间（EVA_NEWS_TIME）或深夜复盘时间（EVA_CHECKIN_TIME），或者调整部分性格细节。
+请在不破坏 save_memory / recall_memory 工具、双向只读偷看日记、DSML 防泄漏、以及 Telegram 禁止 Markdown 输出规则的前提下帮我修改，改完后运行 `python -m unittest discover -s tests -v` 确认全部测试通过。
 ```
 
 ---
 
-## 给新手的 3 条安全提醒
+## 给新手的 4 条安全提醒
 
-1. **绝不泄露真实密钥到公开仓库**：你的 `QQ_SECRET`、`LLM_API_KEY`、`TAVILY_API_KEY`、`SMTP_PASS` 只应该填在服务器或本地被 `.gitignore` 忽略的 `.env` 文件里，不要让 Agent 把它们写进 `bot.py` 或公开提交。
-2. **公网 IP 白名单别忘填**：如果 QQ 发消息没反应，90% 是因为 QQ 开放平台「开发管理 → IP 白名单」里漏填了服务器公网 IP。
-3. **默认自带防烧钱保护**：Una 内置了 `ApiSafetyGuard`（每分钟 20 次 / 每日 300 次上限 + 连续 5 次报错自动熔断 120 秒），新手放心折腾也不会因为配置失误把余额瞬间烧光。
+1. **绝不把真实密钥提交到公开仓库**：`QQ_SECRET`、`TELEGRAM_BOT_TOKEN`、`LLM_API_KEY`、`TAVILY_API_KEY` 只应保存在被 `.gitignore` 忽略的 `.env` 文件里。
+2. **Telegram 必须配置数字白名单**：`TELEGRAM_ALLOWED_USER_IDS` 只填你自己的数字 ID；未配置白名单前机器人仅响应 `/id`，绝不消耗大模型额度。
+3. **QQ 端别忘填公网 IP 白名单**：QQ 发消息无响应时，90% 是 `q.qq.com` 后台「开发管理 → IP 白名单」漏填了 VPS 公网 IP。
+4. **自带防空转烧 Token 熔断保护**：双端共享 `ApiSafetyGuard`（20 次/分 · 300 次/天 · 连续 5 次报错熔断 120 秒），新手放心折腾也不会意外刷爆余额。

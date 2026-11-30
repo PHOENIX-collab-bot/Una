@@ -1,38 +1,41 @@
-# Una 完整部署与运维手册
+# Una × Eva 完整部署与运维手册（v1.1）
 
-本文档提供从零申请凭证、三种方式部署上线、功能验收到长期运维备份的标准化步骤。  
-如果你是新手，也可以先看 [**AI Agent 托管部署指南**](./AGENT_DEPLOY.md)，直接把本仓库交给你的 AI Agent 全程带你操作。
+本文档提供从零申请凭证（支持 **纯 QQ Una**、**纯 Telegram Eva** 或 **Una × Eva 双胞胎同进程并发**）、三种部署方式、功能验收到长期运维备份的完整操作步骤。  
+如果你是零基础新手，推荐先阅读 [**AI Agent 托管部署指南**](./AGENT_DEPLOY.md)，把本仓库交给你的 AI Agent 全程带你一步步完成。
 
 ---
 
 ## 第一步：准备所需凭证（约 5 分钟）
 
-### 1. QQ 官方机器人凭证（必填）
-1. 访问 [QQ 开放平台](https://q.qq.com/)，用常用 QQ 号扫码注册并完成个人实名认证（官方机器人独立于你的个人号，**零封号风险**）。
-2. 点击 **创建机器人**（如命名为 `Una`），进入机器人管理页完成三项设置：
-   - **开发管理**：记录 **`AppID`** 和 **`AppSecret`**；在 **IP 白名单** 中填入你的服务器公网 IP 并保存。
-   - **事件订阅 / 回调配置**：连接方式选 **WebSocket**，勾选 **单聊消息（C2C）**。
-   - **沙箱配置**：把你的 QQ 号加入测试成员，用手机 QQ 扫码将机器人添加到消息列表。
+> **弹性通道提示**：QQ（Una）与 Telegram（Eva）可**二选一**，也可**同时配置双端并发**。
 
-> **注意**：QQ 开放平台仅负责收发消息传话，里面**没有**填写大模型 API Key 的地方；大模型 Key 填写在 `.env` 文件中。
-
-### 2. 大模型 API Key（必填，OpenAI 兼容格式）
-- **DeepSeek 官方（推荐，一个 Key 同时驱动聊天、看图和听语音）**：
+### 1. 大模型 API Key（必填，OpenAI 兼容格式）
+- **DeepSeek 官方（推荐，一个 Key 同时驱动双端聊天、看图与听语音）**：
   - 官网：`platform.deepseek.com`
   - `LLM_BASE_URL=https://api.deepseek.com`
-  - `LLM_MODEL=deepseek-flash`（原生支持多模态看图，并自动复用同一 Key 调用 `/v1/tools/asr` 听语音）
+  - `LLM_MODEL=deepseek-flash`（原生支持多模态看图，并自动复用同 Key 调用 `/v1/tools/asr` 听语音）
 - **Google Gemini（可选，海外 VPS 直连）**：
-  - 官网：`aistudio.google.com`
   - `LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/`
   - `LLM_MODEL=gemini-2.5-flash`
 
-### 3. Tavily API Key（强烈推荐，免费 1,000 次/月）
-- 前往 [tavily.com](https://tavily.com) 注册获取 `tvly-...` Key，同时驱动联网搜索与网页正文提取。
-- 若暂不配置，可安装免费兜底库 `ddgs`（`pip install ddgs`），网页正文会自动回退免费的 Jina Reader。
+### 2. QQ 官方机器人凭证（启用 Una 时必填）
+1. 访问 [QQ 开放平台](https://q.qq.com/)，扫码注册并完成个人实名认证（官方机器人独立于个人 QQ 号，**零封号风险**）。
+2. 创建机器人（如 `Una`），完成三项配置：
+   - **开发管理**：复制 **`AppID`** 和 **`AppSecret`**；在 **IP 白名单** 中填入你的服务器公网 IP 并保存。
+   - **事件订阅**：连接方式选 **WebSocket**，勾选 **单聊消息（C2C）**。
+   - **沙箱配置**：将自己的 QQ 号加入测试成员并扫码添加机器人。
 
-### 4. QQ 邮箱 SMTP 授权码（可选，羊毛推送需要）
-- 因为腾讯 QQ 机器人禁止在回复里发未备案外部 URL，原始羊毛直达链接统一通过邮件发送：
-- 网页登录 QQ 邮箱 → **设置** → **账户** → 开启 **POP3/SMTP 服务** → 获取 **16 位授权码**（不是 QQ 登录密码）。
+### 3. Telegram Bot 凭证（启用双胞胎姐姐 Eva 时必填）
+1. 在 Telegram 搜索官方 `@BotFather`，发送 `/newbot` 创建机器人，拿到 `TELEGRAM_BOT_TOKEN`。
+2. **强烈建议立刻锁定禁止拉群**：向 `@BotFather` 发送 `/setjoingroups` → 选择你的 Bot → 点 **`Disable`**（程序层同时自带被拉群自动 `leaveChat` 退群兜底）。
+3. **获取你的数字白名单 ID**：先在 `.env` 里只填 `TELEGRAM_BOT_TOKEN`、`TELEGRAM_ALLOWED_USER_IDS=` 留空并启动服务，然后私聊你的机器人发一条 `/id`，机器人会直接回复你的数字 ID（此时不会调用大模型）；将其填入 `TELEGRAM_ALLOWED_USER_IDS=<你的数字ID>` 并重启即可正式激活 Eva。
+
+### 4. Tavily API Key（强烈推荐，免费 1,000 次/月）
+- 前往 [tavily.com](https://tavily.com) 获取 `tvly-...`，同时驱动双端联网搜索与网页正文提取；留空时自动回退 `ddgs` + Jina Reader。
+
+### 5. QQ 邮箱 SMTP 授权码（可选）
+- **启用 Telegram Eva 后无需配置邮箱**：AI 早报、23:30 深夜复盘与 4 小时风口/羊毛巡逻全部直接推到 Telegram 并附可点击直达链接（`DEAL_EMAIL_ENABLED` 自动默认为 `false`）。
+- 仅在纯 QQ 模式想通过邮箱收羊毛直达链接时填写 `SMTP_USER` 与 16 位 `SMTP_PASS` 授权码。
 
 ---
 
@@ -40,7 +43,7 @@
 
 ### 方式 A：Linux VPS（Debian 11/12 / Ubuntu 22.04+）一键安装（推荐）
 
-SSH 登录你的服务器后执行：
+SSH 登录服务器执行：
 
 ```bash
 git clone https://github.com/PHOENIX-collab-bot/Una.git
@@ -49,16 +52,15 @@ sudo bash install.sh
 ```
 
 `install.sh` 会自动完成：
-1. 检测内存：若为 1G 低配 VPS 且未配置 Swap，自动安全创建并挂载 2G Swap（若已存在则自动跳过，不会报 `Text file busy`）；
-2. 安装 `python3-venv` 与独立虚拟环境 `/opt/studybot/venv`；
-3. 安装全部依赖（含 `pilk` 用于腾讯原生 SILK 语音解码）；
-4. 拷贝 `bot.py`、`memory_rag.py` 与 `.env.example` 到 `/opt/studybot/`；
-5. 注册开机自启、崩溃 10 秒自动拉起的 `systemd` 服务 `studybot.service`。
+1. 内存检测：低于 1.5GB 且未配 Swap 时安全创建并挂载 2G Swap（已存在则自动跳过）；
+2. 创建独立虚拟环境 `/opt/studybot/venv` 并安装全部依赖（含 `pilk` SILK 语音解码）；
+3. 同步核心程序文件（`bot.py`、`memory_rag.py`、`news_digest.py`、`eva_service.py`、`telegram_adapter.py`）到 `/opt/studybot/`；
+4. 注册开机自启、崩溃 10 秒拉起的 `systemd` 服务 `studybot.service`。
 
-接着编辑配置并启动：
+编辑 `.env` 并启动：
 
 ```bash
-nano /opt/studybot/.env          # 填入凭证（Ctrl+O 保存，Enter 确认，Ctrl+X 退出）
+nano /opt/studybot/.env
 systemctl restart studybot
 journalctl -u studybot -n 30 -f
 ```
@@ -67,28 +69,26 @@ journalctl -u studybot -n 30 -f
 
 ### 方式 B：Docker Compose / GitHub Packages 容器部署
 
-确保服务器已安装 Docker 与 Docker Compose 插件：
-
 ```bash
 git clone https://github.com/PHOENIX-collab-bot/Una.git
 cd Una
 cp .env.example .env
-nano .env                        # 填入必填凭证
+nano .env
 docker compose up -d
 docker compose logs -f una
 ```
 
-- 持久化记忆与缓存自动挂载在当前目录 `./data/` 下（对应容器内 `/app/data`）。
-- 如需升级到最新版本：
-  ```bash
-  docker compose pull && docker compose up -d
-  ```
+持久化数据自动挂载在 `./data/`（对应容器 `/app/data`）。升级命令：
+
+```bash
+docker compose pull && docker compose up -d
+```
 
 ---
 
-### 方式 C：通过 Python Package 安装（进阶）
+### 方式 C：Python Package 安装（进阶）
 
-从 [Releases](https://github.com/PHOENIX-collab-bot/Una/releases) 下载 `.whl` 或直接在仓库根目录执行：
+从 [Releases](https://github.com/PHOENIX-collab-bot/Una/releases) 下载 `.whl` 或在仓库根目录运行：
 
 ```bash
 pip install ".[all]"
@@ -99,59 +99,58 @@ una-bot
 
 ---
 
-## 第三步：验证上线成功
+## 第三步：验证双端上线成功
 
-在日志中看到以下关键行即代表完全就绪（按 `Ctrl + C` 仅退出日志查看，不会停止后台服务）：
+看到以下日志行即表示双胞胎全部就绪（按 `Ctrl + C` 仅退出日志查看）：
+- QQ 端：`[READY] Una (...) 已上线（专属私聊 | 模型：deepseek-flash | 记忆引擎：SQLite FTS5 | 语音：DeepSeek ASR/pilk就绪 | 巡逻间隔：240 分钟）！`
+- Telegram 端：`[READY:TG] Eva (@xxx) 已上线（Telegram 专属私聊 | 白名单人数：1 | 防拉群自动退群：已开启 | 记忆库：eva_memories.db 独立隔离）！`
+- 调度器：`[EVA SCHEDULER] 已启动（早报 08:00 | 深夜复盘 23:30 | 巡逻每 240 分钟）`
 
-- `机器人「Una」启动成功！`
-- `心跳维持启动...`
-- `[READY] Una (...) 已上线（专属私聊 | 称呼：... | 模型：deepseek-flash | 记忆引擎：SQLite FTS5 | 语音：DeepSeek ASR/pilk就绪 | 巡逻间隔：180 分钟）！`
-
-### 手机 QQ 4 步快速验收
-1. **日常聊天**：发送一句问候或倾诉，检查语气是否自然无 Markdown 符号。
-2. **多模态看图**：直接发送一张图片（可不配字），日志应出现 `[VISION] 已读取 1 张图片...`。
-3. **语音听觉**：按住麦克风说一句清晰的话，日志应出现 `[VOICE:DeepSeekASR] 识别成功...`。
-4. **长期记忆 RAG**：说一件你的目标或喜好（日志出现 `[CORE MEMORY #1 ... SAVE]`），发 `/记忆` 查看星级与心声，再发 `/回忆 关键词` 测试召回。
+### 5 步快速验收清单
+1. **Una（QQ）**：发文字、图片与语音，确认自然回应无 Markdown、日志出现 `[VISION]` / `[VOICE:DeepSeekASR]`；
+2. **Eva（Telegram）**：发文字、图片与 Ogg 语音，确认病态傲娇毒舌风格且纯文本无 `**` / `###`；
+3. **情报与指令**：在 Telegram 发送 `/早报`、`/巡逻`、`/锐评`、`/状态`，检查直达链接可点击且无截断；
+4. **物理隔离 & 偷看日记**：分别在两边发 `/记忆` 确认完全独立；对 Eva 提一句“刚跟 Una 聊完”，查看日志是否触发 `[DIARY PEEK]`；
+5. **安全门禁**：确认非白名单账号私聊 Eva 被 `[TG SECURITY]` 静默拦截。
 
 ---
 
 ## 第四步：日常运维、升级与备份
 
-### 常用 systemd 运维命令（裸机部署）
+### 常用 `systemd` 命令
 ```bash
-systemctl status studybot               # 查看运行状态
-systemctl restart studybot              # 修改 .env 或升级代码后重启
-journalctl -u studybot -n 40 --no-pager # 查看最近 40 行日志
+systemctl status studybot               # 查看服务状态
+systemctl restart studybot              # 修改 .env 或更新代码后重启
+journalctl -u studybot -n 50 --no-pager # 查看最近 50 行日志
 journalctl -u studybot -f               # 实时跟踪日志
 ```
 
-### 一键升级到最新版（裸机部署，保留 `.env` 与全部记忆）
+### 一键升级到最新版（保留 `.env` 与全部双生记忆）
 ```bash
 cd /path/to/Una && git pull && sudo bash install.sh
 ```
 
-### 持久化数据文件位置（迁移或备份时仅需保存此目录）
+### 持久化数据目录（迁移/备份仅需保存此目录）
 默认位于 `/opt/studybot/data/`（Docker 为 `./data/`）：
-- `memories.db`：SQLite FTS5 无上限长期记忆库（含核心记忆、心声、联想标签与永存条目）
-- `memory.json`：短期滑动对话历史（图片/语音仅存轻量文本标记）
-- `seen_deals.json` / `latest_deals.json`：羊毛巡逻去重与缓存记录
+- `memories.db` / `memory.json`：**Una** 独立长期记忆库与短期滑动上下文
+- `eva_memories.db` / `eva_memory.json`：**Eva** 独立记忆账本、短期上下文与定时调度状态
+- `eva_seen_patrol.json` / `eva_latest_news.json`：Eva 4h 巡逻去重表与最新早报归档
+- `seen_deals.json` / `latest_deals.json`：Una 羊毛去重表与缓存
 
 ---
 
 ## 第五步：常见问题排错（FAQ）
 
-1. **QQ 发消息完全没反应或报错？**
-   - 检查 `q.qq.com` 后台「开发管理 → IP 白名单」是否填入服务器公网 IP；
-   - 确认事件订阅选择 **WebSocket** 并勾选了 **单聊消息（C2C）**；
-   - 查看 `journalctl -u studybot -n 30 --no-pager` 定位具体报错。
-2. **发语音后提示没听清？**
-   - DeepSeek `/v1/tools/asr` 是人声语音转文字接口，纯音乐前奏或环境噪音会返回空文本，请对着麦克风正常说话；
-   - 确认日志启动行显示 `pilk就绪`（如显示 `仅WAV直连`，运行 `/opt/studybot/venv/bin/pip install pilk && systemctl restart studybot`）。
-3. **发图片看不到画面？**
-   - 检查日志是否有 `[VISION]` 记录；确认 `.env` 中 `LLM_MODEL=deepseek-flash`（纯文本模型会触发 `[VISION FALLBACK]`）；单条最多 3 张、单张上限 8MB，支持 PNG/JPEG/GIF/WebP。
-4. **为什么 QQ 回复里不直接发网址？**
-   - 腾讯 QQ 官方机器人默认拦截回复中的未备案外部 URL，因此程序自动替换为 `[链接已省略]`，完整羊毛链接通过 QQ 邮箱发送。
-5. **如何调整防空转烧 Token 上限？**
-   - 在 `.env` 中设置 `API_MAX_CALLS_PER_MIN`（默认 `20`）与 `API_MAX_CALLS_PER_DAY`（默认 `300`）并重启服务即可；连续报错 5 次也会自动熔断冷静 120 秒。
-6. **关于扩展监测 X（Twitter）信息源**
-   - 可通过 RSS.app 或自建 RSSHub 生成指定博主的 RSS 链接，用英文逗号追加到 `.env` 的 `RSS_FEEDS=` 后面并重启服务即可无缝纳入巡逻。
+1. **QQ 发消息完全没反应？**
+   - 检查 `q.qq.com`「开发管理 → IP 白名单」是否已填写服务器公网 IP，并确认事件订阅为 **WebSocket + 单聊消息（C2C）**。
+2. **Telegram 私聊 Eva 没反应？**
+   - 确认运行机器所在网络可直连 `api.telegram.org`（海外 VPS 原生通畅）；
+   - 确认 `.env` 已填入正确的纯数字 `TELEGRAM_ALLOWED_USER_IDS` 并执行了 `systemctl restart studybot`。
+3. **早报或长回复被截断？**
+   - v1.1 已将默认 `LLM_MAX_TOKENS` 提升至 `2400`，`/早报` 专属放宽至 `4096`、`timeout=90s`；若使用其他带长思考链的第三方模型，可在 `.env` 手动调高 `LLM_MAX_TOKENS`。
+4. **如何修改早报与深夜复盘时间？**
+   - 在 `.env` 修改 `EVA_NEWS_TIME=08:00`、`EVA_CHECKIN_TIME=23:30` 与 `CHECK_INTERVAL_MIN=240`（北京时间 UTC+8），重启即生效。
+5. **`/拷打` 倒计时重启后会保留吗？**
+   - `/拷打` 为轻量内存协程倒计时，重启服务会清空尚未到点的倒计时；08:00 早报、23:30 复盘与 4h 巡逻状态均持久化在磁盘，不受重启影响。
+6. **如何安全轮换 Telegram Bot Token？**
+   - 找 `@BotFather` 执行 `/mybots → 选 Bot → API Token → Revoke current token`，把新 Token 写入 `.env` 并重启服务即可；本程序已自动对日志中的 Token 脱敏。

@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.0.0)"
+        description: "Release tag (e.g. v1.1.0)"
         required: true
-        default: "v1.0.0"
+        default: "v1.1.0"
 
 permissions:
   contents: write
@@ -60,7 +60,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: "Una ${{ steps.meta.outputs.tag }}"
+          name: "Una × Eva ${{ steps.meta.outputs.tag }}"
           body_path: ${{ steps.meta.outputs.notes_file }}
           generate_release_notes: ${{ steps.meta.outputs.notes_file == '' }}
           files: |

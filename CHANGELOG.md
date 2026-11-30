@@ -13,9 +13,12 @@
 - **每晚 `23:30` 主动「雷霆日终复盘」**：Eva 准点主动发消息拷问今日进展，回复后自动触发全火力雷霆锐评并自主沉淀进独立账本。
 - **每 `4 小时` AI 风口 + 羊毛联合巡逻（`/巡逻`）**：同时追踪新模型发布、Agent、AI 创作、AI 风口高热讨论与实质羊毛，严选 `KEEP / NONE` 直推 Telegram（零邮件）。
 - **Eva 专属有趣指令**：新增 `/锐评`（毒舌拆解文案/链接/图片）、`/拷打`（拖延症急救 + 到点主动查岗）、`/黑历史`（小账本清算）、`/状态`（双胞胎运行内存与熔断额度面板）。
+- **四语国际化正式文档 & 双生视觉体系**：新增简体中文（`README.md`）、English（`README.en.md`）、日本語（`README.ja.md`）、العربية（`README.ar.md`，RTL 排版）四语正式开源文档，重绘冷月靛蓝 × 炽烈绯金高奢对撞色双角色展示图（`docs/assets/banner.jpg`）与 v1.1 架构图（`docs/assets/architecture.svg`），同步补齐 `docs/RELEASE_NOTES_v1.1.0.md`。
 
 ### Fixed
 - 修复环境变量整数空值启动崩溃风险（`_env_int`），加固 `save_json` 原子写入，为 `read_url` 直连兜底增加 2MB 流式上限防 OOM，修复羊毛去重表落盘时机防异常丢线索，同步支持 `/重置` 与 `/清空`。
+- 修复 `deepseek-flash` 思考链消耗导致 `/早报` 输出截断（放宽早报 `max_tokens=4096` / 巡逻 `3200` / 默认 `2400`，并记录 `[LLM TRUNCATED]`），新增保留裸链接的 `sanitize_for_telegram` 与升级版 `sanitize_for_qq` 彻底消除 Markdown 泄漏。
+- 全面安全与可靠性审计加固：Telegram 异常日志自动脱敏 Bot Token、调度器推送确认成功后再锁定当天日期且失败自动 180s 重试、修复动态 `owner_uid` 与跨小时窗口、早报严格禁用偷看 Una 日记、短英文关键词词边界防误报、双端同用户 `asyncio.Lock` 并发锁、`@BotUsername` 菜单指令剥离及 Eva 视觉降级/DSML 查询救援。
 
 ## [1.0.0] - 2026-11-26
 

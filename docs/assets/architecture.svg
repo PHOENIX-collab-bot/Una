@@ -1,87 +1,141 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 460" width="1200" height="460" role="img" aria-label="Una System Architecture Overview">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 560" width="1280" height="560" role="img" aria-label="Una x Eva v1.1 Twin-Soul Architecture">
   <defs>
-    <linearGradient id="cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0f172a"/>
-      <stop offset="100%" stop-color="#1e293b"/>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070B18"/>
+      <stop offset="50%" stop-color="#0C1120"/>
+      <stop offset="100%" stop-color="#170910"/>
     </linearGradient>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7dd3fc"/>
+    <linearGradient id="unaGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D1B38" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#0B1328" stop-opacity="0.92"/>
+    </linearGradient>
+    <linearGradient id="evaGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#280B16" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#16080E" stop-opacity="0.92"/>
+    </linearGradient>
+    <linearGradient id="seamGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#F5C26B"/>
+      <stop offset="100%" stop-color="#F43F5E"/>
+    </linearGradient>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8"/>
     </marker>
-    <marker id="arrowPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c4b5fd"/>
+    <marker id="arrRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#F43F5E"/>
+    </marker>
+    <marker id="arrGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#F5C26B"/>
     </marker>
   </defs>
 
-  <rect width="1200" height="460" rx="18" fill="url(#cardBg)"/>
-  <rect x="1" y="1" width="1198" height="458" rx="17" fill="none" stroke="#334155" stroke-width="1.5"/>
+  <rect width="1280" height="560" rx="20" fill="url(#bgGrad)"/>
+  <rect x="1" y="1" width="1278" height="558" rx="19" fill="none" stroke="url(#seamGrad)" stroke-opacity="0.45" stroke-width="1.5"/>
 
-  <text x="40" y="44" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="22" font-weight="700" fill="#f8fafc">Una Architecture Overview (1-Process Async Python · ~65MB RAM)</text>
-  <text x="40" y="68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="13.5" fill="#94a3b8">No public domain needed · Official QQ WebSocket C2C · Built-in SQLite FTS5 RAG · Anti-Burn Safety Guard</text>
+  <!-- Header -->
+  <text x="40" y="46" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="22" font-weight="700" fill="#F8FAFC" letter-spacing="0.4">UNA × EVA — Twin-Soul Single-Process Architecture (v1.1 · ~65MB RAM)</text>
+  <text x="40" y="70" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="13.5" fill="#94A3B8">1 Async Python Process on a 2C 1GB VPS · Physically Isolated Dual SQLite FTS5 RAG · Read-Only Sister Diary Peek · Zero Heavy SDKs</text>
 
-  <!-- Column 1: User & QQ Gateway -->
-  <g transform="translate(38, 102)">
-    <rect width="235" height="316" rx="14" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.5"/>
-    <text x="20" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" font-weight="700" fill="#7dd3fc">1. QQ C2C Private Chat</text>
-    <rect x="18" y="54" width="199" height="62" rx="10" fill="#0f172a" stroke="#334155"/>
-    <text x="32" y="80" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#f1f5f9">Text &amp; Slash Commands</text>
-    <text x="32" y="100" font-family="sans-serif" font-size="12" fill="#94a3b8">/记忆 /回忆 /搜 /读 /羊毛</text>
+  <!-- TOP HALF: UNA (QQ C2C - Moonlit Cobalt) -->
+  <g transform="translate(36, 98)">
+    <rect width="790" height="196" rx="14" fill="url(#unaGrad)" stroke="#38BDF8" stroke-opacity="0.5" stroke-width="1.5"/>
+    <text x="20" y="30" font-family="sans-serif" font-size="14.5" font-weight="700" fill="#7DD3FC">UNA · QQ Official C2C Private Channel (bot.py · WebSocket · Zero Ban Risk)</text>
 
-    <rect x="18" y="130" width="199" height="62" rx="10" fill="#0f172a" stroke="#334155"/>
-    <text x="32" y="156" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#f1f5f9">Images (up to 3, ≤8MB)</text>
-    <text x="32" y="176" font-family="sans-serif" font-size="12" fill="#94a3b8">Magic-byte MIME → Base64</text>
+    <!-- Una Input -->
+    <rect x="18" y="46" width="218" height="132" rx="10" fill="#081022" stroke="#1E3A5F"/>
+    <text x="32" y="70" font-family="sans-serif" font-size="13" font-weight="700" fill="#E0F2FE">QQ C2C Multimodal Input</text>
+    <text x="32" y="92" font-family="sans-serif" font-size="11.5" fill="#94A3B8">• Text &amp; Slash Commands</text>
+    <text x="32" y="112" font-family="sans-serif" font-size="11.5" fill="#94A3B8">• Vision: ≤3 imgs, 8MB, Base64</text>
+    <text x="32" y="132" font-family="sans-serif" font-size="11.5" fill="#94A3B8">• Voice: SILK→WAV (pilk) + ASR</text>
+    <text x="32" y="154" font-family="sans-serif" font-size="11.5" fill="#38BDF8">__slots__-safe cache + msg_id dedup</text>
 
-    <rect x="18" y="206" width="199" height="62" rx="10" fill="#0f172a" stroke="#334155"/>
-    <text x="32" y="232" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#f1f5f9">Voice Messages (SILK/WAV)</text>
-    <text x="32" y="252" font-family="sans-serif" font-size="12" fill="#94a3b8">__slots__-safe raw cache</text>
+    <!-- Una Brain -->
+    <rect x="266" y="46" width="256" height="132" rx="10" fill="#081022" stroke="#38BDF8" stroke-opacity="0.45"/>
+    <text x="280" y="70" font-family="sans-serif" font-size="13" font-weight="700" fill="#E0F2FE">Una Companion Engine</text>
+    <text x="280" y="92" font-family="sans-serif" font-size="11.5" fill="#CBD5E1">• Gentle Devotion ↔ "Stand Up!" Mode</text>
+    <text x="280" y="112" font-family="sans-serif" font-size="11.5" fill="#94A3B8">• Per-user Lock + 2-Step Tool Loop</text>
+    <text x="280" y="132" font-family="sans-serif" font-size="11.5" fill="#94A3B8">• DSML Leak Guard + Vision Fallback</text>
+    <text x="280" y="154" font-family="sans-serif" font-size="11.5" fill="#7DD3FC">sanitize_for_qq (No URLs / Markdown)</text>
 
-    <text x="118" y="298" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#38bdf8">qq-botpy WebSocket (Zero Ban Risk)</text>
+    <!-- Una Isolated DB -->
+    <rect x="552" y="46" width="220" height="132" rx="10" fill="#081022" stroke="#60A5FA" stroke-opacity="0.7" stroke-width="1.4"/>
+    <text x="566" y="70" font-family="sans-serif" font-size="13" font-weight="700" fill="#BAE6FD">memories.db (Una Only)</text>
+    <text x="566" y="92" font-family="sans-serif" font-size="11.5" fill="#CBD5E1">• SQLite WAL + FTS5 CJK 2-gram</text>
+    <text x="566" y="112" font-family="sans-serif" font-size="11.5" fill="#94A3B8">• Top-12 Resident + &lt;5ms Recall</text>
+    <text x="566" y="132" font-family="sans-serif" font-size="11.5" fill="#94A3B8">• 22-Turn Async Backfill</text>
+    <text x="566" y="154" font-family="sans-serif" font-size="11.5" fill="#38BDF8">100% Isolated from Eva</text>
+
+    <line x1="238" y1="112" x2="262" y2="112" stroke="#38BDF8" stroke-width="2" marker-end="url(#arrBlue)"/>
+    <line x1="524" y1="112" x2="548" y2="112" stroke="#38BDF8" stroke-width="2" marker-start="url(#arrBlue)" marker-end="url(#arrBlue)"/>
   </g>
 
-  <!-- Column 2: Una Core Engine -->
-  <g transform="translate(328, 102)">
-    <rect width="340" height="316" rx="14" fill="#172554" fill-opacity="0.55" stroke="#818cf8" stroke-opacity="0.6" stroke-width="1.5"/>
-    <text x="20" y="34" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" font-weight="700" fill="#c4b5fd">2. Una Core Engine (bot.py)</text>
+  <!-- SISTER DIARY PEEK BRIDGE (Read-Only Dashed Gold) -->
+  <line x1="698" y1="278" x2="698" y2="354" stroke="#F5C26B" stroke-width="2" stroke-dasharray="5,4" marker-start="url(#arrGold)" marker-end="url(#arrGold)"/>
+  <rect x="530" y="302" width="336" height="28" rx="14" fill="#1C140A" stroke="#F5C26B" stroke-opacity="0.75"/>
+  <text x="698" y="320" text-anchor="middle" font-family="sans-serif" font-size="11.5" font-weight="600" fill="#FDE68A">peek_sister_diary (Read-Only · Zero Cross-Writes)</text>
 
-    <rect x="18" y="52" width="304" height="58" rx="10" fill="#0f172a" stroke="#475569"/>
-    <text x="32" y="76" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#e0e7ff">Dual-Mode Independent Persona</text>
-    <text x="32" y="96" font-family="sans-serif" font-size="12" fill="#94a3b8">Gentle Comfort Mode ↔ "Stand Up!" Wakeup</text>
+  <!-- BOTTOM HALF: EVA (Telegram Private - Imperial Crimson & Champagne Gold) -->
+  <g transform="translate(36, 338)">
+    <rect width="790" height="196" rx="14" fill="url(#evaGrad)" stroke="#F43F5E" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="20" y="30" font-family="sans-serif" font-size="14.5" font-weight="700" fill="#FDA4AF">EVA · Telegram Private Assistant (telegram_adapter.py + eva_service.py · Pure httpx)</text>
 
-    <rect x="18" y="122" width="304" height="58" rx="10" fill="#0f172a" stroke="#475569"/>
-    <text x="32" y="146" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#e0e7ff">Tool Loop + DSML Leak Guard</text>
-    <text x="32" y="166" font-family="sans-serif" font-size="12" fill="#94a3b8">save_memory · recall_memory · web_search · read_url</text>
+    <!-- Eva Input & Security -->
+    <rect x="18" y="46" width="218" height="132" rx="10" fill="#12060B" stroke="#5B1B2E"/>
+    <text x="32" y="70" font-family="sans-serif" font-size="13" font-weight="700" fill="#FFE4E6">Telegram Private Guard</text>
+    <text x="32" y="92" font-family="sans-serif" font-size="11.5" fill="#CBD5E1">• Numeric Whitelist + Private Only</text>
+    <text x="32" y="112" font-family="sans-serif" font-size="11.5" fill="#F43F5E">• Auto leaveChat on Group Join</text>
+    <text x="32" y="132" font-family="sans-serif" font-size="11.5" fill="#94A3B8">• Ogg Opus → ASR · Photos · Fwd</text>
+    <text x="32" y="154" font-family="sans-serif" font-size="11.5" fill="#F5C26B">Log Token Redaction + @bot Strip</text>
 
-    <rect x="18" y="192" width="304" height="58" rx="10" fill="#0f172a" stroke="#f59e0b" stroke-opacity="0.5"/>
-    <text x="32" y="216" font-family="sans-serif" font-size="13.5" font-weight="600" fill="#fde68a">ApiSafetyGuard + Msg Dedup</text>
-    <text x="32" y="236" font-family="sans-serif" font-size="12" fill="#94a3b8">20/min · 300/day · 5-error 120s Circuit Breaker</text>
+    <!-- Eva Brain & Scheduler -->
+    <rect x="266" y="46" width="256" height="132" rx="10" fill="#12060B" stroke="#F43F5E" stroke-opacity="0.45"/>
+    <text x="280" y="70" font-family="sans-serif" font-size="13" font-weight="700" fill="#FFE4E6">Eva Tsundere Engine + Cron</text>
+    <text x="280" y="92" font-family="sans-serif" font-size="11.5" fill="#CBD5E1">• Heiress Lexicon × Slang Fusion</text>
+    <text x="280" y="112" font-family="sans-serif" font-size="11.5" fill="#FDE68A">• 08:00 News · 23:30 Roast · 4h Patrol</text>
+    <text x="280" y="132" font-family="sans-serif" font-size="11.5" fill="#94A3B8">• /锐评 /拷打 /黑历史 /状态</text>
+    <text x="280" y="154" font-family="sans-serif" font-size="11.5" fill="#FDA4AF">URL-Preserving Plain-Text Sanitizer</text>
 
-    <rect x="18" y="262" width="304" height="40" rx="10" fill="#0f172a" stroke="#34d399" stroke-opacity="0.45"/>
-    <text x="170" y="287" text-anchor="middle" font-family="sans-serif" font-size="12.5" font-weight="600" fill="#a7f3d0">QQ Output Sanitizer (No Raw URLs / Markdown)</text>
+    <!-- Eva Isolated DB -->
+    <rect x="552" y="46" width="220" height="132" rx="10" fill="#12060B" stroke="#F43F5E" stroke-opacity="0.7" stroke-width="1.4"/>
+    <text x="566" y="70" font-family="sans-serif" font-size="13" font-weight="700" fill="#FECDD3">eva_memories.db (Eva Only)</text>
+    <text x="566" y="92" font-family="sans-serif" font-size="11.5" fill="#CBD5E1">• Independent SQLite FTS5 Ledger</text>
+    <text x="566" y="112" font-family="sans-serif" font-size="11.5" fill="#94A3B8">• Flags, Roasts &amp; Tsundere Notes</text>
+    <text x="566" y="132" font-family="sans-serif" font-size="11.5" fill="#94A3B8">• Retry-Safe Schedule State</text>
+    <text x="566" y="154" font-family="sans-serif" font-size="11.5" fill="#F43F5E">100% Isolated from Una</text>
+
+    <line x1="238" y1="112" x2="262" y2="112" stroke="#F43F5E" stroke-width="2" marker-end="url(#arrRose)"/>
+    <line x1="524" y1="112" x2="548" y2="112" stroke="#F43F5E" stroke-width="2" marker-start="url(#arrRose)" marker-end="url(#arrRose)"/>
   </g>
 
-  <!-- Column 3: Memory & External Services -->
-  <g transform="translate(724, 102)">
-    <!-- SQLite RAG Box -->
-    <rect x="0" y="0" width="438" height="100" rx="14" fill="#1e293b" stroke="#a78bfa" stroke-opacity="0.55" stroke-width="1.5"/>
-    <text x="20" y="30" font-family="sans-serif" font-size="14.5" font-weight="700" fill="#ddd6fe">3A. Unlimited Hybrid RAG (memory_rag.py)</text>
-    <text x="20" y="54" font-family="sans-serif" font-size="12.5" fill="#e2e8f0">SQLite FTS5 (CJK 2-gram BM25) + Semantic Tags</text>
-    <text x="20" y="76" font-family="sans-serif" font-size="12" fill="#94a3b8">Resident Top-12 + &lt;5ms Auto-Recall (6) + 22-Turn Backfill</text>
+  <!-- RIGHT COLUMN: SHARED CORE INFRASTRUCTURE -->
+  <g transform="translate(866, 98)">
+    <!-- Safety Guard + LLM -->
+    <rect x="0" y="0" width="378" height="142" rx="14" fill="#111827" stroke="#F5C26B" stroke-opacity="0.6" stroke-width="1.5"/>
+    <text x="20" y="30" font-family="sans-serif" font-size="14" font-weight="700" fill="#FDE68A">Shared ApiSafetyGuard + DeepSeek</text>
+    <text x="20" y="56" font-family="sans-serif" font-size="12" fill="#E2E8F0">• deepseek-flash (Chat + Vision + Tools)</text>
+    <text x="20" y="78" font-family="sans-serif" font-size="12" fill="#E2E8F0">• /v1/tools/asr (1 Key for QQ + Telegram)</text>
+    <text x="20" y="100" font-family="sans-serif" font-size="12" fill="#94A3B8">• 20/min · 300/day · 5-Err 120s Breaker</text>
+    <text x="20" y="122" font-family="sans-serif" font-size="12" fill="#F5C26B">• Dynamic Token Budgets (2400–4096)</text>
 
-    <!-- DeepSeek Box -->
-    <rect x="0" y="112" width="438" height="94" rx="14" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.5"/>
-    <text x="20" y="142" font-family="sans-serif" font-size="14.5" font-weight="700" fill="#bae6fd">3B. DeepSeek Official API (Single Key)</text>
-    <text x="20" y="166" font-family="sans-serif" font-size="12.5" fill="#e2e8f0">deepseek-flash (Chat + Vision + Tools) &amp; /v1/tools/asr</text>
-    <text x="20" y="188" font-family="sans-serif" font-size="12" fill="#94a3b8">pilk SILK → WAV decoder · QQ asr_refer_text fallback</text>
+    <!-- Web & Reader -->
+    <rect x="0" y="158" width="378" height="124" rx="14" fill="#111827" stroke="#38BDF8" stroke-opacity="0.5" stroke-width="1.5"/>
+    <text x="20" y="188" font-family="sans-serif" font-size="14" font-weight="700" fill="#BAE6FD">Web Search &amp; URL/GitHub Reader</text>
+    <text x="20" y="214" font-family="sans-serif" font-size="12" fill="#E2E8F0">• Tavily Search + ddgs Zero-Key Fallback</text>
+    <text x="20" y="236" font-family="sans-serif" font-size="12" fill="#E2E8F0">• GitHub API → Tavily Extract → Jina</text>
+    <text x="20" y="258" font-family="sans-serif" font-size="12" fill="#94A3B8">• SSRF Guard + 2MB Stream OOM Cap</text>
 
-    <!-- Web & RSS Box -->
-    <rect x="0" y="218" width="438" height="98" rx="14" fill="#1e293b" stroke="#34d399" stroke-opacity="0.5" stroke-width="1.5"/>
-    <text x="20" y="248" font-family="sans-serif" font-size="14.5" font-weight="700" fill="#a7f3d0">3C. Web, GitHub &amp; 3-Hour RSS Patrol</text>
-    <text x="20" y="272" font-family="sans-serif" font-size="12.5" fill="#e2e8f0">Tavily Search/Extract · ddgs · Jina · GitHub API/Raw</text>
-    <text x="20" y="294" font-family="sans-serif" font-size="12" fill="#94a3b8">NodeSeek / LET / V2EX / Linux.do → SMTP QQ Mail</text>
+    <!-- Multi-Source Intelligence Radar -->
+    <rect x="0" y="298" width="378" height="138" rx="14" fill="#111827" stroke="#F43F5E" stroke-opacity="0.55" stroke-width="1.5"/>
+    <text x="20" y="328" font-family="sans-serif" font-size="14" font-weight="700" fill="#FDA4AF">Zero-Key AI &amp; Deals Radar (news_digest.py)</text>
+    <text x="20" y="354" font-family="sans-serif" font-size="12" fill="#E2E8F0">• Hacker News Top · HF Daily Papers</text>
+    <text x="20" y="376" font-family="sans-serif" font-size="12" fill="#E2E8F0">• GitHub Trending AI · OpenAI / TC / RSS</text>
+    <text x="20" y="398" font-family="sans-serif" font-size="12" fill="#94A3B8">• NodeSeek / LET / V2EX / Linux.do</text>
+    <text x="20" y="420" font-family="sans-serif" font-size="12" fill="#34D399">• Direct Telegram Push (Zero Email Needed)</text>
   </g>
 
-  <!-- Arrows -->
-  <line x1="274" y1="260" x2="324" y2="260" stroke="#7dd3fc" stroke-width="2.5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
-  <line x1="670" y1="152" x2="720" y2="152" stroke="#c4b5fd" stroke-width="2.2" marker-start="url(#arrowPurple)" marker-end="url(#arrowPurple)"/>
-  <line x1="670" y1="260" x2="720" y2="260" stroke="#7dd3fc" stroke-width="2.2" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
-  <line x1="670" y1="368" x2="720" y2="368" stroke="#7dd3fc" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <!-- Connector Arrows to Shared Right Column -->
+  <line x1="828" y1="170" x2="862" y2="170" stroke="#38BDF8" stroke-width="2" marker-start="url(#arrBlue)" marker-end="url(#arrBlue)"/>
+  <line x1="828" y1="242" x2="862" y2="242" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arrBlue)"/>
+  <line x1="828" y1="410" x2="862" y2="410" stroke="#F43F5E" stroke-width="2" marker-start="url(#arrRose)" marker-end="url(#arrRose)"/>
+  <line x1="828" y1="468" x2="862" y2="468" stroke="#F5C26B" stroke-width="1.8" marker-end="url(#arrGold)"/>
 </svg>
