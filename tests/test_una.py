@@ -98,6 +98,16 @@ def _load_bot_namespace(data_dir: pathlib.Path) -> dict:
         "API_MAX_CALLS_PER_MIN",
         "API_MAX_CALLS_PER_DAY",
         "DATA_DIR",
+        "TELEGRAM_BOT_TOKEN",
+        "TELEGRAM_ALLOWED_USER_IDS",
+        "TELEGRAM_PUSH_CHAT_ID",
+        "EVA_NAME",
+        "EVA_USER_NICKNAME",
+        "EVA_NEWS_TIME",
+        "EVA_CHECKIN_TIME",
+        "DEAL_EMAIL_ENABLED",
+        "SMTP_USER",
+        "SMTP_PASS",
     )
     for k in env_keys:
         saved_env[k] = os.environ.pop(k, None)
@@ -238,7 +248,7 @@ class TestBotCoreAndSafety(unittest.TestCase):
             self.assertEqual(ns["LLM_BASE_URL"], "https://api.deepseek.com")
             self.assertEqual(ns["LLM_MODEL"], "deepseek-flash")
             self.assertEqual(ns["ASR_API_URL"], "https://api.deepseek.com/v1/tools/asr")
-            self.assertEqual(ns["CHECK_INTERVAL_MIN"], 180)
+            self.assertEqual(ns["CHECK_INTERVAL_MIN"], 240)
             self.assertEqual(len(ns["BOT_TOOLS"]), 4)
 
             # 图片与音频魔数识别
@@ -424,6 +434,253 @@ class TestBotCoreAndSafety(unittest.TestCase):
                 self.assertIn(deal_link, ns["load_json"](ns["SEEN_FILE"], []))
 
             asyncio.run(run_clear_and_patrol())
+
+    def test_eva_isolated_memory_sister_peeking_and_commands(self):
+        with tempfile.TemporaryDirectory() as td:
+            data_dir = pathlib.Path(td) / "twins"
+            ns = _load_bot_namespace(data_dir)
+
+            # 1. 物理隔离检查：Una 记忆在 memories.db，Eva 记忆在 eva_memories.db，互不污染
+            una_rag = ns["memory_rag"]
+            eva = ns["get_eva_service"]()
+            self.assertNotEqual(una_rag.db_path, eva.eva_rag.db_path)
+
+            una_rag.save_memory(
+                "qq_owner",
+                "约定忙完去海边看一次日落",
+                importance=5,
+                category="约定与羁绊",
+                feeling="Una 会一直替他记着那片海",
+                tags=["海边", "约定", "日落"],
+            )
+            eva.eva_rag.save_memory(
+                "tg:999",
+                "立下 Flag 明天前写完接口重构",
+                importance=4,
+                category="目标与计划",
+                feeling="嘴上嫌弃他拖延，其实倒要看看这家伙明天能不能交出像样的代码",
+                tags=["重构", "Flag", "代码"],
+            )
+            self.assertEqual(una_rag.count_memories("qq_owner"), 1)
+            self.assertEqual(eva.eva_rag.count_memories("tg:999"), 1)
+            self.assertEqual(una_rag.count_memories("tg:999"), 0)
+            self.assertEqual(eva.eva_rag.count_memories("qq_owner"), 0)
+
+            # 2. 双向只读偷看对方日记：提及对方名字必定触发，但绝不跨库写入
+            eva_prompt = eva.build_eva_system_prompt("tg:999", query_text="我刚跟 Una 聊完")
+            self.assertIn("海边看一次日落", eva_prompt)
+            self.assertIn("永远不直球夸人", eva_prompt)
+            self.assertIn("无缝混血融合", eva_prompt)
+            self.assertEqual(eva.eva_rag.count_memories("tg:999"), 1)
+
+            una_prompt = ns["build_companion_system_prompt"]("qq_owner", query_text="刚才 Eva 骂我了")
+            self.assertIn("写完接口重构", una_prompt)
+            self.assertEqual(una_rag.count_memories("qq_owner"), 1)
+
+            # 3. 23:30 深夜复盘状态机 + /锐评 + /拷打 + /黑历史 + /状态
+            captured_modes = []
+
+            async def fake_llm(**kwargs):
+                sys_msg = kwargs["messages"][0]["content"]
+                captured_modes.append(sys_msg)
+                msg_obj = types.SimpleNamespace(content="哼，勉强过了本小姐的最低审美基准线。", tool_calls=None)
+                return types.SimpleNamespace(choices=[types.SimpleNamespace(message=msg_obj)])
+
+            eva.safe_chat_completion = fake_llm
+
+            async def run_eva_flows():
+                checkin = await eva.build_nightly_checkin_prompt("tg:999")
+                self.assertTrue(bool(checkin))
+                self.assertIn("tg:999", eva.state["pending_checkin"])
+
+                # 下一条回复自动进入 checkin_review 雷霆复盘模式并清除待复盘状态
+                await eva.handle_message("tg:999", "今天把接口写完了一半")
+                self.assertNotIn("tg:999", eva.state["pending_checkin"])
+                self.assertIn("深夜雷霆日终复盘模式", captured_modes[-1])
+
+                # /锐评
+                await eva.handle_message("tg:999", "/锐评 我写了个纯静态网页")
+                self.assertIn("大小姐雷霆锐评模式", captured_modes[-1])
+
+                # /拷打 触发定时查岗任务
+                await eva.handle_message("tg:999", "/拷打 写完单元测试 1")
+                self.assertEqual(len(eva.active_whip_tasks), 1)
+                for task in list(eva.active_whip_tasks):
+                    task.cancel()
+
+                # /黑历史 & /状态 & /记忆 & /清空
+                ledger_reply = await eva.handle_message("tg:999", "/黑历史")
+                self.assertTrue(bool(ledger_reply))
+                status_reply = await eva.handle_message("tg:999", "/状态")
+                self.assertIn("双生节点状态", status_reply)
+                mem_reply = await eva.handle_message("tg:999", "/记忆")
+                self.assertIn("写完接口重构", mem_reply)
+                await eva.handle_message("tg:999", "/清空")
+                self.assertNotIn("tg:999", eva.state["history"])
+                self.assertEqual(eva.eva_rag.count_memories("tg:999"), 1)
+
+            asyncio.run(run_eva_flows())
+
+    def test_telegram_security_auto_leave_multimodal_and_patrol_no_email(self):
+        stubs = _install_bot_stubs()
+        saved_mods = {k: sys.modules.get(k) for k in stubs}
+        sys.modules.update(stubs)
+        try:
+            import eva_service as eva_mod
+            from news_digest import parse_feed_xml
+            from telegram_adapter import (
+                TelegramBotAdapter,
+                extract_forwarded_context,
+                sanitize_for_telegram,
+                split_telegram_chunks,
+            )
+
+            # RSS/Atom 解析 + Telegram 外链保留 & 长文切分
+            sample_xml = """<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom">
+                <entry><title>New Open-Source Agent Model</title><link href="https://example.test/agent"/><summary>Fast 7B reasoning agent</summary></entry>
+            </feed>"""
+            parsed = parse_feed_xml(sample_xml, "demo")
+            self.assertEqual(len(parsed), 1)
+            self.assertEqual(parsed[0]["link"], "https://example.test/agent")
+            self.assertIn("https://example.test/agent", sanitize_for_telegram("看这里 https://example.test/agent"))
+            self.assertGreaterEqual(len(split_telegram_chunks(("A" * 2500) + "\n\n" + ("B" * 2500), limit=3000)), 2)
+
+            fwd = extract_forwarded_context(
+                {
+                    "forward_origin": {"type": "channel", "chat": {"title": "AI Daily"}},
+                    "entities": [{"type": "text_link", "url": "https://example.test/post"}],
+                }
+            )
+            self.assertIn("AI Daily", fwd)
+            self.assertIn("https://example.test/post", fwd)
+
+            with tempfile.TemporaryDirectory() as td:
+                data_dir = pathlib.Path(td) / "tg_sec"
+                ns = _load_bot_namespace(data_dir)
+                eva = ns["get_eva_service"]()
+
+                api_calls: list[tuple[str, dict]] = []
+                handled_inputs: list[dict] = []
+
+                async def fake_handle_message(uid, text, **kwargs):
+                    handled_inputs.append({"uid": uid, "text": text, **kwargs})
+                    return "收到，链接留着：https://example.test/ok"
+
+                eva.handle_message = fake_handle_message
+
+                async def fake_dl(client, url, max_bytes):
+                    return b"OggS\x00\x02fake-opus-voice"
+
+                async def fake_asr(client, audio_bytes, fn, mime):
+                    return "语音转写测试内容"
+
+                adapter = TelegramBotAdapter(
+                    bot_token="123:TEST",
+                    allowed_user_ids={10001},
+                    push_chat_id=10001,
+                    eva_service=eva,
+                    stream_download_bytes=fake_dl,
+                    detect_image_mime=ns["detect_image_mime"],
+                    detect_asr_audio_format=ns["detect_asr_audio_format"],
+                    transcribe_audio_deepseek=fake_asr,
+                    strip_dsml=ns["strip_dsml"],
+                )
+
+                async def fake_api_post(method, payload):
+                    api_calls.append((method, payload))
+                    if method == "getFile":
+                        return {"ok": True, "result": {"file_path": "voice/v1.oga"}}
+                    return {"ok": True, "result": {}}
+
+                adapter.api_post = fake_api_post
+
+                async def run_tg_checks():
+                    # 1. 被拉入群聊 -> 立即自动 leaveChat 退群
+                    await adapter.handle_update(
+                        {
+                            "my_chat_member": {
+                                "chat": {"id": -100888, "type": "supergroup", "title": "陌生群"},
+                                "new_chat_member": {"status": "member"},
+                            }
+                        }
+                    )
+                    self.assertTrue(any(m == "leaveChat" and p["chat_id"] == -100888 for m, p in api_calls))
+
+                    # 2. 非白名单私聊 -> 静默拦截，0 转发 0 回复
+                    before_calls = len(api_calls)
+                    await adapter.handle_update(
+                        {
+                            "message": {
+                                "chat": {"id": 99999, "type": "private"},
+                                "from": {"id": 99999, "username": "stranger"},
+                                "text": "hello",
+                            }
+                        }
+                    )
+                    self.assertEqual(len(handled_inputs), 0)
+                    self.assertEqual(len(api_calls), before_calls)
+
+                    # 3. 白名单用户发原生 Ogg 语音 -> 直连 ASR 并带链接回复
+                    await adapter.handle_update(
+                        {
+                            "message": {
+                                "chat": {"id": 10001, "type": "private"},
+                                "from": {"id": 10001, "username": "owner"},
+                                "voice": {"file_id": "voice_abc"},
+                            }
+                        }
+                    )
+                    self.assertEqual(len(handled_inputs), 1)
+                    self.assertEqual(handled_inputs[0]["voice_transcripts"], ["语音转写测试内容"])
+                    sent_msgs = [p["text"] for m, p in api_calls if m == "sendMessage"]
+                    self.assertTrue(any("https://example.test/ok" in t for t in sent_msgs))
+
+                    # 4. 4h 巡逻：AI 报错绝不落盘 seen；AI 成功后直推 TG 且 0 邮件
+                    orig_collect = eva_mod.collect_patrol_items
+
+                    async def fake_collect(**kwargs):
+                        return [
+                            {
+                                "source": "HackerNews",
+                                "title": "DeepSeek New Agentic Model",
+                                "link": "https://example.test/ds-agent",
+                                "desc": "HN 500分",
+                            }
+                        ]
+
+                    eva_mod.collect_patrol_items = fake_collect
+                    try:
+                        async def boom_llm(**kwargs):
+                            raise RuntimeError("api down")
+
+                        eva.safe_chat_completion = boom_llm
+                        with self.assertRaises(RuntimeError):
+                            await eva.run_four_hour_patrol(force_reply=True)
+                        self.assertFalse(eva.seen_patrol_file.exists())
+
+                        async def keep_llm(**kwargs):
+                            msg_obj = types.SimpleNamespace(
+                                content="KEEP: 1\n操，总算出了个像样的新 Agent 模型，勉强值得你睁眼看看。",
+                                tool_calls=None,
+                            )
+                            return types.SimpleNamespace(choices=[types.SimpleNamespace(message=msg_obj)])
+
+                        eva.safe_chat_completion = keep_llm
+                        should_push, msg_txt, cnt = await eva.run_four_hour_patrol(force_reply=True)
+                        self.assertTrue(should_push)
+                        self.assertEqual(cnt, 1)
+                        self.assertIn("https://example.test/ds-agent", msg_txt)
+                        self.assertTrue(eva.seen_patrol_file.exists())
+                    finally:
+                        eva_mod.collect_patrol_items = orig_collect
+
+                asyncio.run(run_tg_checks())
+        finally:
+            for k, prev in saved_mods.items():
+                if prev is None:
+                    sys.modules.pop(k, None)
+                else:
+                    sys.modules[k] = prev
 
 
 if __name__ == "__main__":

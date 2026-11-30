@@ -16,7 +16,7 @@ COPY requirements.txt pyproject.toml ./
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
 
-COPY bot.py memory_rag.py ./
+COPY bot.py memory_rag.py news_digest.py eva_service.py telegram_adapter.py ./
 RUN mkdir -p /app/data
 
 VOLUME ["/app/data"]

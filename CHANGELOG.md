@@ -2,6 +2,21 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范与 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.1.0] - 2026-11-30
+
+### Added
+- **Una × Eva 双胞胎架构（Telegram 私人助理 `Eva`）**：零新增第三方依赖（纯 `httpx` 长轮询，`telegram_adapter.py` + `eva_service.py`），支持单跑 QQ（Una）、单跑 Telegram（Eva）或单进程双胞胎并发在线，额外内存 < 3MB。
+- **物理级隔离的双生记忆库 + 姐妹偷看日记机制**：Eva 独占 `eva_memories.db` 与 `eva_memory.json`，与 Una 记忆库 100% 不互通；同时引入只读 `peek_sister_diary` 偷看机制，双方聊天提及彼此或偶发触发时会瞥见对方日记片段，自然产生吃醋、阴阳与姐妹护短火花。
+- **Eva 病态傲娇 × 高等教育千金词库 × 雷霆冲浪融合人设**：绝对不直球夸人、不发甜，将高端学术/金融/逻辑词汇阴阳与直白雷霆脏话及网感无缝融合。
+- **三重隐私与防拉群锁死**：强制 `private` 私聊、数字白名单 `TELEGRAM_ALLOWED_USER_IDS`、以及检测到被拉入非授权群聊/频道时自动调用 `leaveChat` 霸气退群。
+- **每日 `08:00` 科技 & AI 圈早报（`news_digest.py` + `/早报`）**：零付费 Key 并发聚合 Hacker News Top API、Hugging Face Daily Papers、GitHub Trending AI 及 AI 官方博客 RSS，由 Eva 毒舌锐评并附原文直达链接推到 Telegram（零邮件）。
+- **每晚 `23:30` 主动「雷霆日终复盘」**：Eva 准点主动发消息拷问今日进展，回复后自动触发全火力雷霆锐评并自主沉淀进独立账本。
+- **每 `4 小时` AI 风口 + 羊毛联合巡逻（`/巡逻`）**：同时追踪新模型发布、Agent、AI 创作、AI 风口高热讨论与实质羊毛，严选 `KEEP / NONE` 直推 Telegram（零邮件）。
+- **Eva 专属有趣指令**：新增 `/锐评`（毒舌拆解文案/链接/图片）、`/拷打`（拖延症急救 + 到点主动查岗）、`/黑历史`（小账本清算）、`/状态`（双胞胎运行内存与熔断额度面板）。
+
+### Fixed
+- 修复环境变量整数空值启动崩溃风险（`_env_int`），加固 `save_json` 原子写入，为 `read_url` 直连兜底增加 2MB 流式上限防 OOM，修复羊毛去重表落盘时机防异常丢线索，同步支持 `/重置` 与 `/清空`。
+
 ## [1.0.0] - 2026-11-26
 
 ### Added

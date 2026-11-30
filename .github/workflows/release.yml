@@ -29,7 +29,7 @@ jobs:
 
       - name: Run verification tests
         run: |
-          python -m py_compile bot.py memory_rag.py
+          python -m py_compile bot.py memory_rag.py news_digest.py eva_service.py telegram_adapter.py
           python -m unittest discover -s tests -v
           bash -n install.sh
 
@@ -41,7 +41,7 @@ jobs:
       - name: Build lightweight Linux deploy bundle
         run: |
           mkdir -p bundle/una
-          cp bot.py memory_rag.py requirements.txt .env.example install.sh docker-compose.yml Dockerfile LICENSE README.md bundle/una/
+          cp bot.py memory_rag.py news_digest.py eva_service.py telegram_adapter.py requirements.txt .env.example install.sh docker-compose.yml Dockerfile LICENSE README.md bundle/una/
           tar -czf dist/una-linux-deploy.tar.gz -C bundle una
 
       - name: Resolve release tag and notes

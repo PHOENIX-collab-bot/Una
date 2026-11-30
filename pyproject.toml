@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "una-qq-bot"
-version = "1.0.0"
-description = "Lightweight 7x24 exclusive QQ C2C AI companion with SQLite FTS5 hybrid RAG memory, multimodal vision, DeepSeek ASR voice listening, web/GitHub reading, and RSS deal patrol."
+version = "1.1.0"
+description = "Lightweight 7x24 twin-soul AI companion (Una on QQ C2C & Eva on Telegram) with isolated SQLite FTS5 hybrid RAG memories, sister diary peeking, multimodal vision, DeepSeek ASR voice, 08:00 AI news briefing, 23:30 roast check-in, and 4h AI/deals patrol."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
@@ -58,4 +58,4 @@ Issues = "https://github.com/PHOENIX-collab-bot/Una/issues"
 Documentation = "https://github.com/PHOENIX-collab-bot/Una/blob/main/docs/DEPLOYMENT.md"
 
 [tool.setuptools]
-py-modules = ["bot", "memory_rag"]
+py-modules = ["bot", "memory_rag", "news_digest", "eva_service", "telegram_adapter"]

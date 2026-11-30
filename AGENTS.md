@@ -4,8 +4,8 @@
 
 ## 1. 项目概览
 **Una** 是一个专为低配 Linux VPS（2 核 1G 内存即可流畅运行，常驻 ~65MB）设计的 7×24 在线 QQ 官方专属私聊机器人（C2C Only），核心技术栈：
-- **通信协议**：`qq-botpy`（腾讯 QQ 官方 WebSocket 长连接，无需域名/公网回调端口）。
-- **主程序**：`bot.py`（独立个体意识双模式人格、多模态看图、QQ 语音解析 + DeepSeek 官方 ASR + `pilk` SILK 解码、联网搜索与网页/GitHub 精读、3 小时 RSS 羊毛巡逻 + QQ 邮箱推送、消息去重与防空转熔断 `ApiSafetyGuard`）。
+- **通信协议**：`qq-botpy`（QQ 官方 WebSocket 单聊 `Una`）+ `telegram_adapter.py`（纯 `httpx` 长轮询私人助理 `Eva`，强制白名单私聊与自动退群），支持单跑 QQ、单跑 Telegram 或单进程双胞胎并发。
+- **双生核心**：`bot.py`（Una 温柔内核 + 共用工具与熔断 `ApiSafetyGuard`）、`eva_service.py`（双胞胎姐姐 Eva 病态傲娇雷霆千金人格 + 独立 `eva_memories.db` + 姐妹只读偷看日记 + `08:00` 早报 + `23:30` 深夜复盘 + `4h` AI 风口/羊毛巡逻 + `/锐评` `/拷打` `/黑历史` `/状态`）、`news_digest.py`（免费多源 AI/科技抓取器）。
 - **长期记忆引擎**：`memory_rag.py`（基于 Python 标准库 `sqlite3` + FTS5 中文 2-gram 分词的零依赖混合 RAG，无容量上限，常驻 12 条 + 自动联想最多 6 条 + `recall_memory` 主动回忆 + 22 轮后台漏记补录）。
 - **测试套件**：`tests/test_una.py`（纯标准库 `unittest`，无需真实 Key 即可离线运行）。
 

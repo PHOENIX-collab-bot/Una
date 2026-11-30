@@ -45,7 +45,7 @@ fi
 # 3. 同步核心代码到安装目录
 echo "[3/5] 同步 Una 程序文件到 ${INSTALL_DIR}..."
 mkdir -p "${INSTALL_DIR}/data"
-for f in bot.py memory_rag.py requirements.txt .env.example; do
+for f in bot.py memory_rag.py news_digest.py eva_service.py telegram_adapter.py requirements.txt .env.example; do
   if [ -f "${SCRIPT_DIR}/${f}" ]; then
     cp "${SCRIPT_DIR}/${f}" "${INSTALL_DIR}/${f}"
   fi

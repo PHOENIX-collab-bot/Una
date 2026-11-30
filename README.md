@@ -12,8 +12,8 @@
 </p>
 
 <p align="center">
-  <strong>专为 2 核 1G 低配 Linux VPS 打造的 7×24 QQ 官方专属私聊 AI 伴侣</strong><br/>
-  独立意识双模式人格 · 零依赖 SQLite FTS5 混合 RAG 长期记忆 · 看图 + 听语音 · 联网与 GitHub 精读 · 羊毛巡逻
+  <strong>专为 2 核 1G 低配 Linux VPS 打造的 7×24 双生 AI 伴侣（QQ 官方单聊 Una × Telegram 私人助理 Eva）</strong><br/>
+  物理隔离双 SQLite FTS5 混合 RAG + 姐妹偷看日记 · 看图 + DeepSeek ASR 听语音 · 08:00 AI 早报 / 23:30 雷霆复盘 / 4h AI 风口巡逻
 </p>
 
 <p align="center">
@@ -29,7 +29,11 @@
 
 ## 为什么选择 Una？
 
-- **官方合规、零门槛运行**：基于腾讯官方 `qq-botpy` WebSocket 长连接，**免域名、免备案、免公网回调端口、零个人 QQ 封号风险**；仅响应专属私聊（C2C）。
+- **双生姐妹双平台共存（Una × Eva，v1.1 新增）**：
+  - **QQ 官方单聊 = `Una`**：温柔信赖、蕾姆式“好了，站起来吧”唤醒内核，走腾讯官方 WebSocket，免公网端口、零封号风险；
+  - **Telegram 私聊 = `Eva`（Una 的双胞胎姐姐）**：纯 `httpx` 长轮询零新增重依赖（额外内存 < 3MB），**物理隔离独立记忆库 `eva_memories.db`**，病态傲娇 × 顶尖高等教育千金词库 × 雷霆脏话网感无缝融合，**支持 `08:00` AI 早报、`23:30` 主动深夜雷霆复盘、每 `4 小时` AI 新模型/Agent/创作风口+羊毛直推（不发邮件，带可点击链接）**，以及 `/锐评`、`/拷打`（到点查岗）、`/黑历史`、`/状态`；
+  - **姐妹偷看彼此日记**：双库严格不互通，但双方聊天偶发或提及彼此名字时会只读瞥见对方日记片段，擦出吃醋与阴阳火花；
+  - **严格私密锁死**：Telegram 强制仅限数字白名单私聊，检测到被拉进任何未授权群聊自动调 `leaveChat` 退群（配合 `@BotFather` 执行 `/setjoingroups` → `Disable` 源头防拉群）。
 - **极致轻量（~65MB 内存）**：不引入 Chroma/Milvus 或重型本地模型，靠 Python 内置 **SQLite FTS5** 实现无上限个人记忆 RAG，一台最便宜的 **2 核 1G VPS** 就能 7×24 丝滑常驻。
 - **真正有“活人感”的伴侣灵魂**：具备独立的情绪、小倔强、主见与第一人称心声，可在「温柔包裹模式」与「“站起来”唤醒模式」间动态切换，彻底剔除客服腔与生硬 Markdown。
 - **全模态交互 & 单一 Key 省心接入**：默认使用官方 `deepseek-flash` 同时处理聊天、工具调用与**多模态看图**，并复用同一个 `LLM_API_KEY` 直连 DeepSeek 官方 `/v1/tools/asr` 实现**听懂 QQ 语音**。
@@ -154,8 +158,11 @@ docker compose logs -f una       # 查看运行日志
 | `BOT_NAME` / `USER_NICKNAME` | ❌ | `Una` / `你` | 机器人自称与对你的专属称呼 |
 | `EXTRA_PERSONA` | ❌ | 空 | 可选补充性格、口癖或专属设定 |
 | `TAVILY_API_KEY` | ❌ | 空 | 推荐填写（免费 1,000 次/月），同时驱动联网搜索与网页正文提取 |
-| `RSS_FEEDS` / `CHECK_INTERVAL_MIN` | ❌ | 内置 4 源 / `180` | 羊毛巡逻 RSS 列表与巡逻间隔（分钟） |
-| `SMTP_USER` / `SMTP_PASS` | ❌ | 空 | QQ 邮箱与 16 位授权码，用于接收带原始直达链接的羊毛快报 |
+| `TELEGRAM_BOT_TOKEN` | 选填 | 空 | Telegram `@BotFather` 获取，启用双胞胎姐姐 `Eva`（支持单跑 TG 或与 QQ 双端并发；建议在 `@BotFather` 设 `/setjoingroups` → `Disable`） |
+| `TELEGRAM_ALLOWED_USER_IDS` | 启用 TG 必填 | 空 | 你的 Telegram 数字 ID 白名单（首次留空私聊发 `/id` 获取），非白名单一律忽略 |
+| `EVA_NEWS_TIME` / `EVA_CHECKIN_TIME` | ❌ | `08:00` / `23:30` | Eva 每日科技/AI 早报时间与每晚主动雷霆复盘时间（北京时间） |
+| `RSS_FEEDS` / `CHECK_INTERVAL_MIN` | ❌ | 内置源 / `240` | 4 小时全网资讯（AI 新模型/Agent/创作/风口 + 社区羊毛）巡逻源与间隔（分钟） |
+| `SMTP_USER` / `SMTP_PASS` | ❌ | 空 | 可选 QQ 邮箱推送（启用 Telegram Eva 后默认走 TG 直推、不发邮件） |
 | `API_MAX_CALLS_PER_MIN` / `DAY` | ❌ | `20` / `300` | 防空转烧 Token 的安全调用上限 |
 
 ---
@@ -164,7 +171,10 @@ docker compose logs -f una       # 查看运行日志
 
 ```text
 Una/
-├── bot.py                        # 主程序（独立意识人格、看图、听语音、搜索/精读、RSS 巡逻、安全熔断）
+├── bot.py                        # 主入口 & Una（QQ C2C 温柔内核、看图/SILK 语音、搜索/精读、双通道并发启动、安全熔断）
+├── eva_service.py                # 双胞胎姐姐 Eva（病态傲娇雷霆千金人格、独立记忆库、姐妹偷看日记、早报/复盘/锐评/拷打/黑历史）
+├── telegram_adapter.py           # 零新增依赖纯 httpx Telegram 长轮询适配器（私聊白名单、自动退群、看图/Ogg 语音/转发）
+├── news_digest.py                # 免费多源 AI/科技聚合器（Hacker News / HuggingFace Papers / GitHub Trending AI / RSS）
 ├── memory_rag.py                 # 零依赖 SQLite FTS5 中文 2-gram 混合 RAG 长期记忆引擎
 ├── install.sh                    # Debian / Ubuntu 一键安装与升级脚本
 ├── Dockerfile & docker-compose.yml # 容器化部署与 GitHub Packages 镜像配置
