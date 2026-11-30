@@ -566,7 +566,16 @@ class TestBotCoreAndSafety(unittest.TestCase):
             parsed = parse_feed_xml(sample_xml, "demo")
             self.assertEqual(len(parsed), 1)
             self.assertEqual(parsed[0]["link"], "https://example.test/agent")
-            self.assertIn("https://example.test/agent", sanitize_for_telegram("看这里 https://example.test/agent"))
+            cleaned_tg = sanitize_for_telegram(
+                "### 标题\n**加粗重点** 与 *斜体* 和 `code_block` [原文](https://example.test/foo_bar_baz)\n---\n> 引用一句"
+            )
+            self.assertIn("https://example.test/foo_bar_baz", cleaned_tg)
+            self.assertIn("加粗重点", cleaned_tg)
+            self.assertNotIn("**", cleaned_tg)
+            self.assertNotIn("###", cleaned_tg)
+            self.assertNotIn("`", cleaned_tg)
+            self.assertNotIn("---", cleaned_tg)
+            self.assertNotIn("](https://", cleaned_tg)
             self.assertGreaterEqual(len(split_telegram_chunks(("A" * 2500) + "\n\n" + ("B" * 2500), limit=3000)), 2)
 
             fwd = extract_forwarded_context(

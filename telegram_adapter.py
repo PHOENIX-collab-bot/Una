@@ -1,16 +1,49 @@
 import asyncio
 import base64
+import re
 from pathlib import Path
 from typing import Awaitable, Callable
 
 import httpx
 
+_URL_RE = re.compile(r"https?://[^\s<>)\]]+")
+
 
 def sanitize_for_telegram(text: str, strip_dsml_fn: Callable[[str], str] | None = None) -> str:
-    """Telegram 原生支持可点击外链，仅清理偶发 DSML 标签并规整多余空行"""
+    """Telegram 纯文本防 Markdown 清洗：清除 DSML 与 ** / ### / ` / --- 等生硬符号，完整保留可点击裸链接"""
     cleaned = strip_dsml_fn(text) if strip_dsml_fn else (text or "")
-    cleaned = cleaned.replace("\r\n", "\n").strip()
-    return cleaned
+    cleaned = cleaned.replace("\r\n", "\n")
+
+    # 1. Markdown 链接 [文案](https://...) -> 文案 https://...
+    cleaned = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r"\1 \2", cleaned)
+
+    # 2. 先保护所有 URL（防止 URL 内的下划线 _ 或星号被误伤）
+    url_placeholders: list[str] = []
+
+    def _stash_url(m: re.Match) -> str:
+        idx = len(url_placeholders)
+        url_placeholders.append(m.group(0))
+        return f"\x00URL{idx}\x00"
+
+    cleaned = _URL_RE.sub(_stash_url, cleaned)
+
+    # 3. 清理代码块、行内代码、标题、引用、分割线与强调星号/下划线
+    cleaned = re.sub(r"```[a-zA-Z0-9_-]*\n?", "", cleaned)
+    cleaned = cleaned.replace("```", "")
+    cleaned = re.sub(r"`([^`\n]+)`", r"\1", cleaned)
+    cleaned = re.sub(r"(?m)^\s*#{1,6}\s+", "", cleaned)
+    cleaned = re.sub(r"(?m)^\s*>\s?", "", cleaned)
+    cleaned = re.sub(r"(?m)^\s*[-*_]{3,}\s*$", "", cleaned)
+    cleaned = re.sub(r"\*\*(.+?)\*\*", r"\1", cleaned, flags=re.S)
+    cleaned = re.sub(r"__(.+?)__", r"\1", cleaned, flags=re.S)
+    cleaned = re.sub(r"(?<!\*)\*([^*\n]+)\*(?!\*)", r"\1", cleaned)
+    cleaned = re.sub(r"(?m)^\s*[*+]\s+", "- ", cleaned)
+
+    # 4. 还原所有 URL 并收敛多余空行
+    for idx, url in enumerate(url_placeholders):
+        cleaned = cleaned.replace(f"\x00URL{idx}\x00", url)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()
 
 
 def split_telegram_chunks(text: str, limit: int = 4000) -> list[str]:

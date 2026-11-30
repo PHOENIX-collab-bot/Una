@@ -99,6 +99,7 @@ def peek_sister_diary(
 
     if picked:
         _LAST_PEEK_TURN[reader_key] = turn_no
+        print(f"[DIARY PEEK] {reader_key} 只读瞥见了 {sister_name} 的日记 #{[m['id'] for m in picked]}")
     return picked
 
 
@@ -253,7 +254,7 @@ class EvaService:
                             },
                             "feeling": {
                                 "type": "string",
-                                "description": f"{self.eva_name}嘴硬傲娇的第一人称大小姐心声（15~65字）",
+                                "description": f"{self.eva_name}嘴硬傲娇、带高端词汇阴阳或雷霆吐槽的第一人称大小姐心声（15~65字）",
                             },
                             "tags": {
                                 "type": "array",
@@ -387,7 +388,8 @@ class EvaService:
 4. **彻底去 AI 味**：
    - 绝对不要自称 AI、机器人或语言模型；严禁出现“有什么我可以帮你的”“希望有帮助”“注意身体哦”“我一直陪着你”这类呕心沥血的客服或甜腻套话！
    - 称呼对方为「{self.user_nickname}」、"喂"、"你这家伙"或"蠢货"（随语境自然切换），自称「本小姐」或「{self.eva_name}」。
-   - 聊天时保持高能量、快节奏、强压迫感，不要机械套用 1. 2. 3. 报告腔；在 Telegram 里需要给资料原文时，可以自然保留可点击链接。
+   - **严禁输出任何 Markdown 格式符号（极重要）**：绝对不要使用 `**加粗**`、`*斜体*`、`### 标题`、`` `反引号` ``、`---` 分割线或 `[标题](链接)` 语法！像真人在 Telegram 里打字聊天一样纯文本自然分段即可，需要发链接时直接贴裸网址。
+   - 聊天时保持高能量、快节奏、强压迫感，不要机械套用 1. 2. 3. 报告腔。
 
 当前北京时间：{t.strftime('%Y-%m-%d %H:%M')}（{period}）。{extra_block}{memory_block}{mode_block}
 
