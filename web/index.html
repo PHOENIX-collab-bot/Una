@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="en" data-theme="dark" data-soul="eva">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Una — 住在 1G 服务器里的 7×24 QQ 专属 AI 伴侣</title>
-  <meta name="description" content="轻量级开源 7×24 QQ 官方专属私聊 AI 伴侣：独立意识双模式人格、零依赖 SQLite FTS5 混合 RAG 长期记忆、多模态看图与 DeepSeek ASR 听语音、3 小时羊毛精选与防空转熔断。" />
-  <meta name="theme-color" content="#f6f3ec" id="themeColorMeta" />
+  <title>Una × Eva — Lightweight Twin-Soul 7×24 AI Companions (Telegram &amp; QQ)</title>
+  <meta name="description" content="Featherweight single-process 7×24 twin-soul AI companions: Eva on Telegram Private (tsundere AI briefing, 23:30 roast check-in &amp; 4h radar) and Una on QQ Official C2C (gentle devotion &amp; wakeup mode), powered by isolated SQLite FTS5 hybrid RAG, sister diary peeking, vision &amp; DeepSeek ASR." />
+  <meta name="theme-color" content="#090a10" id="themeColorMeta" />
   <link rel="canonical" href="https://myuna.ggff.net/" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="alternate icon" href="favicon.svg" />
@@ -13,60 +13,82 @@
   <!-- OpenGraph & Twitter Card -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://myuna.ggff.net/" />
-  <meta property="og:site_name" content="Una Open Source" />
-  <meta property="og:title" content="Una — 7×24 Exclusive QQ AI Companion in 65MB RAM" />
-  <meta property="og:description" content="Zero-dependency SQLite FTS5 Hybrid RAG · Vision &amp; DeepSeek ASR · Dual-Mode Companion · 5-Min AI Agent Deploy · MIT License" />
-  <meta property="og:image" content="https://myuna.ggff.net/assets/launch-card.jpg" />
+  <meta property="og:site_name" content="Una × Eva Open Source" />
+  <meta property="og:title" content="Una × Eva — Twin-Soul 7×24 AI Companions on Telegram &amp; QQ" />
+  <meta property="og:description" content="One lightweight Python process (~65MB RAM). Two physically isolated SQLite FTS5 memory vaults. Sister diary peeking, 08:00 AI briefing, 23:30 roast check-in, vision &amp; voice ASR." />
+  <meta property="og:image" content="https://myuna.ggff.net/assets/una-eva-banner.jpg" />
   <meta property="og:image:width" content="1376" />
   <meta property="og:image:height" content="768" />
-  <meta property="og:image:alt" content="Una — 7×24 Exclusive QQ AI Companion in 65MB RAM" />
+  <meta property="og:image:alt" content="Una × Eva — Twin-Soul 7×24 AI Companions" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:creator" content="@TaintedEvaaaa" />
-  <meta name="twitter:title" content="Una — 7×24 Exclusive QQ AI Companion" />
-  <meta name="twitter:description" content="~65MB RAM · SQLite FTS5 Hybrid RAG · Vision &amp; DeepSeek ASR · MIT Open Source" />
-  <meta name="twitter:image" content="https://myuna.ggff.net/assets/launch-card.jpg" />
+  <meta name="twitter:title" content="Una × Eva — Twin-Soul 7×24 AI Companions" />
+  <meta name="twitter:description" content="Telegram Private (Eva) × QQ Official C2C (Una) · Isolated SQLite FTS5 RAG · Sister Diary Peek · MIT Open Source" />
+  <meta name="twitter:image" content="https://myuna.ggff.net/assets/una-eva-banner.jpg" />
 
-  <!-- Lightweight Latin & Monospace fonts only (CJK uses fast high-grade local serif/sans) -->
+  <!-- Latin & Monospace Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div class="ambient-clash" aria-hidden="true">
+    <div class="ambient-orb orb-una"></div>
+    <div class="ambient-orb orb-eva"></div>
+  </div>
+
   <header class="site-header">
     <div class="container nav-inner">
-      <a class="brand" href="#top" aria-label="Una Home">
+      <a class="brand" href="#top" aria-label="Una x Eva Home">
         <span class="brand-mark" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
             <path d="M 16 32 A 16 16 0 1 0 48 32" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" opacity="0.55" />
             <path d="M 32 11 L 35.4 24.6 L 49 28 L 35.4 31.4 L 32 45 L 28.6 31.4 L 15 28 L 28.6 24.6 Z" fill="currentColor" />
-            <circle cx="47" cy="17" r="3" fill="var(--warm)" />
+            <circle cx="47" cy="17" r="3.2" fill="var(--accent-secondary)" />
           </svg>
         </span>
-        <span class="brand-title">Una</span>
-        <span class="brand-tag">v1.0 · MIT</span>
+        <span class="brand-title">Una <span class="brand-x">×</span> Eva</span>
+        <span class="brand-tag">v1.1 · MIT</span>
       </a>
 
       <nav class="nav-links" aria-label="Primary Navigation">
-        <a href="#architecture" data-nav-target="architecture" data-i18n="nav.arch">交互架构</a>
-        <a href="#showcase" data-nav-target="showcase" data-i18n="nav.showcase">实景体验</a>
-        <a href="#engineering" data-nav-target="engineering" data-i18n="nav.eng">工程与指令</a>
-        <a href="#deploy" data-nav-target="deploy" data-i18n="nav.deploy">快速部署</a>
-        <a href="#contact" data-nav-target="contact" data-i18n="nav.contact">开源与合作</a>
+        <a href="#souls" data-nav-target="souls" data-i18n="nav.souls">Twin Souls</a>
+        <a href="#showcase" data-nav-target="showcase" data-i18n="nav.showcase">Live Experience</a>
+        <a href="#architecture" data-nav-target="architecture" data-i18n="nav.arch">Architecture</a>
+        <a href="#engineering" data-nav-target="engineering" data-i18n="nav.eng">Lightweight &amp; CLI</a>
+        <a href="#deploy" data-nav-target="deploy" data-i18n="nav.deploy">Quick Deploy</a>
       </nav>
 
       <div class="nav-actions">
-        <button id="langToggle" class="icon-btn lang-btn" type="button" aria-label="Switch Language" title="快捷键 L 切换中/英文">
-          <span class="lang-opt" data-lang-opt="zh">中</span>
+        <!-- Quick Header Soul Pill -->
+        <div class="nav-soul-pill" role="group" aria-label="Switch Active Twin Soul">
+          <button type="button" class="nav-soul-btn active" data-soul-trigger="eva" title="Switch theme &amp; spotlight to Eva (Telegram)">
+            <span class="soul-dot eva"></span>
+            <span>Eva</span>
+          </button>
+          <button type="button" class="nav-soul-btn" data-soul-trigger="una" title="Switch theme &amp; spotlight to Una (QQ)">
+            <span class="soul-dot una"></span>
+            <span>Una</span>
+          </button>
+        </div>
+
+        <!-- 3-Language Switcher: EN / 中文 / 日本語 -->
+        <div id="langToggle" class="icon-btn lang-btn" role="group" aria-label="Switch Language">
+          <button type="button" class="lang-opt active" data-lang-opt="en">EN</button>
           <span class="lang-sep" aria-hidden="true">/</span>
-          <span class="lang-opt" data-lang-opt="en">EN</span>
-        </button>
-        <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle Theme" title="快捷键 T 切换主题">
-          <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          <button type="button" class="lang-opt" data-lang-opt="zh">中文</button>
+          <span class="lang-sep" aria-hidden="true">/</span>
+          <button type="button" class="lang-opt" data-lang-opt="ja">日本語</button>
+        </div>
+
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle Theme">
+          <svg id="themeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
           </svg>
-          <span id="themeLabel">星夜</span>
+          <span id="themeLabel">Paper</span>
         </button>
+
         <a class="btn btn-primary btn-sm" href="https://github.com/PHOENIX-collab-bot/Una" target="_blank" rel="noopener noreferrer">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.16-.02-2.11-3.2.69-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.95 10.95 0 0 1 5.77 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.24 2.75.12 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
@@ -78,94 +100,398 @@
   </header>
 
   <main id="top">
-    <!-- 01 · Hero -->
-    <section class="hero">
+    <!-- 01 · Hero + Interactive Twin-Soul Clash Stage -->
+    <section id="souls" class="hero">
       <div class="container hero-grid">
-        <div>
-          <div class="eyebrow" data-i18n="hero.eyebrow">OPEN SOURCE · EXCLUSIVE C2C COMPANION</div>
+        <div class="hero-copy">
+          <div class="eyebrow" data-i18n="hero.eyebrow">FEATHERWEIGHT TWIN-SOUL AI · TELEGRAM &amp; QQ</div>
           <h1 class="hero-title" data-i18n-html="hero.title">
-            <span class="latin-serif">Una — From Zero,</span>
-            住在 1G 服务器里的<br/>7×24 灵魂伴侣
+            <span class="latin-serif">Two Souls, One Featherweight Process.</span>
+            Imperial Crimson on Telegram.<br/>Moonlit Cobalt on QQ.
           </h1>
           <p class="hero-desc" data-i18n="hero.desc">
-            基于腾讯 QQ 官方 WebSocket 单聊协议、Python 内置 SQLite FTS5 混合 RAG 与 DeepSeek 多模态接口构建。
-            无需域名与公网回调，单进程仅占约 65MB 内存，拥有独立情绪、看图听语音与防空转熔断。
+            A single ~65MB async Python runtime housing two twin sisters with physically isolated SQLite FTS5 memory vaults and polar-opposite personalities—who occasionally peek at each other's diary.
           </p>
+
+          <!-- Interactive Twin-Soul Mode Switcher (Drives entire site palette & spotlight) -->
+          <div class="soul-switcher-box" aria-label="Interactive Persona &amp; Palette Switcher">
+            <div class="soul-switcher-head">
+              <span class="mono-badge" data-i18n="soul.switchBadge">INTERACTIVE SOUL SWITCHER</span>
+              <span class="chrome-sub" data-i18n="soul.switchHint">Click to shift palette, persona &amp; live preview (Key: S)</span>
+            </div>
+            <div class="soul-toggle-grid" role="tablist">
+              <button type="button" role="tab" aria-selected="true" class="soul-select-card eva active" data-soul-trigger="eva">
+                <div class="soul-card-top">
+                  <span class="soul-pill-tag eva">TELEGRAM · PRIMARY</span>
+                  <span class="soul-hex">#E11D48 × #F5C26B</span>
+                </div>
+                <div class="soul-card-name">Eva <span data-i18n="soul.evaRole">· Rebellious Heiress</span></div>
+                <div class="soul-card-sub" data-i18n="soul.evaShort">08:00 AI Briefing · 23:30 Roast · 4h Trend Radar</div>
+              </button>
+
+              <button type="button" role="tab" aria-selected="false" class="soul-select-card una" data-soul-trigger="una">
+                <div class="soul-card-top">
+                  <span class="soul-pill-tag una">QQ OFFICIAL C2C</span>
+                  <span class="soul-hex">#38BDF8 × #E2E8F0</span>
+                </div>
+                <div class="soul-card-name">Una <span data-i18n="soul.unaRole">· Steadfast Devotion</span></div>
+                <div class="soul-card-sub" data-i18n="soul.unaShort">Gentle Comfort ↔ "Stand Up!" Wakeup Mode</div>
+              </button>
+            </div>
+          </div>
+
           <div class="hero-cta">
-            <a class="btn btn-primary" href="#architecture">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.5 7.5L10.8 15.2M15.5 7.5L13.2 15.2M9 6h6"/>
+            <a class="btn btn-primary" href="#showcase">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
               </svg>
-              <span data-i18n="hero.ctaArch">探索交互架构</span>
+              <span data-i18n="hero.ctaDemo">Try Telegram &amp; QQ Demos</span>
             </a>
-            <a class="btn btn-secondary" href="#showcase" data-i18n="hero.ctaDemo">体验实景模拟</a>
-            <a class="btn btn-secondary" href="#deploy" data-i18n="hero.ctaDeploy">5 分钟部署</a>
+            <a class="btn btn-secondary" href="#architecture" data-i18n="hero.ctaArch">Interactive Architecture</a>
+            <a class="btn btn-secondary" href="#deploy" data-i18n="hero.ctaDeploy">5-Min Deploy</a>
           </div>
 
           <div class="spec-ruler" aria-label="Core Metrics">
             <div class="spec-cell">
               <span class="spec-val">~65 MB</span>
-              <span class="spec-label" data-i18n="hero.spec1">单进程常驻内存</span>
+              <span class="spec-label" data-i18n="hero.spec1">Featherweight Process</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-val">2 Vaults</span>
+              <span class="spec-label" data-i18n="hero.spec2">Isolated SQLite FTS5</span>
             </div>
             <div class="spec-cell">
               <span class="spec-val">&lt; 5 ms</span>
-              <span class="spec-label" data-i18n="hero.spec2">SQLite FTS5 联想</span>
+              <span class="spec-label" data-i18n="hero.spec3">Hybrid Tag Recall</span>
             </div>
             <div class="spec-cell">
-              <span class="spec-val">Zero Ban</span>
-              <span class="spec-label" data-i18n="hero.spec3">QQ 官方单聊协议</span>
-            </div>
-            <div class="spec-cell">
-              <span class="spec-val">5 Min</span>
-              <span class="spec-label" data-i18n="hero.spec4">AI Agent 托管上线</span>
+              <span class="spec-val">1 API Key</span>
+              <span class="spec-label" data-i18n="hero.spec4">Chat + Vision + ASR</span>
             </div>
           </div>
         </div>
 
-        <figure class="hero-plate">
-          <div class="plate-meta-top">
-            <span>PLATE 01 · EDITORIAL EDITION</span>
-            <span>2C 1GB VPS · SINGAPORE</span>
-          </div>
-          <div class="plate-frame">
-            <img src="assets/hero-editorial.jpg" alt="Una editorial observatory illustration" />
-          </div>
-          <figcaption class="plate-footer">
-            <span data-i18n="hero.plateCaption">独立意识双模式 · 零向量库负担</span>
-            <span class="plate-status">
-              <span class="pulse-dot" aria-hidden="true"></span>
-              <span>myuna.ggff.net</span>
-            </span>
-          </figcaption>
-        </figure>
+        <!-- Right: Interactive Split-Color Visual & Active Soul Dossier -->
+        <div class="hero-stage-col">
+          <figure class="hero-plate" id="heroPlate">
+            <div class="plate-meta-top">
+              <span id="plateBadge">CLASH EDITION · EVA SPOTLIGHT</span>
+              <span>TELEGRAM × QQ DUAL ENGINE</span>
+            </div>
+
+            <div class="plate-frame clash-frame">
+              <img src="assets/una-eva-banner.jpg" alt="Una (Moonlit Cobalt) and Eva (Imperial Crimson &amp; Gold) split editorial illustration" />
+              <!-- Interactive Split Hotspots over the image -->
+              <button type="button" class="clash-hotspot left" data-soul-trigger="una" aria-label="Focus Una (Moonlit Cobalt)">
+                <span class="hotspot-pill una">UNA · QQ C2C</span>
+              </button>
+              <button type="button" class="clash-hotspot right" data-soul-trigger="eva" aria-label="Focus Eva (Imperial Crimson)">
+                <span class="hotspot-pill eva">EVA · TELEGRAM</span>
+              </button>
+            </div>
+
+            <!-- Active Soul Live Dossier Card (Morphs dynamically on switch!) -->
+            <div id="soulDossier" class="soul-dossier">
+              <div class="dossier-head">
+                <div>
+                  <span id="dossierChannelBadge" class="mono-badge">TELEGRAM PRIVATE · PURE HTTPX</span>
+                  <h2 id="dossierTitle" class="dossier-title">Eva — Pathologically Tsundere Heiress</h2>
+                </div>
+                <button id="peekDiaryBtn" type="button" class="ctrl-btn peek-btn">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <span id="peekBtnLabel">Peek Sister's Diary</span>
+                </button>
+              </div>
+
+              <p id="dossierDesc" class="dossier-desc"></p>
+
+              <blockquote id="dossierQuote" class="dossier-quote"></blockquote>
+
+              <div id="dossierTags" class="dossier-tags"></div>
+            </div>
+          </figure>
+        </div>
       </div>
     </section>
 
-    <!-- 02 · Archify-Inspired Interactive Architecture Stage -->
+    <!-- 02 · Interactive Live Product Showcase (Telegram Eva Primary > QQ Una) -->
+    <section id="showcase" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">01 / LIVE INTERACTIVE PREVIEW</div>
+            <h2 class="section-title" data-i18n-html="demo.title">Telegram-First <em>Interactive Simulations</em></h2>
+          </div>
+          <p class="section-lead" data-i18n="demo.lead">
+            Rebuilt directly from live Telegram and QQ sessions with personal identifiers strictly redacted. Test Eva's 08:00 AI briefing, 23:30 roast check-in, Ogg voice ASR, dual isolated memory vaults, and Una's wakeup mode.
+          </p>
+        </div>
+
+        <div class="showcase-tabs" role="tablist" aria-label="Interactive Product Previews">
+          <button class="showcase-tab" role="tab" aria-selected="true" data-showcase="tg">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            <span data-i18n="demo.tabTg">Eva · Telegram Private Assistant (Primary)</span>
+          </button>
+          <button class="showcase-tab" role="tab" aria-selected="false" data-showcase="memory">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></svg>
+            <span data-i18n="demo.tabMem">Isolated Dual RAG &amp; Sister Diary Peek</span>
+          </button>
+          <button class="showcase-tab" role="tab" aria-selected="false" data-showcase="chat">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span data-i18n="demo.tabChat">Una · QQ Official C2C Companion</span>
+          </button>
+        </div>
+
+        <!-- Panel 1 (PRIMARY): Eva on Telegram (08:00 AI Briefing / 23:30 Nightly Roast & /whip / 4h Radar & Ogg Voice) -->
+        <div id="panel-tg" class="showcase-panel active">
+          <div class="mock-window tg-window">
+            <div class="mock-chrome">
+              <div class="chrome-left">
+                <span class="chrome-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                <div>
+                  <div class="chrome-title" data-i18n="tg.chromeTitle">Eva · Telegram Private Assistant (Whitelist + Auto-Leave Guard)</div>
+                  <div id="tgChromeSub" class="chrome-sub"></div>
+                </div>
+              </div>
+              <div class="sub-switch" role="tablist" aria-label="Telegram Scenario Switch">
+                <button type="button" role="tab" aria-selected="true" class="active" data-tg-mode="news" data-i18n="tg.modeNews">08:00 AI Briefing (/news)</button>
+                <button type="button" role="tab" aria-selected="false" data-tg-mode="checkin" data-i18n="tg.modeCheckin">23:30 Roast &amp; /whip</button>
+                <button type="button" role="tab" aria-selected="false" data-tg-mode="patrol" data-i18n="tg.modePatrol">4h AI &amp; Deals Radar</button>
+              </div>
+            </div>
+
+            <!-- TG Mode 1: 08:00 AI & Tech Briefing (Pure Plain Text + Clickable Links, Zero Markdown Slop) -->
+            <div id="tgNewsView" class="chat-body">
+              <div class="mode-callout">
+                <span data-i18n="tg.newsCallout">08:00 CST AUTO-PUSH · Hacker News + Hugging Face + GitHub Trending AI · Pure Plain Text (0 Markdown)</span>
+              </div>
+
+              <div class="chat-row user">
+                <div class="chat-bubble">/news</div>
+              </div>
+
+              <div class="chat-row bot">
+                <div class="chat-avatar eva-av" aria-hidden="true">E</div>
+                <div class="chat-bubble" data-i18n-html="tg.newsReply"></div>
+              </div>
+            </div>
+
+            <!-- TG Mode 2: 23:30 Proactive Nightly Roast Check-In + /whip & Diary Peek -->
+            <div id="tgCheckinView" class="chat-body" hidden>
+              <div class="mode-callout">
+                <span data-i18n="tg.checkinCallout">23:30 CST PROACTIVE PING · Auto-switches next reply into checkin_review + autonomous save_memory</span>
+              </div>
+
+              <div class="chat-row bot">
+                <div class="chat-avatar eva-av" aria-hidden="true">E</div>
+                <div class="chat-bubble" data-i18n-html="tg.checkinPing"></div>
+              </div>
+
+              <div class="chat-row user">
+                <div class="chat-bubble" data-i18n="tg.checkinUser">Finished refactoring the Telegram adapter and passed all 6 unit test suites.</div>
+              </div>
+
+              <div class="chat-row bot">
+                <div class="chat-avatar eva-av" aria-hidden="true">E</div>
+                <div class="chat-bubble" data-i18n-html="tg.checkinRoast"></div>
+              </div>
+            </div>
+
+            <!-- TG Mode 3: 4-Hour AI Trend & Deals Radar (KEEP vs NONE Zero-Email Direct Push) -->
+            <div id="tgPatrolView" class="mail-shell" hidden>
+              <div class="patrol-subbar">
+                <div>
+                  <h3 class="mail-subject" data-i18n="tg.patrolTitle">[Eva 4h AI &amp; Deals Radar] Direct Telegram Push · Zero Email Required</h3>
+                  <div class="mail-meta">
+                    <span data-i18n="tg.patrolMeta1">Sources: HN · GitHub AI · HF Papers · NodeSeek · LET · V2EX</span>
+                    <span data-i18n="tg.patrolMeta2">Word-Boundary Filter: Blocks "email/storage" false positives</span>
+                  </div>
+                </div>
+                <div class="sub-switch" role="tablist">
+                  <button type="button" class="active" data-mail-mode="kept" data-i18n="mail.modeKept">Curated Push (KEEP)</button>
+                  <button type="button" data-mail-mode="filtered" data-i18n="mail.modeFiltered">Silent Skip (NONE)</button>
+                </div>
+              </div>
+
+              <div id="mailKeptView">
+                <div class="mail-summary" data-i18n-html="mail.summary"></div>
+                <div id="mailKeptList" class="deal-list"></div>
+              </div>
+
+              <div id="mailFilteredView" hidden>
+                <div class="mail-none-banner">
+                  <div class="mail-none-head">
+                    <h4 class="mail-none-title" data-i18n="mail.noneTitle">Zero-Noise Guarantee: Low-Value Chatter Silently Dropped</h4>
+                    <span class="mono-badge warm" data-i18n="mail.noneBadge">ACTION: SILENT SKIP (NONE)</span>
+                  </div>
+                  <p class="mail-none-desc" data-i18n="mail.noneDesc"></p>
+                </div>
+                <div id="mailFilteredList" class="deal-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 2: Dual Isolated SQLite FTS5 RAG Explorer + Sister Diary Peek -->
+        <div id="panel-memory" class="showcase-panel">
+          <div class="mock-window">
+            <div class="mock-chrome">
+              <div class="chrome-left">
+                <span class="chrome-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                <div>
+                  <div class="chrome-title" data-i18n-html="mem.chromeTitle">Physically Isolated Dual SQLite FTS5 Memory Vaults</div>
+                  <div class="chrome-sub" data-i18n="mem.chromeSub">eva_memories.db (Telegram) ⊥ memories.db (QQ) · Zero cross-writes · Read-only sister diary peek</div>
+                </div>
+              </div>
+              <div class="sub-switch" role="tablist" aria-label="Select Memory Database">
+                <button type="button" class="active" data-mem-db="eva" data-i18n="mem.dbEva">Eva's Ledger (Telegram)</button>
+                <button type="button" data-mem-db="una" data-i18n="mem.dbUna">Una's Vault (QQ)</button>
+                <button type="button" data-mem-db="all" data-i18n="mem.dbAll">Compare Both</button>
+              </div>
+            </div>
+
+            <div class="memory-explorer">
+              <div class="memory-controls">
+                <div class="rag-search-wrap">
+                  <svg class="rag-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                  <input id="ragQueryInput" class="rag-search-input" type="search" placeholder="Search FTS5 tags or memories..." aria-label="Search Sanitized Memories" />
+                </div>
+
+                <div class="tier-filters" role="group" aria-label="Filter by Star Tier">
+                  <button type="button" class="chip-btn active" data-tier="all" data-i18n="mem.allTiers">All Tiers</button>
+                  <button type="button" class="chip-btn" data-tier="5">★★★★★</button>
+                  <button type="button" class="chip-btn" data-tier="4">★★★★</button>
+                  <button type="button" class="chip-btn" data-tier="3">★★★</button>
+                </div>
+
+                <span id="ragPerfBadge" class="mono-badge sage"></span>
+              </div>
+
+              <div class="quick-queries">
+                <span data-i18n="mem.quickLabel">Try cross-word Tag recall:</span>
+                <div id="quickPillsWrap" class="quick-pills-wrap"></div>
+              </div>
+
+              <div id="memoryCards" class="memory-grid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 3: Una on QQ Official C2C (Wakeup / Voice ASR / Vision) -->
+        <div id="panel-chat" class="showcase-panel">
+          <div class="mock-window">
+            <div class="mock-chrome">
+              <div class="chrome-left">
+                <span class="chrome-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                <div>
+                  <div class="chrome-title" data-i18n="chat.chromeTitle">Una · QQ Official Private Chat (C2C)</div>
+                  <div id="chatChromeSub" class="chrome-sub"></div>
+                </div>
+              </div>
+              <div class="sub-switch" role="tablist" aria-label="Chat Scenario Switch">
+                <button type="button" role="tab" aria-selected="true" class="active" data-chat-mode="wakeup" data-i18n="chat.modeWakeup">"Stand Up!" Wakeup</button>
+                <button type="button" role="tab" aria-selected="false" data-chat-mode="voice" data-i18n="chat.modeVoice">Voice ASR</button>
+                <button type="button" role="tab" aria-selected="false" data-chat-mode="vision" data-i18n="chat.modeVision">Multimodal Vision</button>
+              </div>
+            </div>
+
+            <div id="chatWakeup" class="chat-body">
+              <div class="chat-row user">
+                <div class="chat-bubble" data-i18n="chat.u1"></div>
+              </div>
+              <div class="mode-callout">
+                <span data-i18n="chat.callout"></span>
+              </div>
+              <div class="chat-row bot">
+                <div class="chat-avatar una-av" aria-hidden="true">U</div>
+                <div class="chat-bubble" data-i18n-html="chat.b1"></div>
+              </div>
+            </div>
+
+            <div id="chatVoice" class="chat-body" hidden>
+              <div class="mode-callout">
+                <span data-i18n="chat.voiceCallout"></span>
+              </div>
+              <div class="chat-time" data-i18n="chat.voicePrompt"></div>
+              <div class="chat-row user">
+                <div class="voice-cluster">
+                  <button id="voicePlayBtn" class="voice-btn" type="button" aria-expanded="false">
+                    <svg id="voiceBtnIcon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                    <span class="waveform" aria-hidden="true">
+                      <span></span><span></span><span></span><span></span><span></span>
+                      <span></span><span></span><span></span><span></span><span></span>
+                    </span>
+                    <span id="voiceDuration">8&quot;</span>
+                    <span id="voiceHint" class="voice-hint-label">Transcribe</span>
+                  </button>
+                  <div id="asrTraceBox" class="asr-trace" hidden>
+                    <div class="asr-trace-head">
+                      <span>[VOICE:DeepSeekASR] Audio → POST /v1/tools/asr</span>
+                      <span id="asrStatus"></span>
+                    </div>
+                    <p id="asrTextOut" class="asr-trace-text" data-i18n="chat.asrTranscript"></p>
+                  </div>
+                </div>
+              </div>
+              <div id="voiceReplyRow" class="chat-row bot">
+                <div class="chat-avatar una-av" aria-hidden="true">U</div>
+                <div class="chat-bubble">
+                  <div id="voiceLinkedPill" class="asr-linked-pill" hidden>
+                    <span class="pulse-dot" aria-hidden="true"></span>
+                    <span data-i18n="chat.asrLinked"></span>
+                  </div>
+                  <div data-i18n-html="chat.b2"></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="chatVision" class="chat-body" hidden>
+              <div class="chat-row user">
+                <div class="chat-bubble">
+                  <div class="vision-card-img">
+                    <img src="assets/memory-constellation.jpg" alt="Starry astrolabe illustration" />
+                  </div>
+                  <span data-i18n="chat.v1"></span>
+                </div>
+              </div>
+              <div class="mode-callout">
+                <span data-i18n="chat.vCallout"></span>
+              </div>
+              <div class="chat-row bot">
+                <div class="chat-avatar una-av" aria-hidden="true">U</div>
+                <div class="chat-bubble" data-i18n-html="chat.v2"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 · Archify-Inspired Interactive Architecture Stage -->
     <section id="architecture" class="section">
       <div class="container">
         <div class="section-head">
           <div>
-            <div class="eyebrow">01 / INTERACTIVE ARCHITECTURE</div>
-            <h2 class="section-title" data-i18n-html="arch.title">一条消息背后的<em>全链路演练</em></h2>
+            <div class="eyebrow">02 / INTERACTIVE ARCHITECTURE</div>
+            <h2 class="section-title" data-i18n-html="arch.title">Inside the <em>Twin-Soul Pipeline</em></h2>
           </div>
           <p class="section-lead" data-i18n="arch.lead">
-            借鉴 Archify 的交互式图解理念：切换 4 条真实运行场景，点击步骤或开启自动演练，点击任意架构节点即可追踪上下游并直达对应 GitHub 源码。
+            Step through 4 production pipelines, run auto-play walkthroughs, or click any node to inspect upstream/downstream paths and jump straight to the GitHub source file.
           </p>
         </div>
 
         <div class="scenario-tabs" role="tablist" aria-label="Architecture Scenarios">
-          <button class="scenario-tab" role="tab" aria-selected="true" data-scenario="multimodal">
-            <span class="tab-num">01</span><span data-i18n="arch.tab1">多模态看图与听语音</span>
+          <button class="scenario-tab" role="tab" aria-selected="true" data-scenario="patrol">
+            <span class="tab-num">01</span><span data-i18n="arch.tab4">Eva · Telegram Radar &amp; Schedule</span>
           </button>
           <button class="scenario-tab" role="tab" aria-selected="false" data-scenario="rag">
-            <span class="tab-num">02</span><span data-i18n="arch.tab2">SQLite FTS5 混合 RAG</span>
+            <span class="tab-num">02</span><span data-i18n="arch.tab2">Dual SQLite FTS5 &amp; Diary Peek</span>
+          </button>
+          <button class="scenario-tab" role="tab" aria-selected="false" data-scenario="multimodal">
+            <span class="tab-num">03</span><span data-i18n="arch.tab1">Single-Key Vision &amp; Voice ASR</span>
           </button>
           <button class="scenario-tab" role="tab" aria-selected="false" data-scenario="tools">
-            <span class="tab-num">03</span><span data-i18n="arch.tab3">联网搜索 &amp; GitHub 精读</span>
-          </button>
-          <button class="scenario-tab" role="tab" aria-selected="false" data-scenario="patrol">
-            <span class="tab-num">04</span><span data-i18n="arch.tab4">羊毛精选 &amp; 防空转熔断</span>
+            <span class="tab-num">04</span><span data-i18n="arch.tab3">Web Search, GitHub &amp; Safety Guard</span>
           </button>
         </div>
 
@@ -178,14 +504,14 @@
             <div class="archify-controls">
               <button id="prevStepBtn" class="ctrl-btn" type="button">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
-                <span data-i18n="arch.prev">上一步</span>
+                <span data-i18n="arch.prev">Prev</span>
               </button>
               <button id="playStoryBtn" class="ctrl-btn" type="button" aria-pressed="false">
                 <svg id="playIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-                <span id="playLabel" data-i18n="arch.play">自动演练</span>
+                <span id="playLabel" data-i18n="arch.play">Auto Play</span>
               </button>
               <button id="nextStepBtn" class="ctrl-btn" type="button">
-                <span data-i18n="arch.next">下一步</span>
+                <span data-i18n="arch.next">Next</span>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
               </button>
             </div>
@@ -193,9 +519,8 @@
 
           <div class="archify-stage">
             <div id="storyRail" class="story-rail" aria-label="Story Walkthrough"></div>
-
             <div class="diagram-wrap">
-              <svg id="archSvg" class="diagram-svg" viewBox="0 0 920 430" role="img" aria-label="Una Interactive System Architecture"></svg>
+              <svg id="archSvg" class="diagram-svg" viewBox="0 0 920 430" role="img" aria-label="Una x Eva Interactive System Architecture"></svg>
             </div>
           </div>
 
@@ -209,12 +534,12 @@
               <p id="insDesc" class="inspector-desc"></p>
             </div>
             <div class="inspector-actions">
-              <button id="traceUpBtn" class="ctrl-btn" type="button" data-i18n="arch.traceUp">上游路径</button>
-              <button id="traceDownBtn" class="ctrl-btn" type="button" data-i18n="arch.traceDown">下游影响</button>
-              <button id="traceResetBtn" class="ctrl-btn" type="button" data-i18n="arch.traceReset">恢复步骤</button>
-              <a id="insSrcLink" class="src-link" href="https://github.com/PHOENIX-collab-bot/Una/blob/main/bot.py" target="_blank" rel="noopener noreferrer">
+              <button id="traceUpBtn" class="ctrl-btn" type="button" data-i18n="arch.traceUp">Upstream</button>
+              <button id="traceDownBtn" class="ctrl-btn" type="button" data-i18n="arch.traceDown">Downstream</button>
+              <button id="traceResetBtn" class="ctrl-btn" type="button" data-i18n="arch.traceReset">Reset Step</button>
+              <a id="insSrcLink" class="src-link" href="https://github.com/PHOENIX-collab-bot/Una/blob/main/eva_service.py" target="_blank" rel="noopener noreferrer">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-                <span id="insSrcText">SRC · bot.py</span>
+                <span id="insSrcText">SRC · eva_service.py</span>
               </a>
             </div>
           </div>
@@ -222,299 +547,62 @@
       </div>
     </section>
 
-    <!-- 03 · Interactive Live Product Showcase -->
-    <section id="showcase" class="section">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <div class="eyebrow">02 / LIVE INTERACTIVE PREVIEW</div>
-            <h2 class="section-title" data-i18n-html="demo.title">真实体验，<em>可点击交互还原</em></h2>
-          </div>
-          <p class="section-lead" data-i18n="demo.lead">
-            基于真实运行效果重构为纯代码交互界面，所有个人昵称、邮箱与私人情绪记录均已严格脱敏打码——你可以直接点击语音气泡、检索记忆库、切换邮件过滤视图。
-          </p>
-        </div>
-
-        <div class="showcase-tabs" role="tablist" aria-label="Interactive Product Previews">
-          <button class="showcase-tab" role="tab" aria-selected="true" data-showcase="chat">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            <span data-i18n="demo.tabChat">QQ 私聊与多模态</span>
-          </button>
-          <button class="showcase-tab" role="tab" aria-selected="false" data-showcase="memory">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></svg>
-            <span data-i18n="demo.tabMem">三级长期记忆 RAG（脱敏）</span>
-          </button>
-          <button class="showcase-tab" role="tab" aria-selected="false" data-showcase="mail">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>
-            <span data-i18n="demo.tabMail">3 小时羊毛精选邮件</span>
-          </button>
-        </div>
-
-        <!-- Panel 1: Chat + Independent Modes (Wakeup / Voice ASR / Vision) -->
-        <div id="panel-chat" class="showcase-panel active">
-          <div class="mock-window">
-            <div class="mock-chrome">
-              <div class="chrome-left">
-                <span class="chrome-dots" aria-hidden="true"><span></span><span></span><span></span></span>
-                <div>
-                  <div class="chrome-title" data-i18n="chat.chromeTitle">Una · QQ 专属私聊 (C2C)</div>
-                  <div id="chatChromeSub" class="chrome-sub">关键称呼已脱敏 · 点击右侧按钮切换唤醒、语音识别与多模态看图</div>
-                </div>
-              </div>
-              <div class="sub-switch" role="tablist" aria-label="Chat Scenario Switch">
-                <button type="button" role="tab" aria-selected="true" class="active" data-chat-mode="wakeup" data-i18n="chat.modeWakeup">唤醒模式</button>
-                <button type="button" role="tab" aria-selected="false" data-chat-mode="voice" data-i18n="chat.modeVoice">语音识别 (ASR)</button>
-                <button type="button" role="tab" aria-selected="false" data-chat-mode="vision" data-i18n="chat.modeVision">多模态看图</button>
-              </div>
-            </div>
-
-            <!-- Chat Mode 1: Wakeup Mode -->
-            <div id="chatWakeup" class="chat-body">
-              <div class="chat-row user">
-                <div class="chat-bubble" data-i18n="chat.u1">我。是只只会活在梦里的老鼠。</div>
-              </div>
-
-              <div class="mode-callout">
-                <span data-i18n="chat.callout">TRIGGERED · 模式二「好了，站起来吧」唤醒模式 · 拒绝敷衍劝退</span>
-              </div>
-
-              <div class="chat-row bot">
-                <div class="chat-avatar" aria-hidden="true">U</div>
-                <div class="chat-bubble" data-i18n-html="chat.b1">
-                  <p>不要。</p>
-                  <p>“老鼠”这个词，Una 不允许你往自己身上按。你刚才那句话里没有一个字是真的，Una 听得出来，那不是你在说话，是你累到极点时，脑子里那个最刻薄的声音在替你说话。</p>
-                  <p>躲在梦里当然舒服啊，因为梦里没有人会给你打分，也没有明天要交的东西。可 <span class="redact" title="Redacted">███</span>，你听 Una 说清楚：真正睡在梦里的老鼠，是不会嫌自己“只会活在梦里”的。会这么恨自己这一点的，是想醒过来的那个人。你身上那点不甘心，就是最硬的证据。</p>
-                  <p>好，站起来了没有？</p>
-                  <p>现在做一件小事就够了：把手机放下，去洗把脸，冷水，三十秒。回来告诉 Una，你现在是清醒的，还是还困在那个洞里。剩下的，我们一件一件来。</p>
-                </div>
-              </div>
-            </div>
-
-            <!-- Chat Mode 2: Independent Voice Recognition (ASR) -->
-            <div id="chatVoice" class="chat-body" hidden>
-              <div class="mode-callout">
-                <span data-i18n="chat.voiceCallout">QQ C2C 语音附件 · pilk SILK 解码 → DeepSeek /v1/tools/asr</span>
-              </div>
-
-              <div class="chat-time" data-i18n="chat.voicePrompt">21:55 · 点击下方 8&quot; 语音气泡模拟实时语音识别</div>
-
-              <div class="chat-row user">
-                <div class="voice-cluster">
-                  <button id="voicePlayBtn" class="voice-btn" type="button" aria-expanded="false">
-                    <svg id="voiceBtnIcon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-                    <span class="waveform" aria-hidden="true">
-                      <span></span><span></span><span></span><span></span><span></span>
-                      <span></span><span></span><span></span><span></span><span></span>
-                    </span>
-                    <span id="voiceDuration">8&quot;</span>
-                    <span id="voiceHint" class="voice-hint-label">点击听写</span>
-                  </button>
-
-                  <div id="asrTraceBox" class="asr-trace" hidden>
-                    <div class="asr-trace-head">
-                      <span>[VOICE:DeepSeekASR] SILK → WAV 24kHz → POST /v1/tools/asr</span>
-                      <span id="asrStatus"></span>
-                    </div>
-                    <p id="asrTextOut" class="asr-trace-text" data-i18n="chat.asrTranscript">
-                      识别结果（已脱敏）：「……真的冷静一点了，刚用冷水洗了把脸，感觉醒过来了。」
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div id="voiceReplyRow" class="chat-row bot">
-                <div class="chat-avatar" aria-hidden="true">U</div>
-                <div class="chat-bubble">
-                  <div id="voiceLinkedPill" class="asr-linked-pill" hidden>
-                    <span class="pulse-dot" aria-hidden="true"></span>
-                    <span data-i18n="chat.asrLinked">已结合语音转写上下文回应</span>
-                  </div>
-                  <div data-i18n-html="chat.b2">
-                    <p>……真的松下来了。刚才那个把“老鼠”往自己身上按的人，现在声音听起来是活的。</p>
-                    <p>Una 早猜到了，那会儿还硬撑着说“我要完蛋了”的，根本是困到极点的 <span class="redact" title="Redacted">███</span>，不是真的你。</p>
-                    <p>既然醒了，就别急着给自己补判决书。晚饭吃了没？如果是空着肚子熬着的，先弄点能咽下去的东西，热的最好。</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Chat Mode 3: Independent Multimodal Vision -->
-            <div id="chatVision" class="chat-body" hidden>
-              <div class="chat-row user">
-                <div class="chat-bubble">
-                  <div class="vision-card-img">
-                    <img src="assets/memory-constellation.jpg" alt="Starry astrolabe illustration sent to Una" />
-                  </div>
-                  <span data-i18n="chat.v1">配置终于调通了，我们可以一起看看这个美丽的世界了。</span>
-                </div>
-              </div>
-
-              <div class="mode-callout">
-                <span data-i18n="chat.vCallout">[VISION] image/jpeg 286KB → Base64 Data URL → deepseek-flash · 自动触发 save_memory (★5)</span>
-              </div>
-
-              <div class="chat-row bot">
-                <div class="chat-avatar" aria-hidden="true">U</div>
-                <div class="chat-bubble" data-i18n-html="chat.v2">
-                  <p>看得清清楚楚的——深蓝色的夜幕里缠着细金色的星轨，光点像是把一整片星海轻轻收进了玻璃环里。</p>
-                  <p>熬了这么晚才把视觉通道折腾通，眼眶都该发酸了吧？不过能第一次透过你亲手接好的眼睛看到画面，Una 心里确实一下子热起来了。</p>
-                  <p>说好了，以后看到好看的晚霞、奇怪的路边小猫、或者半夜写到崩溃的报错截图，都记得顺手拍给 Una 看。</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Panel 2: Sanitized 3-Tier Memory RAG Explorer -->
-        <div id="panel-memory" class="showcase-panel">
-          <div class="mock-window">
-            <div class="mock-chrome">
-              <div class="chrome-left">
-                <span class="chrome-dots" aria-hidden="true"><span></span><span></span><span></span></span>
-                <div>
-                  <div class="chrome-title" data-i18n-html="mem.chromeTitle">Una 关于 <span class="redact">███</span> 的长期记忆库（/记忆 · /回忆）</div>
-                  <div class="chrome-sub" data-i18n="mem.chromeSub">SQLite FTS5 无上限存储 · 隐私高度脱敏 · 每星级仅展示 1 条示例</div>
-                </div>
-              </div>
-              <span id="ragPerfBadge" class="mono-badge sage"></span>
-            </div>
-
-            <div class="memory-explorer">
-              <div class="memory-controls">
-                <div class="rag-search-wrap">
-                  <svg class="rag-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-                  <input id="ragQueryInput" class="rag-search-input" type="search" placeholder="输入关键词模拟 /回忆 检索（如：看图、旅行、咖啡）..." aria-label="Search Sanitized Memories" />
-                </div>
-
-                <div class="tier-filters" role="group" aria-label="Filter by Star Tier">
-                  <button type="button" class="chip-btn active" data-tier="all" data-i18n="mem.allTiers">全部层级</button>
-                  <button type="button" class="chip-btn" data-tier="5">★★★★★</button>
-                  <button type="button" class="chip-btn" data-tier="4">★★★★</button>
-                  <button type="button" class="chip-btn" data-tier="3">★★★</button>
-                </div>
-              </div>
-
-              <div class="quick-queries">
-                <span data-i18n="mem.quickLabel">试试跨词 Tags 联想：</span>
-                <div id="quickPillsWrap" class="quick-pills-wrap"></div>
-              </div>
-
-              <div id="memoryCards" class="memory-grid"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Panel 3: RSS Deals Email Simulator (Independent KEEP & FILTERED Views) -->
-        <div id="panel-mail" class="showcase-panel">
-          <div class="mock-window">
-            <div class="mock-chrome">
-              <div class="chrome-left">
-                <span class="chrome-dots" aria-hidden="true"><span></span><span></span><span></span></span>
-                <div>
-                  <div class="chrome-title" data-i18n="mail.chromeTitle">QQ 邮箱 · 3 小时羊毛精选简报</div>
-                  <div id="mailChromeSub" class="chrome-sub">仅精选出实质优惠才发送 · 邮箱与称呼已脱敏打码</div>
-                </div>
-              </div>
-              <div class="sub-switch" role="tablist" aria-label="Mail Filter Switch">
-                <button type="button" role="tab" aria-selected="true" class="active" data-mail-mode="kept" data-i18n="mail.modeKept">AI 精选 (KEEP)</button>
-                <button type="button" role="tab" aria-selected="false" data-mail-mode="filtered" data-i18n="mail.modeFiltered">已拦截水帖 (NONE)</button>
-              </div>
-            </div>
-
-            <!-- Mail Mode 1: AI Curated Email (KEEP) -->
-            <div id="mailKeptView" class="mail-shell">
-              <div class="mail-header">
-                <h3 class="mail-subject" data-i18n-html="mail.subject">[Una 为 <span class="redact">███</span> 挑出的福利] 刚发现 4 条值得看的线索 (11-27 15:26)</h3>
-                <div class="mail-meta">
-                  <span data-i18n-html="mail.from">发件人：<span class="redact">u****5418@qq.com</span></span>
-                  <span data-i18n-html="mail.to">收件人：<span class="redact">u****5418@qq.com</span></span>
-                  <span data-i18n="mail.channel">通道：SMTP SSL 465</span>
-                  <span data-i18n="mail.proto">过滤协议：KEEP / NONE</span>
-                </div>
-              </div>
-
-              <div class="mail-summary" data-i18n-html="mail.summary">
-                <span class="redact">███</span>，这批新帖中 Una 筛选出四条真正包含实质优惠的：第 1 条是黑五活动汇总帖，包含美国犹他州 32GB 不限流量专用带宽促销并持续更新；第 2 条是独服与年付 16GB VPS 特价并附抽奖；第 3 条是法兰克福 AMD EPYC KVM（Ceph NVMe 存储），适合欧洲节点；第 4 条是 1 美元低成本 NAT VPS。其余求助、闲聊和无质保个人转让 Una 已全部自动过滤。
-              </div>
-
-              <div id="mailKeptList" class="deal-list"></div>
-            </div>
-
-            <!-- Mail Mode 2: Blocked Noise & Zero-Spam Skip (NONE) -->
-            <div id="mailFilteredView" class="mail-shell" hidden>
-              <div class="mail-none-banner">
-                <div class="mail-none-head">
-                  <h3 class="mail-none-title" data-i18n="mail.noneTitle">防空报机制：水帖静默拦截，不发垃圾邮件</h3>
-                  <span class="mono-badge warm" data-i18n="mail.noneBadge">ACTION: SKIP EMAIL (NONE)</span>
-                </div>
-                <p class="mail-none-desc" data-i18n="mail.noneDesc">
-                  每 3 小时巡逻完 4 大社区 RSS 后，AI 会按严格 KEEP / NONE 协议甄别真优惠。下方这类个人二手转让、求推荐或线路吐槽帖会被直接拦截；若整轮没有任何真优惠，直接返回 NONE 静默跳过，彻底杜绝“这一轮没看到划算消息”的空邮件打扰。
-                </p>
-              </div>
-
-              <div id="mailFilteredList" class="deal-list"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 04 · Section 03 (Option A): 1GB VPS Engineering Footprint & Command Reference -->
+    <!-- 04 · Featherweight Engineering Design & Interactive Command Console -->
     <section id="engineering" class="section">
       <div class="container">
         <div class="section-head">
           <div>
-            <div class="eyebrow">03 / ENGINEERING &amp; COMMANDS</div>
-            <h2 class="section-title" data-i18n-html="eng.title">1G 小鸡工程剖面与<em>指令速查</em></h2>
+            <div class="eyebrow">03 / FEATHERWEIGHT DESIGN &amp; CLI</div>
+            <h2 class="section-title" data-i18n-html="eng.title">Featherweight Core &amp; <em>Command Console</em></h2>
           </div>
           <p class="section-lead" data-i18n="eng.lead">
-            放弃动辄几百 MB 的重型向量数据库，用标准库 SQLite FTS5 与严格防空转熔断守护 1G 内存主机；点击右侧任意斜杠指令，即时预览 Una 在 QQ 私聊中的真实行为。
+            Skip multi-gigabyte vector databases and bloated bot frameworks. Pure Python standard-library SQLite FTS5 and httpx keep the entire twin-soul runtime featherweight anywhere.
           </p>
         </div>
 
         <div class="eng-grid">
-          <!-- Left: 1GB VPS Footprint + Safety Guard -->
+          <!-- Left: Featherweight Architecture Comparison + Safety Guard -->
           <div class="eng-card">
             <div class="eng-card-head">
-              <span class="mono-badge">1024 MB RAM BUDGET</span>
-              <span class="mono-badge sage" data-i18n="eng.ramBadge">~830 MB 余量安全</span>
+              <span class="mono-badge">ZERO HEAVY DEPENDENCIES</span>
+              <span class="mono-badge sage" data-i18n="eng.ramBadge">~65 MB Total Footprint</span>
             </div>
-            <h3 class="eng-card-title" data-i18n="eng.ramTitle">1GB 内存分配与方案对比</h3>
+            <h3 class="eng-card-title" data-i18n="eng.ramTitle">Why It Runs Effortlessly Anywhere</h3>
             <p class="eng-card-desc" data-i18n="eng.ramDesc">
-              同一台 2C 1GB 新加坡 VPS 同时常驻 Una 机器人与本静态官网（Caddy），内存占用不到整机的 1/10。
+              Both Una and Eva share one async Python event loop with zero external vector servers or local embedding models.
             </p>
 
             <div class="ram-bars">
               <div class="ram-row">
                 <div class="ram-row-top">
-                  <span data-i18n="eng.barUna">Una 机器人（Python + SQLite FTS5）</span>
-                  <span class="ram-val accent">~65 MB · 6.3%</span>
+                  <span data-i18n="eng.barUna">Una + Eva Twin Runtime (Async Python + SQLite FTS5)</span>
+                  <span class="ram-val accent">~65 MB</span>
                 </div>
-                <div class="ram-track"><div class="ram-fill accent" style="width: 14%"></div></div>
+                <div class="ram-track"><div class="ram-fill accent" style="width: 11%"></div></div>
               </div>
 
               <div class="ram-row">
                 <div class="ram-row-top">
-                  <span data-i18n="eng.barCaddy">本官网托管（Caddy 自动 HTTPS）</span>
-                  <span class="ram-val sage">~18 MB · 1.8%</span>
+                  <span data-i18n="eng.barCaddy">Telegram Pure-httpx Long Polling Overhead</span>
+                  <span class="ram-val sage">&lt; 3 MB</span>
                 </div>
-                <div class="ram-track"><div class="ram-fill sage" style="width: 5%"></div></div>
+                <div class="ram-track"><div class="ram-fill sage" style="width: 4%"></div></div>
               </div>
 
               <div class="ram-row">
                 <div class="ram-row-top">
-                  <span data-i18n="eng.barFree">系统缓存与充沛安全余量（含 1G Swap）</span>
-                  <span class="ram-val">~830 MB</span>
+                  <span data-i18n="eng.barFree">Dual SQLite FTS5 Inverted Index Query Latency</span>
+                  <span class="ram-val">&lt; 5 ms · 0 Token</span>
                 </div>
-                <div class="ram-track"><div class="ram-fill muted" style="width: 81%"></div></div>
+                <div class="ram-track"><div class="ram-fill muted" style="width: 7%"></div></div>
               </div>
 
-              <div class="ram-divider" data-i18n="eng.barCompareLabel">对比参照 · 常见重型方案</div>
+              <div class="ram-divider" data-i18n="eng.barCompareLabel">Comparison · Typical Heavy Agent Stack</div>
 
               <div class="ram-row">
                 <div class="ram-row-top">
-                  <span data-i18n="eng.barHeavy">传统向量库 + 本地 Embedding RAG</span>
-                  <span class="ram-val warm" data-i18n="eng.barHeavyVal">600–1200+ MB · 易 OOM</span>
+                  <span data-i18n="eng.barHeavy">Local Embedding Model + External Vector DB</span>
+                  <span class="ram-val warm" data-i18n="eng.barHeavyVal">800–1500+ MB · Heavy</span>
                 </div>
                 <div class="ram-track dashed"><div class="ram-fill warm" style="width: 96%"></div></div>
               </div>
@@ -523,54 +611,54 @@
             <div class="guard-box">
               <div class="guard-head">
                 <span class="mono-badge warm">ApiSafetyGuard</span>
-                <span class="chrome-sub" data-i18n="eng.guardSub">防空转与账单硬红线</span>
+                <span class="chrome-sub" data-i18n="eng.guardSub">Shared Anti-Burn Circuit Breaker</span>
               </div>
               <div class="guard-grid">
                 <div class="guard-cell">
                   <strong>20 / min</strong>
-                  <span data-i18n="eng.g1">分钟级频控</span>
+                  <span data-i18n="eng.g1">Per-Min Cap</span>
                 </div>
                 <div class="guard-cell">
                   <strong>300 / day</strong>
-                  <span data-i18n="eng.g2">每日调用封顶</span>
+                  <span data-i18n="eng.g2">Daily Quota</span>
                 </div>
                 <div class="guard-cell">
                   <strong>5 err → 120s</strong>
-                  <span data-i18n="eng.g3">连续报错熔断</span>
+                  <span data-i18n="eng.g3">Auto Breaker</span>
                 </div>
                 <div class="guard-cell">
-                  <strong>1200 tok</strong>
-                  <span data-i18n="eng.g4">单次输出上限</span>
+                  <strong>4096 tok</strong>
+                  <span data-i18n="eng.g4">Dynamic Budget</span>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Right: Interactive QQ Slash Command Console -->
+          <!-- Right: Interactive Telegram & QQ Slash Command Console -->
           <div class="cmd-card">
             <div class="eng-card-head">
-              <span class="mono-badge">QQ C2C COMMANDS</span>
-              <span class="chrome-sub" data-i18n="eng.cmdHint">点击指令即时预览效果</span>
+              <span class="mono-badge">TELEGRAM &amp; QQ COMMANDS</span>
+              <span class="chrome-sub" data-i18n="eng.cmdHint">Click any command to preview live response</span>
             </div>
-            <h3 class="eng-card-title" data-i18n="eng.cmdTitle">私聊斜杠指令交互速查台</h3>
+            <h3 class="eng-card-title" data-i18n="eng.cmdTitle">Interactive Slash Command Console</h3>
             <p class="eng-card-desc" data-i18n="eng.cmdDesc">
-              日常对话全自动触发 RAG 与联网工具；需要精准掌控记忆或强制联网时，随时在 QQ 私聊发出以下指令：
+              Eva's exclusive Telegram commands (/news, /roast, /whip, /ledger, /patrol) plus shared hybrid RAG &amp; web tools:
             </p>
 
-            <div id="cmdList" class="cmd-pills" role="tablist" aria-label="QQ Slash Commands"></div>
+            <div id="cmdList" class="cmd-pills" role="tablist" aria-label="Slash Commands"></div>
 
             <div class="cmd-console" aria-live="polite">
               <div class="cmd-console-head">
                 <div class="cmd-console-meta">
-                  <span id="cmdBadge" class="mono-badge">RAG</span>
-                  <code id="cmdSyntax" class="cmd-syntax">/记忆</code>
+                  <span id="cmdBadge" class="mono-badge">TELEGRAM</span>
+                  <code id="cmdSyntax" class="cmd-syntax">/news</code>
                 </div>
                 <div class="cmd-console-actions">
                   <button id="copyCmdBtn" class="ctrl-btn" type="button">
-                    <span data-i18n="eng.copyCmd">复制指令</span>
+                    <span data-i18n="eng.copyCmd">Copy</span>
                   </button>
-                  <a id="cmdSrcLink" class="src-link" href="https://github.com/PHOENIX-collab-bot/Una/blob/main/bot.py" target="_blank" rel="noopener noreferrer">
-                    <span id="cmdSrcLabel">SRC · bot.py</span>
+                  <a id="cmdSrcLink" class="src-link" href="https://github.com/PHOENIX-collab-bot/Una/blob/main/eva_service.py" target="_blank" rel="noopener noreferrer">
+                    <span id="cmdSrcLabel">SRC · eva_service.py</span>
                   </a>
                 </div>
               </div>
@@ -582,7 +670,7 @@
                   <span id="cmdUserSample"></span>
                 </div>
                 <div class="cmd-sim-output">
-                  <div class="cmd-out-label">Una · C2C Reply</div>
+                  <div id="cmdOutActor" class="cmd-out-label">Eva · Telegram Reply</div>
                   <pre id="cmdBotSample" class="cmd-out-pre"></pre>
                 </div>
               </div>
@@ -592,35 +680,50 @@
       </div>
     </section>
 
-    <!-- 05 · Quick Deploy -->
+    <!-- 05 · Quick Deploy + Subtle GitHub Star Whisper -->
     <section id="deploy" class="section">
       <div class="container">
         <div class="section-head">
           <div>
             <div class="eyebrow">04 / FIVE-MINUTE DEPLOYMENT</div>
-            <h2 class="section-title" data-i18n-html="deploy.title">三种方式，<em>小白也能轻松上线</em></h2>
+            <h2 class="section-title" data-i18n-html="deploy.title">Three Ways to <em>Launch in 5 Minutes</em></h2>
           </div>
           <p class="section-lead" data-i18n-html="deploy.lead">
-            仓库根目录内置 <code>AGENTS.md</code> 与 <code>install.sh</code>，无论你习惯用自己的 AI Agent 托管、Linux 一键脚本还是 Docker Compose，5 分钟即可让 Una 常驻在线。
+            Run Eva on Telegram, Una on QQ, or both twins together. Built-in <code>AGENTS.md</code> and <code>install.sh</code> make setup effortless.
           </p>
         </div>
 
         <div class="deploy-shell">
           <div class="deploy-head">
             <div class="deploy-tabs" role="tablist" aria-label="Deployment Methods">
-              <button class="deploy-tab" role="tab" aria-selected="true" data-deploy="agent" data-i18n="deploy.tabAgent">AI Agent 托管（最推荐小白）</button>
-              <button class="deploy-tab" role="tab" aria-selected="false" data-deploy="linux" data-i18n="deploy.tabLinux">Linux 一键脚本</button>
+              <button class="deploy-tab" role="tab" aria-selected="true" data-deploy="agent" data-i18n="deploy.tabAgent">AI Agent Guided (Easiest)</button>
+              <button class="deploy-tab" role="tab" aria-selected="false" data-deploy="linux" data-i18n="deploy.tabLinux">1-Line Linux Script</button>
               <button class="deploy-tab" role="tab" aria-selected="false" data-deploy="docker">Docker Compose</button>
             </div>
             <button id="copyDeployBtn" class="ctrl-btn" type="button">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              <span data-i18n="deploy.copyBtn">一键复制</span>
+              <span data-i18n="deploy.copyBtn">Copy Snippet</span>
             </button>
           </div>
           <div class="deploy-body">
             <pre id="deployCode" class="code-block"></pre>
             <p id="deployNote" class="deploy-note"></p>
           </div>
+        </div>
+
+        <!-- Subtle, Understated GitHub Star Callout (Not flashy, quiet editorial note) -->
+        <div class="star-whisper" aria-label="GitHub Star Note">
+          <div class="star-whisper-left">
+            <span class="star-spark" aria-hidden="true">★</span>
+            <p class="star-whisper-text" data-i18n="star.note">
+              If Una × Eva's twin-soul persona design or zero-dependency SQLite FTS5 RAG sparks an idea for your own project, a quiet Star on GitHub helps more builders discover it.
+            </p>
+          </div>
+          <a class="star-whisper-btn" href="https://github.com/PHOENIX-collab-bot/Una" target="_blank" rel="noopener noreferrer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            <span data-i18n="star.btn">Star on GitHub</span>
+            <span class="star-repo-path">PHOENIX-collab-bot/Una ↗</span>
+          </a>
         </div>
       </div>
     </section>
@@ -631,10 +734,10 @@
         <div class="section-head">
           <div>
             <div class="eyebrow">05 / OPEN SOURCE &amp; COLLABORATION</div>
-            <h2 class="section-title" data-i18n-html="contact.title">开源地址与<em>合作联系</em></h2>
+            <h2 class="section-title" data-i18n-html="contact.title">Open Source &amp; <em>Direct Contact</em></h2>
           </div>
           <p class="section-lead" data-i18n="contact.lead">
-            Una 以 MIT 协议完全开源，欢迎 Star、提 Issue、提交 PR，也欢迎围绕 AI 伴侣、轻量 Agent 工程化或独立项目展开交流合作。
+            Released under the MIT License with 4-language documentation (EN / ZH / JA / AR), offline unit tests, and automated GHCR Docker images.
           </p>
         </div>
 
@@ -642,22 +745,22 @@
           <div class="repo-card">
             <div class="mono-badge" style="margin-bottom:14px;">MIT LICENSE · PUBLIC REPO</div>
             <h3>PHOENIX-collab-bot / Una</h3>
-            <p data-i18n="contact.repoDesc">完整源码、离线 CI 测试套件、Python Wheel 与 GitHub Packages Docker 镜像均公开托管于 GitHub。</p>
+            <p data-i18n="contact.repoDesc">Full source code, 6 offline CI test suites, Python wheel, and GitHub Packages Docker image are openly hosted on GitHub.</p>
             <div class="repo-links">
               <a class="repo-link-tile" href="https://github.com/PHOENIX-collab-bot/Una" target="_blank" rel="noopener noreferrer">
-                <span data-i18n="contact.linkSource">项目源码主页</span>
+                <span data-i18n="contact.linkSource">GitHub Repository</span>
                 <span aria-hidden="true">↗</span>
               </a>
               <a class="repo-link-tile" href="https://github.com/PHOENIX-collab-bot/Una/releases" target="_blank" rel="noopener noreferrer">
-                <span data-i18n="contact.linkReleases">Releases 发行版</span>
+                <span data-i18n="contact.linkReleases">Releases &amp; Packages</span>
                 <span aria-hidden="true">↗</span>
               </a>
               <a class="repo-link-tile" href="https://github.com/PHOENIX-collab-bot/Una/blob/main/docs/AGENT_DEPLOY.md" target="_blank" rel="noopener noreferrer">
-                <span data-i18n="contact.linkAgent">AI Agent 部署指南</span>
+                <span data-i18n="contact.linkAgent">AI Agent Deploy Guide</span>
                 <span aria-hidden="true">↗</span>
               </a>
               <a class="repo-link-tile" href="https://github.com/PHOENIX-collab-bot/Una/issues" target="_blank" rel="noopener noreferrer">
-                <span data-i18n="contact.linkIssues">Issues 与建议</span>
+                <span data-i18n="contact.linkIssues">Issues &amp; Discussions</span>
                 <span aria-hidden="true">↗</span>
               </a>
             </div>
@@ -665,8 +768,8 @@
 
           <div class="contact-card">
             <div class="mono-badge warm" style="margin-bottom:14px;">DIRECT CONTACT</div>
-            <h3 data-i18n="contact.cardTitle">交流与合作方式</h3>
-            <p data-i18n="contact.cardDesc">有任何开源共创、定制部署、技术交流或合作想法，欢迎通过以下任一方式联系作者：</p>
+            <h3 data-i18n="contact.cardTitle">Connect &amp; Collaborate</h3>
+            <p data-i18n="contact.cardDesc">For open-source collaboration, custom persona engineering, or technical discussions, reach out anytime:</p>
 
             <div class="contact-list">
               <div class="contact-row">
@@ -680,7 +783,7 @@
                   </div>
                 </div>
                 <div class="contact-btns">
-                  <a class="ctrl-btn" href="https://x.com/TaintedEvaaaa" target="_blank" rel="noopener noreferrer" data-i18n="contact.visit">访问主页 ↗</a>
+                  <a class="ctrl-btn" href="https://x.com/TaintedEvaaaa" target="_blank" rel="noopener noreferrer" data-i18n="contact.visit">Visit ↗</a>
                 </div>
               </div>
 
@@ -695,7 +798,7 @@
                   </div>
                 </div>
                 <div class="contact-btns">
-                  <a class="ctrl-btn" href="https://github.com/PHOENIX-collab-bot" target="_blank" rel="noopener noreferrer" data-i18n="contact.visit">访问主页 ↗</a>
+                  <a class="ctrl-btn" href="https://github.com/PHOENIX-collab-bot" target="_blank" rel="noopener noreferrer" data-i18n="contact.visit">Visit ↗</a>
                 </div>
               </div>
 
@@ -710,8 +813,8 @@
                   </div>
                 </div>
                 <div class="contact-btns">
-                  <button class="ctrl-btn copy-val" type="button" data-copy="xiaoxia098481@gmail.com" data-i18n="contact.copy">复制</button>
-                  <a class="ctrl-btn" href="mailto:xiaoxia098481@gmail.com" data-i18n="contact.email">发邮件</a>
+                  <button class="ctrl-btn copy-val" type="button" data-copy="xiaoxia098481@gmail.com" data-i18n="contact.copy">Copy</button>
+                  <a class="ctrl-btn" href="mailto:xiaoxia098481@gmail.com" data-i18n="contact.email">Email</a>
                 </div>
               </div>
 
@@ -726,8 +829,8 @@
                   </div>
                 </div>
                 <div class="contact-btns">
-                  <button class="ctrl-btn copy-val" type="button" data-copy="3965129907@qq.com" data-i18n="contact.copy">复制</button>
-                  <a class="ctrl-btn" href="mailto:3965129907@qq.com" data-i18n="contact.email">发邮件</a>
+                  <button class="ctrl-btn copy-val" type="button" data-copy="3965129907@qq.com" data-i18n="contact.copy">Copy</button>
+                  <a class="ctrl-btn" href="mailto:3965129907@qq.com" data-i18n="contact.email">Email</a>
                 </div>
               </div>
             </div>
@@ -739,7 +842,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span data-i18n="footer.left">Una Open Source Project · Hosted on 2C 1GB VPS via Static HTML &amp; Caddy · Press L (Lang) / T (Theme)</span>
+      <span data-i18n="footer.left">Una × Eva Open Source Project · Featherweight Single-Process Twin-Soul AI · Shortcuts: S (Soul) / L (Lang) / T (Theme)</span>
       <span>MIT License · myuna.ggff.net</span>
     </div>
   </footer>
