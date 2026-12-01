@@ -1,9 +1,12 @@
 import asyncio
 import datetime
 import html
+import os
 import re
+import time
 import xml.etree.ElementTree as ET
-from urllib.parse import urlparse
+from html.parser import HTMLParser
+from urllib.parse import quote, urlparse
 
 import httpx
 
@@ -253,8 +256,621 @@ async def fetch_huggingface_papers(client: httpx.AsyncClient, limit: int = 6) ->
     return [it for _, it in scored[:limit]]
 
 
+GITHUB_TRENDING_CACHE_TTL_SEC = 15 * 60
+_GITHUB_TRENDING_CACHE: dict[tuple[str, str, str], tuple[float, dict]] = {}
+
+_GITHUB_PERIOD_ALIASES: dict[str, str] = {
+    "daily": "daily",
+    "day": "daily",
+    "today": "daily",
+    "日": "daily",
+    "日榜": "daily",
+    "今日": "daily",
+    "今天": "daily",
+    "每天": "daily",
+    "weekly": "weekly",
+    "week": "weekly",
+    "周": "weekly",
+    "周榜": "weekly",
+    "本周": "weekly",
+    "这周": "weekly",
+    "一周": "weekly",
+    "7天": "weekly",
+    "monthly": "monthly",
+    "month": "monthly",
+    "月": "monthly",
+    "月榜": "monthly",
+    "本月": "monthly",
+    "这月": "monthly",
+    "一月": "monthly",
+    "30天": "monthly",
+}
+
+_GITHUB_LANGUAGE_ALIASES: dict[str, str] = {
+    "py": "python",
+    "python": "python",
+    "python3": "python",
+    "js": "javascript",
+    "javascript": "javascript",
+    "node": "javascript",
+    "nodejs": "javascript",
+    "ts": "typescript",
+    "typescript": "typescript",
+    "rs": "rust",
+    "rust": "rust",
+    "go": "go",
+    "golang": "go",
+    "c": "c",
+    "cpp": "c++",
+    "c++": "c++",
+    "cxx": "c++",
+    "cs": "c#",
+    "csharp": "c#",
+    "c#": "c#",
+    "java": "java",
+    "kt": "kotlin",
+    "kotlin": "kotlin",
+    "swift": "swift",
+    "rb": "ruby",
+    "ruby": "ruby",
+    "php": "php",
+    "sh": "shell",
+    "bash": "shell",
+    "shell": "shell",
+    "vue": "vue",
+    "svelte": "svelte",
+    "html": "html",
+    "css": "css",
+    "dart": "dart",
+    "zig": "zig",
+    "elixir": "elixir",
+    "scala": "scala",
+    "lua": "lua",
+    "r": "r",
+    "jupyter": "jupyter-notebook",
+    "notebook": "jupyter-notebook",
+    "dockerfile": "dockerfile",
+    "solidity": "solidity",
+}
+
+_GITHUB_ARG_FILLERS = {
+    "github",
+    "trending",
+    "hot",
+    "top",
+    "repo",
+    "repos",
+    "开源",
+    "热榜",
+    "热门",
+    "热门开源",
+    "项目",
+    "仓库",
+    "榜",
+    "榜单",
+    "全语言",
+    "全部",
+    "all",
+}
+
+_GITHUB_PERIOD_LABELS = {
+    "daily": "今日",
+    "weekly": "本周",
+    "monthly": "本月",
+}
+
+
+def clear_github_trending_cache() -> None:
+    """清空 GitHub Trending 进程内 TTL 缓存（主要用于单元测试或强制刷新）"""
+    _GITHUB_TRENDING_CACHE.clear()
+
+
+def _github_api_headers(github_token: str = "") -> dict[str, str]:
+    headers = {
+        **DEFAULT_HTTP_HEADERS,
+        "Accept": "application/vnd.github+json",
+    }
+    tok = (github_token or os.getenv("GITHUB_TOKEN", "")).strip()
+    if tok:
+        headers["Authorization"] = f"Bearer {tok}"
+    return headers
+
+
+def _parse_int_metric(raw: str) -> int:
+    m = re.search(r"([\d,]+)", raw or "")
+    if not m:
+        return 0
+    try:
+        return int(m.group(1).replace(",", ""))
+    except ValueError:
+        return 0
+
+
+def parse_github_trending_args(raw: str) -> dict[str, str]:
+    """解析 /开源 /github 指令或自然语言参数 -> {since, language, topic}"""
+    since = "daily"
+    language = ""
+    topic_tokens: list[str] = []
+
+    cleaned = (raw or "").strip()
+    cleaned = re.sub(r"^/(?:开源|热门开源|热榜|github|trending)\b\s*", "", cleaned, flags=re.I)
+    for tok in re.split(r"[\s,，/]+", cleaned):
+        t = tok.strip()
+        if not t:
+            continue
+        low = t.lower()
+        if low in _GITHUB_ARG_FILLERS:
+            continue
+        if low in _GITHUB_PERIOD_ALIASES:
+            since = _GITHUB_PERIOD_ALIASES[low]
+            continue
+        if not language and low in _GITHUB_LANGUAGE_ALIASES:
+            language = _GITHUB_LANGUAGE_ALIASES[low]
+            continue
+        topic_tokens.append(t)
+
+    return {
+        "since": since,
+        "language": language,
+        "topic": " ".join(topic_tokens).strip(),
+    }
+
+
+_VOID_HTML_TAGS = frozenset(
+    {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+)
+
+
+class _GitHubTrendingHTMLParser(HTMLParser):
+    """零第三方依赖的 GitHub Trending 页面解析器（解析 <article class="Box-row">）"""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.repos: list[dict] = []
+        self._in_article = False
+        self._article_depth = 0
+        self._current: dict | None = None
+
+        self._in_h2 = False
+        self._in_desc = False
+        self._desc_depth = 0
+        self._in_lang = False
+        self._lang_depth = 0
+        self._in_stars = False
+        self._stars_depth = 0
+        self._in_forks = False
+        self._forks_depth = 0
+        self._in_period = False
+        self._period_depth = 0
+
+        self._desc_parts: list[str] = []
+        self._lang_parts: list[str] = []
+        self._stars_parts: list[str] = []
+        self._forks_parts: list[str] = []
+        self._period_parts: list[str] = []
+        self._all_text_parts: list[str] = []
+
+    def _reset_article(self) -> None:
+        self._current = {
+            "full_name": "",
+            "link": "",
+            "desc": "",
+            "language": "",
+            "stars": 0,
+            "forks": 0,
+            "period_stars": 0,
+        }
+        self._in_h2 = False
+        self._in_desc = False
+        self._desc_depth = 0
+        self._in_lang = False
+        self._lang_depth = 0
+        self._in_stars = False
+        self._stars_depth = 0
+        self._in_forks = False
+        self._forks_depth = 0
+        self._in_period = False
+        self._period_depth = 0
+        self._desc_parts = []
+        self._lang_parts = []
+        self._stars_parts = []
+        self._forks_parts = []
+        self._period_parts = []
+        self._all_text_parts = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        cls = attr_map.get("class", "")
+
+        if not self._in_article:
+            if tag == "article" and "box-row" in cls.lower():
+                self._in_article = True
+                self._article_depth = 1
+                self._reset_article()
+            return
+
+        if tag in _VOID_HTML_TAGS:
+            return
+
+        self._article_depth += 1
+
+        if self._in_desc:
+            self._desc_depth += 1
+        if self._in_lang:
+            self._lang_depth += 1
+        if self._in_stars:
+            self._stars_depth += 1
+        if self._in_forks:
+            self._forks_depth += 1
+        if self._in_period:
+            self._period_depth += 1
+
+        if tag == "h2":
+            self._in_h2 = True
+        elif tag == "a":
+            href = attr_map.get("href", "").strip()
+            if self._in_h2 and self._current and not self._current["full_name"] and href.startswith("/"):
+                path = href.split("?", 1)[0].strip("/")
+                parts = [p for p in path.split("/") if p]
+                if len(parts) == 2 and parts[0].lower() not in ("sponsors", "apps", "topics", "login"):
+                    full_name = f"{parts[0]}/{parts[1]}"
+                    self._current["full_name"] = full_name
+                    self._current["link"] = f"https://github.com/{full_name}"
+            elif href.endswith("/stargazers") and not self._in_stars:
+                self._in_stars = True
+                self._stars_depth = 1
+            elif href.endswith("/forks") and not self._in_forks:
+                self._in_forks = True
+                self._forks_depth = 1
+        elif tag == "p":
+            if self._current and not self._current["desc"] and not self._in_desc and not self._desc_parts:
+                self._in_desc = True
+                self._desc_depth = 1
+        elif tag == "span":
+            if attr_map.get("itemprop", "").lower() == "programminglanguage" and not self._in_lang:
+                self._in_lang = True
+                self._lang_depth = 1
+            elif "float-sm-right" in cls.lower() and not self._in_period:
+                self._in_period = True
+                self._period_depth = 1
+
+    def handle_endtag(self, tag: str) -> None:
+        if not self._in_article or tag in _VOID_HTML_TAGS:
+            return
+
+        if tag == "h2":
+            self._in_h2 = False
+
+        if self._in_desc:
+            self._desc_depth -= 1
+            if self._desc_depth <= 0:
+                self._in_desc = False
+                if self._current is not None:
+                    self._current["desc"] = " ".join("".join(self._desc_parts).split())[:220]
+        if self._in_lang:
+            self._lang_depth -= 1
+            if self._lang_depth <= 0:
+                self._in_lang = False
+                if self._current is not None:
+                    self._current["language"] = " ".join("".join(self._lang_parts).split())[:40]
+        if self._in_stars:
+            self._stars_depth -= 1
+            if self._stars_depth <= 0:
+                self._in_stars = False
+                if self._current is not None:
+                    self._current["stars"] = _parse_int_metric("".join(self._stars_parts))
+        if self._in_forks:
+            self._forks_depth -= 1
+            if self._forks_depth <= 0:
+                self._in_forks = False
+                if self._current is not None:
+                    self._current["forks"] = _parse_int_metric("".join(self._forks_parts))
+        if self._in_period:
+            self._period_depth -= 1
+            if self._period_depth <= 0:
+                self._in_period = False
+                if self._current is not None:
+                    self._current["period_stars"] = _parse_int_metric("".join(self._period_parts))
+
+        self._article_depth -= 1
+        if self._article_depth <= 0:
+            self._in_article = False
+            if self._current and self._current["full_name"] and self._current["link"]:
+                if not self._current["period_stars"]:
+                    article_txt = " ".join(self._all_text_parts)
+                    m_ps = re.search(
+                        r"([\d,]+)\s+stars?\s+(?:today|this\s+week|this\s+month)",
+                        article_txt,
+                        flags=re.I,
+                    )
+                    if m_ps:
+                        self._current["period_stars"] = _parse_int_metric(m_ps.group(1))
+                self.repos.append(self._current)
+            self._current = None
+
+    def handle_data(self, data: str) -> None:
+        if not self._in_article or not data:
+            return
+        self._all_text_parts.append(data)
+        if self._in_desc:
+            self._desc_parts.append(data)
+        if self._in_lang:
+            self._lang_parts.append(data)
+        if self._in_stars:
+            self._stars_parts.append(data)
+        if self._in_forks:
+            self._forks_parts.append(data)
+        if self._in_period:
+            self._period_parts.append(data)
+
+
+def parse_github_trending_html(html_text: str, since: str = "daily", limit: int = 10) -> list[dict]:
+    """将 github.com/trending HTML 解析为标准热榜条目列表"""
+    if not (html_text or "").strip():
+        return []
+    parser = _GitHubTrendingHTMLParser()
+    try:
+        parser.feed(html_text)
+        parser.close()
+    except Exception as e:
+        print(f"[GITHUB TRENDING PARSE ERR] {e}")
+        return []
+
+    period_label = _GITHUB_PERIOD_LABELS.get(since, "今日")
+    out: list[dict] = []
+    for r in parser.repos[: max(1, limit)]:
+        full_name = r["full_name"]
+        stars = int(r.get("stars") or 0)
+        forks = int(r.get("forks") or 0)
+        period_stars = int(r.get("period_stars") or 0)
+        lang = r.get("language") or "未知"
+        desc = r.get("desc") or "无简介"
+        delta_txt = f" · {period_label}+{period_stars:,}★" if period_stars > 0 else ""
+        out.append(
+            {
+                "source": f"GitHub Trending ({period_label})",
+                "full_name": full_name,
+                "title": f"{full_name} ({stars:,}★{delta_txt} · {lang})",
+                "link": r["link"],
+                "desc": desc,
+                "language": lang,
+                "stars": stars,
+                "forks": forks,
+                "period_stars": period_stars,
+                "since": since,
+                "kind": "github_trending",
+            }
+        )
+    return out
+
+
+async def fetch_github_trending_page(
+    client: httpx.AsyncClient,
+    *,
+    language: str = "",
+    since: str = "daily",
+    limit: int = 10,
+) -> list[dict]:
+    """抓取 github.com/trending 真实日/周/月飙升榜"""
+    norm_since = since if since in ("daily", "weekly", "monthly") else "daily"
+    lang_slug = quote(language.strip().lower(), safe="") if language.strip() else ""
+    url = f"https://github.com/trending/{lang_slug}" if lang_slug else "https://github.com/trending"
+    try:
+        r = await client.get(
+            url,
+            params={"since": norm_since},
+            headers={
+                **DEFAULT_HTTP_HEADERS,
+                "Accept": "text/html,application/xhtml+xml",
+                "Accept-Language": "en-US,en;q=0.9",
+            },
+        )
+        if r.status_code != 200:
+            print(f"[GITHUB TRENDING HTTP] {url}?since={norm_since} -> {r.status_code}")
+            return []
+        return parse_github_trending_html(r.text, since=norm_since, limit=limit)
+    except Exception as e:
+        print(f"[GITHUB TRENDING ERR] {e}")
+        return []
+
+
+async def fetch_github_search_hot(
+    client: httpx.AsyncClient,
+    *,
+    language: str = "",
+    since: str = "daily",
+    topic: str = "",
+    limit: int = 10,
+    github_token: str = "",
+) -> list[dict]:
+    """使用 GitHub Search API 按周期/语言/主题检索热门仓库（作为主题通道与 Trending 兜底）"""
+    norm_since = since if since in ("daily", "weekly", "monthly") else "daily"
+    lookback_days = {"daily": 7, "weekly": 14, "monthly": 30}[norm_since]
+    since_date = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=lookback_days)).strftime(
+        "%Y-%m-%d"
+    )
+    q_parts: list[str] = []
+    if topic.strip():
+        q_parts.append(topic.strip())
+        q_parts.append(f"pushed:>{since_date}")
+    else:
+        q_parts.append(f"created:>{since_date}")
+    if language.strip():
+        q_parts.append(f"language:{language.strip()}")
+    q_parts.append("stars:>=20")
+    query_str = " ".join(q_parts)
+
+    try:
+        r = await client.get(
+            "https://api.github.com/search/repositories",
+            params={
+                "q": query_str,
+                "sort": "stars",
+                "order": "desc",
+                "per_page": str(max(6, min(20, limit))),
+            },
+            headers=_github_api_headers(github_token),
+        )
+        if r.status_code != 200:
+            print(f"[GITHUB SEARCH HTTP] {query_str} -> {r.status_code}")
+            return []
+        data = r.json() or {}
+    except Exception as e:
+        print(f"[GITHUB SEARCH ERR] {e}")
+        return []
+
+    period_label = _GITHUB_PERIOD_LABELS.get(norm_since, "今日")
+    out: list[dict] = []
+    for repo in (data.get("items") or [])[: max(1, limit)]:
+        if not isinstance(repo, dict):
+            continue
+        name = repo.get("full_name") or ""
+        link = repo.get("html_url") or ""
+        stars = int(repo.get("stargazers_count") or 0)
+        forks = int(repo.get("forks_count") or 0)
+        lang = repo.get("language") or "未知"
+        desc = " ".join((repo.get("description") or "无简介").split())[:220]
+        if name and link:
+            out.append(
+                {
+                    "source": f"GitHub 热门检索 ({period_label})",
+                    "full_name": name,
+                    "title": f"{name} ({stars:,}★ · {lang})",
+                    "link": link,
+                    "desc": desc,
+                    "language": lang,
+                    "stars": stars,
+                    "forks": forks,
+                    "period_stars": 0,
+                    "since": norm_since,
+                    "kind": "github_search",
+                }
+            )
+    return out
+
+
+async def collect_github_trending(
+    *,
+    language: str = "",
+    since: str = "daily",
+    topic: str = "",
+    limit: int = 8,
+    use_cache: bool = True,
+    github_token: str = "",
+    client: httpx.AsyncClient | None = None,
+) -> dict:
+    """统一入口：双源抓取 GitHub 热门项目（15 分钟 TTL 缓存 + 自动降级）"""
+    norm_since = _GITHUB_PERIOD_ALIASES.get((since or "daily").strip().lower(), "daily")
+    raw_lang = (language or "").strip().lower()
+    norm_lang = _GITHUB_LANGUAGE_ALIASES.get(raw_lang, raw_lang)
+    norm_topic = " ".join((topic or "").split()).strip()
+    capped_limit = max(1, min(12, int(limit or 8)))
+
+    cache_key = (norm_since, norm_lang, norm_topic.lower())
+    now_ts = time.time()
+    if use_cache and cache_key in _GITHUB_TRENDING_CACHE:
+        cached_ts, cached_res = _GITHUB_TRENDING_CACHE[cache_key]
+        if now_ts - cached_ts <= GITHUB_TRENDING_CACHE_TTL_SEC:
+            return {
+                **cached_res,
+                "items": list(cached_res.get("items") or [])[:capped_limit],
+                "cached": True,
+            }
+
+    async def _run(http_client: httpx.AsyncClient) -> tuple[list[dict], str]:
+        if norm_topic:
+            items = await fetch_github_search_hot(
+                http_client,
+                language=norm_lang,
+                since=norm_since,
+                topic=norm_topic,
+                limit=max(10, capped_limit),
+                github_token=github_token,
+            )
+            return items, "search"
+
+        items = await fetch_github_trending_page(
+            http_client,
+            language=norm_lang,
+            since=norm_since,
+            limit=max(10, capped_limit),
+        )
+        if items:
+            return items, "trending"
+
+        fallback_items = await fetch_github_search_hot(
+            http_client,
+            language=norm_lang,
+            since=norm_since,
+            topic="",
+            limit=max(10, capped_limit),
+            github_token=github_token,
+        )
+        return fallback_items, "search_fallback"
+
+    if client is not None:
+        items, mode = await _run(client)
+    else:
+        async with httpx.AsyncClient(timeout=18, follow_redirects=True, headers=DEFAULT_HTTP_HEADERS) as own_client:
+            items, mode = await _run(own_client)
+
+    result = {
+        "items": items[:capped_limit],
+        "source_mode": mode,
+        "since": norm_since,
+        "language": norm_lang,
+        "topic": norm_topic,
+        "cached": False,
+    }
+    if items:
+        if len(_GITHUB_TRENDING_CACHE) >= 64:
+            oldest_key = min(_GITHUB_TRENDING_CACHE.items(), key=lambda kv: kv[1][0])[0]
+            _GITHUB_TRENDING_CACHE.pop(oldest_key, None)
+        _GITHUB_TRENDING_CACHE[cache_key] = (now_ts, {**result, "items": items})
+    return result
+
+
+def format_github_trending_for_prompt(
+    result: dict,
+    *,
+    include_urls: bool = True,
+    max_items: int = 10,
+) -> str:
+    """将 GitHub 热榜结构化数据格式化为大模型输入上下文（Telegram 含裸链接，QQ 仅保留 owner/repo 全名）"""
+    items = (result.get("items") or [])[:max_items]
+    period_label = _GITHUB_PERIOD_LABELS.get(result.get("since") or "daily", "今日")
+    lang_label = result.get("language") or "全语言"
+    topic_label = result.get("topic") or ""
+    mode_label = {
+        "trending": "GitHub Trending 实时飙升榜",
+        "search": "GitHub 主题高星活跃检索",
+        "search_fallback": "GitHub Search API 热门新锐榜（Trending 兜底）",
+    }.get(result.get("source_mode") or "trending", "GitHub 热门项目")
+
+    header = f"来源：{mode_label} | 周期：{period_label} | 语言：{lang_label}"
+    if topic_label:
+        header += f" | 主题：{topic_label}"
+    if not items:
+        return f"{header}\n（暂未抓取到符合条件的开源项目）"
+
+    lines = [header]
+    for idx, it in enumerate(items, 1):
+        full_name = it.get("full_name") or it.get("title") or ""
+        stars = int(it.get("stars") or 0)
+        forks = int(it.get("forks") or 0)
+        period_stars = int(it.get("period_stars") or 0)
+        lang = it.get("language") or "未知"
+        desc = it.get("desc") or "无简介"
+        delta = f" / {period_label}+{period_stars:,}★" if period_stars > 0 else ""
+        row = f"[{idx}] 仓库：{full_name} | 总计 {stars:,}★{delta} | Forks {forks:,} | 语言：{lang} | 简介：{desc}"
+        if include_urls and it.get("link"):
+            row += f" | URL: {it['link']}"
+        lines.append(row)
+    return "\n".join(lines)
+
+
 async def fetch_github_hot_ai_repos(client: httpx.AsyncClient, limit: int = 6) -> list[dict]:
-    """拉取近 7 天新创建或迅速蹿红的 AI / Agent / LLM 开源项目"""
+    """拉取真实 GitHub Trending 中的 AI 热门项目 + 近 7 天新锐 AI/Agent 开源项目并去重合并"""
     since_date = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=7)).strftime("%Y-%m-%d")
     params = {
         "q": f"(ai OR llm OR agent OR deepseek OR mcp) created:>{since_date}",
@@ -262,39 +878,54 @@ async def fetch_github_hot_ai_repos(client: httpx.AsyncClient, limit: int = 6) -
         "order": "desc",
         "per_page": str(max(6, limit)),
     }
-    try:
-        r = await client.get(
-            "https://api.github.com/search/repositories",
-            params=params,
-            headers={**DEFAULT_HTTP_HEADERS, "Accept": "application/vnd.github+json"},
-        )
-        if r.status_code != 200:
-            return []
-        data = r.json() or {}
-    except Exception as e:
-        print(f"[NEWS:GH ERR] {e}")
-        return []
 
-    out: list[dict] = []
-    for repo in (data.get("items") or [])[:limit]:
-        if not isinstance(repo, dict):
-            continue
-        name = repo.get("full_name") or ""
-        link = repo.get("html_url") or ""
-        stars = int(repo.get("stargazers_count") or 0)
-        lang = repo.get("language") or "未知"
-        desc = " ".join((repo.get("description") or "无简介").split())[:200]
-        if name and link:
-            out.append(
-                {
-                    "source": "GitHub Trending AI",
-                    "title": f"{name} ({stars}★ · {lang})",
-                    "link": link,
-                    "desc": desc,
-                    "kind": "ai_repo",
-                }
+    async def _search_ai() -> list[dict]:
+        try:
+            r = await client.get(
+                "https://api.github.com/search/repositories",
+                params=params,
+                headers=_github_api_headers(),
             )
-    return out
+            if r.status_code != 200:
+                return []
+            data = r.json() or {}
+        except Exception as e:
+            print(f"[NEWS:GH ERR] {e}")
+            return []
+
+        items_out: list[dict] = []
+        for repo in (data.get("items") or [])[:limit]:
+            if not isinstance(repo, dict):
+                continue
+            name = repo.get("full_name") or ""
+            link = repo.get("html_url") or ""
+            stars = int(repo.get("stargazers_count") or 0)
+            lang = repo.get("language") or "未知"
+            desc = " ".join((repo.get("description") or "无简介").split())[:200]
+            if name and link:
+                items_out.append(
+                    {
+                        "source": "GitHub Trending AI",
+                        "full_name": name,
+                        "title": f"{name} ({stars:,}★ · {lang})",
+                        "link": link,
+                        "desc": desc,
+                        "kind": "ai_repo",
+                    }
+                )
+        return items_out
+
+    trending_all, search_ai = await asyncio.gather(
+        fetch_github_trending_page(client, since="daily", limit=18),
+        _search_ai(),
+    )
+    trending_ai = [
+        {**it, "source": "GitHub Trending AI", "kind": "ai_repo"}
+        for it in trending_all
+        if _is_ai_or_tech_hot(it.get("full_name", "") + " " + it.get("title", ""), it.get("desc", ""))
+    ]
+    merged = _dedup_items(trending_ai + search_ai)
+    return merged[:limit]
 
 
 async def fetch_rss_sources(

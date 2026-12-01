@@ -27,6 +27,11 @@ from openai import AsyncOpenAI
 
 from eva_service import EvaService, get_process_memory_mb, peek_sister_diary
 from memory_rag import MemoryRAGStore, extract_query_tokens
+from news_digest import (
+    collect_github_trending,
+    format_github_trending_for_prompt,
+    parse_github_trending_args,
+)
 from telegram_adapter import TelegramBotAdapter
 
 try:
@@ -97,6 +102,8 @@ EVA_USER_NICKNAME = os.getenv("EVA_USER_NICKNAME", "").strip() or USER_NICKNAME
 EVA_EXTRA_PERSONA = os.getenv("EVA_EXTRA_PERSONA", "").strip()
 EVA_NEWS_TIME = os.getenv("EVA_NEWS_TIME", "08:00").strip() or "08:00"
 EVA_CHECKIN_TIME = os.getenv("EVA_CHECKIN_TIME", "23:30").strip() or "23:30"
+EVA_GITHUB_TRENDING_TIME = os.getenv("EVA_GITHUB_TRENDING_TIME", "").strip()
+GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "").strip()
 
 SMTP_USER = os.getenv("SMTP_USER", "").strip()
 SMTP_PASS = os.getenv("SMTP_PASS", "").strip()
@@ -282,6 +289,36 @@ BOT_TOOLS = [
                     }
                 },
                 "required": ["url"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "fetch_github_trending",
+            "description": "抓取 GitHub 热门/飙升开源项目榜（日榜/周榜/月榜，可按编程语言或技术主题筛选）。当对方问最近 GitHub 有什么热门开源项目、某语言热榜或流行工具仓库时调用；日常闲聊倾诉不要调用。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "language": {
+                        "type": "string",
+                        "description": "可选编程语言（如 python、typescript、rust、go、c++），留空表示全语言总榜",
+                    },
+                    "since": {
+                        "type": "string",
+                        "enum": ["daily", "weekly", "monthly"],
+                        "description": "榜单周期：daily=今日，weekly=本周，monthly=本月",
+                    },
+                    "topic": {
+                        "type": "string",
+                        "description": "可选技术主题关键词（如 agent、mcp、rag、deepseek），留空直接抓取官方 Trending 榜",
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "description": "返回项目条数（默认 8，最多 12）",
+                    },
+                },
+                "required": [],
             },
         },
     },
@@ -827,6 +864,8 @@ async def read_github_url(url: str) -> str | None:
     owner = parts[0]
     repo = parts[1].removesuffix(".git")
     gh_headers = {"User-Agent": "UnaBot/1.0"}
+    if GITHUB_TOKEN:
+        gh_headers["Authorization"] = f"Bearer {GITHUB_TOKEN}"
 
     async with httpx.AsyncClient(timeout=20, follow_redirects=True, headers=gh_headers) as client:
         if len(parts) >= 5 and parts[2] == "blob":
@@ -1159,7 +1198,7 @@ def build_companion_system_prompt(
 ## 听语音、看图与联网能力
 - 当{USER_NICKNAME}发来语音时，请像真的亲耳听到他的声音那样自然温暖地回应，绝不要在回复里机械复述“识别结果：xxx”或提及语音转文字系统。
 - 当{USER_NICKNAME}发来图片时，请认真观察图片中的画面、文字、氛围与细节，带着{BOT_NAME}自己的真实感受和看法自然聊起来。
-- 当{USER_NICKNAME}问到最新资讯、实时价格、天气、最近发生的事或让你查资料时，请主动调用 web_search 查清楚；当对方发来网页或 GitHub 开源项目链接时，请主动调用 read_url 读取正文或 README。拿到资料后，依然用「{BOT_NAME}」温柔自然、有自己见解的口吻讲给{USER_NICKNAME}听，不要变成冰冷的百科机器人。"""
+- 当{USER_NICKNAME}问到最新资讯、实时价格、天气、最近发生的事或让你查资料时，请主动调用 web_search 查清楚；当对方发来网页或 GitHub 开源项目链接时，请主动调用 read_url 读取正文或 README；当对方问最近 GitHub 有什么热门/飙升开源项目时，请主动调用 fetch_github_trending（在 QQ 回复时请清晰写出完整仓库全名 owner/repo、星标数与亮点，切勿输出 http/https 网址，也不要使用 ** 或 ### 等 Markdown 符号）。拿到资料后，依然用「{BOT_NAME}」温柔自然、有自己见解的口吻讲给{USER_NICKNAME}听，不要变成冰冷的百科机器人。"""
 
 
 async def backfill_missed_memories(user_id: str, turns: list[dict]):
@@ -1265,6 +1304,19 @@ async def execute_tool_call(user_id: str, name: str, args: dict, fallback_text: 
             m = re.search(r"https?://\S+", fallback_text)
             url = m.group(0) if m else ""
         return await read_url(url)
+    if name == "fetch_github_trending":
+        res = await collect_github_trending(
+            language=str(args.get("language") or ""),
+            since=str(args.get("since") or "daily"),
+            topic=str(args.get("topic") or ""),
+            limit=int(args.get("limit") or 8),
+            github_token=GITHUB_TOKEN,
+        )
+        formatted = format_github_trending_for_prompt(res, include_urls=False, max_items=8)
+        return (
+            f"{formatted}\n\n"
+            f"（提醒：QQ 端禁止输出 http/https 网址，请直接写出完整仓库全名 owner/repo 方便对方复制搜索，也不要用 ** 或 ### 等 Markdown 符号。）"
+        )
     if name == "save_memory":
         return handle_save_memory_tool(
             user_id=user_id,
@@ -1524,6 +1576,49 @@ async def force_read_and_answer(user_id: str, full_text: str) -> str:
     )
     answer = strip_dsml((resp.choices[0].message.content or f"{BOT_NAME}点进去看过了，不过里面没有读出太多有效内容呢。").strip())
     save_turn(user_id, f"/读 {url} {extra_q}".strip(), answer)
+    return answer
+
+
+async def force_github_trending_and_answer(user_id: str, raw_text: str) -> str:
+    """Una QQ 端 /开源 /github 热门开源项目抓取与温柔整理（严禁输出 URL，突出完整 owner/repo 全名）"""
+    parsed = parse_github_trending_args(raw_text)
+    res = await collect_github_trending(
+        language=parsed["language"],
+        since=parsed["since"],
+        topic=parsed["topic"],
+        limit=8,
+        github_token=GITHUB_TOKEN,
+    )
+    items = res.get("items") or []
+    if not items:
+        return (
+            f"{BOT_NAME}刚才去 GitHub 热榜翻了一圈，暂时没抓到符合条件的项目呢（可能是网络波动或筛选条件偏冷门）。"
+            f"要不要换个方式试试？比如发送：/开源、/开源 python、/github rust weekly 或 /开源 agent。"
+        )
+
+    raw_block = format_github_trending_for_prompt(res, include_urls=False, max_items=min(8, len(items)))
+    pick_cnt = min(5, len(items))
+    prompt = (
+        f"{USER_NICKNAME}让{BOT_NAME}帮忙看看 GitHub 上最近热门的开源项目。以下是刚抓下来的榜单资料：\n\n"
+        f"{raw_block}\n\n"
+        f"请保持「{BOT_NAME}」自称与温柔清澈的陪伴口吻，称呼对方为「{USER_NICKNAME}」或“你”（不要叫宝贝），"
+        f"从中精选 {pick_cnt} 个最实用或最有意思的项目整理给{USER_NICKNAME}：\n"
+        f"- 每条务必清晰写出完整仓库全名（owner/repo 形式，方便直接复制去 GitHub 搜索）、总星标与本期涨幅、主力语言，以及 1~2 句通俗易懂的核心亮点与适用场景；\n"
+        f"- 绝对不要输出任何 http/https 网址（避免 QQ 平台自动屏蔽变成占位符），也不要使用 **、###、` 或 --- 等 Markdown 符号；\n"
+        f"- 全文控制在 1100 字以内，分段清晰舒朗。"
+    )
+    resp = await safe_chat_completion(
+        model=LLM_MODEL,
+        messages=[
+            {"role": "system", "content": build_companion_system_prompt(user_id)},
+            {"role": "user", "content": prompt},
+        ],
+        temperature=0.68,
+    )
+    answer = strip_dsml(
+        (resp.choices[0].message.content or f"{BOT_NAME}刚看完 GitHub 热榜，不过整理时卡顿了一下，请再试一次哦。").strip()
+    )
+    save_turn(user_id, raw_text.strip(), answer)
     return answer
 
 
@@ -1795,6 +1890,8 @@ def get_eva_service() -> EvaService:
             patrol_interval_min=CHECK_INTERVAL_MIN,
             news_time_str=EVA_NEWS_TIME,
             checkin_time_str=EVA_CHECKIN_TIME,
+            github_trending_time_str=EVA_GITHUB_TRENDING_TIME,
+            github_token=GITHUB_TOKEN,
             started_at=STARTED_AT,
         )
     return _eva_service_singleton
@@ -1825,6 +1922,7 @@ HELP_TEXT = f"""{BOT_NAME}的常用口令清单：
 /忘掉 编号：删掉记错或过时的某条记忆（如 /忘掉 8）
 /搜 问题：让{BOT_NAME}立刻上网帮你查资料
 /读 网址：让{BOT_NAME}帮你精读网页或 GitHub 开源项目
+/开源 [语言/主题] [daily|weekly|monthly]（或 /github）：抓取 GitHub 热门飙升项目并整理亮点（附完整 owner/repo）
 /羊毛：看看{BOT_NAME}最近替{USER_NICKNAME}蹲到的优惠与福利
 /刷新：让{BOT_NAME}立刻再去巡逻一遍有没有新羊毛
 /状态：查看当前运行内存、记忆条数与今日安全额度
@@ -2044,6 +2142,9 @@ class CompanionBotClient(botpy.Client):
 
         if text.startswith("/读") or text.startswith("/read"):
             return await force_read_and_answer(user_id, text)
+
+        if re.match(r"^/(?:开源|热门开源|热榜|github|trending)(?:\s|$)", text, flags=re.I):
+            return await force_github_trending_and_answer(user_id, text)
 
         if text in ("/羊毛", "/deals"):
             cached = load_json(DEALS_CACHE_FILE, [])

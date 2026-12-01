@@ -249,7 +249,7 @@ class TestBotCoreAndSafety(unittest.TestCase):
             self.assertEqual(ns["LLM_MODEL"], "deepseek-flash")
             self.assertEqual(ns["ASR_API_URL"], "https://api.deepseek.com/v1/tools/asr")
             self.assertEqual(ns["CHECK_INTERVAL_MIN"], 240)
-            self.assertEqual(len(ns["BOT_TOOLS"]), 4)
+            self.assertEqual(len(ns["BOT_TOOLS"]), 5)
 
             # 图片与音频魔数识别
             self.assertEqual(ns["detect_image_mime"](b"\x89PNG\r\n\x1a\nxxxx"), "image/png")
@@ -859,6 +859,297 @@ class TestBotCoreAndSafety(unittest.TestCase):
                     sys.modules.pop(k, None)
                 else:
                     sys.modules[k] = prev
+
+    def test_github_trending_parser_cache_fallback_and_twin_commands(self):
+        """覆盖 GitHub Trending 零依赖 HTML 解析、参数归一化、TTL 缓存、Search API 兜底与 Una/Eva 双端路由"""
+        import datetime
+        import news_digest as nd
+        import eva_service as eva_mod
+        from telegram_adapter import sanitize_for_telegram
+
+        nd.clear_github_trending_cache()
+
+        # 1. HTML 解析器测试（含未闭合 <img class="avatar"> 贡献者头像、嵌套标签、缺失语言等真实边缘场景）
+        sample_html = """
+        <html><body>
+        <article class="Box-row">
+          <h2 class="h3 lh-condensed">
+            <a href="/acme/super-agent">
+              <span class="text-normal">acme /</span> super-agent
+            </a>
+          </h2>
+          <p class="col-9 color-fg-muted my-1 pr-4">
+            Ultra-fast local <a href="https://example.test">AI</a> agent runtime in Python.
+          </p>
+          <div class="f6 color-fg-muted mt-2">
+            <span class="d-inline-block ml-0 mr-3">
+              <span itemprop="programmingLanguage">Python</span>
+            </span>
+            <a href="/acme/super-agent/stargazers"> 12,345 </a>
+            <a href="/acme/super-agent/forks"> 1,234 </a>
+            <span class="d-inline-block mr-3">
+              Built by <img class="avatar mb-1 avatar-user" src="https://avatars.githubusercontent.com/u/1">
+            </span>
+            <span class="d-inline-block float-sm-right">
+              <svg viewBox="0 0 16 16"></svg> 842 stars today
+            </span>
+          </div>
+        </article>
+        <article class="Box-row">
+          <h2 class="h3 lh-condensed">
+            <a href="/open-lab/awesome-prompts">open-lab / awesome-prompts</a>
+          </h2>
+          <div class="f6 color-fg-muted mt-2">
+            <a href="/open-lab/awesome-prompts/stargazers">3,210</a>
+            <a href="/open-lab/awesome-prompts/forks">456</a>
+            <span class="d-inline-block float-sm-right">199 stars this week</span>
+          </div>
+        </article>
+        </body></html>
+        """
+        parsed = nd.parse_github_trending_html(sample_html, since="daily", limit=10)
+        self.assertEqual(len(parsed), 2)
+        self.assertEqual(parsed[0]["full_name"], "acme/super-agent")
+        self.assertEqual(parsed[0]["stars"], 12345)
+        self.assertEqual(parsed[0]["forks"], 1234)
+        self.assertEqual(parsed[0]["period_stars"], 842)
+        self.assertEqual(parsed[0]["language"], "Python")
+        self.assertIn("AI agent runtime", parsed[0]["desc"])
+        self.assertEqual(parsed[1]["full_name"], "open-lab/awesome-prompts")
+        self.assertEqual(parsed[1]["language"], "未知")
+        self.assertEqual(parsed[1]["period_stars"], 199)
+
+        # 2. 参数归一化测试（中英周期、语言别名、主题词）
+        self.assertEqual(nd.parse_github_trending_args("/开源"), {"since": "daily", "language": "", "topic": ""})
+        self.assertEqual(
+            nd.parse_github_trending_args("/开源 py weekly"),
+            {"since": "weekly", "language": "python", "topic": ""},
+        )
+        self.assertEqual(
+            nd.parse_github_trending_args("/github 本周 c++"),
+            {"since": "weekly", "language": "c++", "topic": ""},
+        )
+        self.assertEqual(
+            nd.parse_github_trending_args("/trending 月榜 agent mcp"),
+            {"since": "monthly", "language": "", "topic": "agent mcp"},
+        )
+
+        # 3. TTL 缓存 + Search API 兜底 + GITHUB_TOKEN 注入测试
+        class _FakeResp:
+            def __init__(self, status_code: int, text: str = "", json_data=None):
+                self.status_code = status_code
+                self.text = text
+                self._json = json_data
+
+            def json(self):
+                return self._json
+
+        calls = []
+
+        class _FakeClient:
+            async def get(self, url, params=None, headers=None):
+                calls.append((url, params or {}, headers or {}))
+                if "github.com/trending" in url:
+                    if "/rust" in url:
+                        return _FakeResp(503, "Service Unavailable")
+                    return _FakeResp(200, sample_html)
+                if "api.github.com/search/repositories" in url:
+                    return _FakeResp(
+                        200,
+                        json_data={
+                            "items": [
+                                {
+                                    "full_name": "rust-org/blaze-db",
+                                    "html_url": "https://github.com/rust-org/blaze-db",
+                                    "stargazers_count": 4800,
+                                    "forks_count": 320,
+                                    "language": "Rust",
+                                    "description": "Zero-copy embedded engine",
+                                }
+                            ]
+                        },
+                    )
+                return _FakeResp(404, "")
+
+        async def run_engine_checks():
+            client = _FakeClient()
+            r1 = await nd.collect_github_trending(since="daily", limit=5, client=client)
+            self.assertEqual(r1["source_mode"], "trending")
+            self.assertFalse(r1["cached"])
+            self.assertEqual(len(r1["items"]), 2)
+            self.assertEqual(len(calls), 1)
+
+            # 第二次相同参数命中 15 分钟 TTL 缓存（0 网络请求）
+            r2 = await nd.collect_github_trending(since="daily", limit=5, client=client)
+            self.assertTrue(r2["cached"])
+            self.assertEqual(len(calls), 1)
+
+            # Trending 503 自动降级至 Search API，并注入可选 GITHUB_TOKEN
+            r3 = await nd.collect_github_trending(
+                language="rust", since="weekly", limit=5, github_token="ghp_test_token_123", client=client
+            )
+            self.assertEqual(r3["source_mode"], "search_fallback")
+            self.assertEqual(r3["items"][0]["full_name"], "rust-org/blaze-db")
+            self.assertEqual(calls[-1][2].get("Authorization"), "Bearer ghp_test_token_123")
+
+            # 指定 topic 直接走 Search API
+            r4 = await nd.collect_github_trending(topic="mcp", since="monthly", limit=5, client=client)
+            self.assertEqual(r4["source_mode"], "search")
+            self.assertEqual(len(r4["items"]), 1)
+
+            # Prompt 格式化：Telegram 带裸链接，QQ 严格无链接且保留 owner/repo
+            tg_prompt = nd.format_github_trending_for_prompt(r1, include_urls=True)
+            qq_prompt = nd.format_github_trending_for_prompt(r1, include_urls=False)
+            self.assertIn("https://github.com/acme/super-agent", tg_prompt)
+            self.assertIn("acme/super-agent", qq_prompt)
+            self.assertNotIn("https://", qq_prompt)
+
+        asyncio.run(run_engine_checks())
+
+        # 4. Una (QQ) 与 Eva (Telegram) 双端 /开源 指令 + Tool Calling + 可选定时调度测试
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                ns = _load_bot_namespace(pathlib.Path(tmp) / "gh_data")
+                fake_result = {
+                    "items": parsed,
+                    "source_mode": "trending",
+                    "since": "weekly",
+                    "language": "python",
+                    "topic": "",
+                    "cached": False,
+                }
+
+                async def fake_collect_trending(**kwargs):
+                    return {**fake_result, "since": kwargs.get("since", "daily"), "language": kwargs.get("language", "")}
+
+                orig_eva_collect = eva_mod.collect_github_trending
+                eva_mod.collect_github_trending = fake_collect_trending
+                ns["collect_github_trending"] = fake_collect_trending
+
+                try:
+                    # 4a. Eva (Telegram): /开源 + fetch_github_trending 工具 + 可选定时调度
+                    eva_llm_prompts = []
+
+                    async def fake_eva_llm(**kwargs):
+                        eva_llm_prompts.append(kwargs["messages"])
+                        msg_obj = types.SimpleNamespace(
+                            content="哼，今天榜单就这俩还能入眼。\n1. **acme/super-agent**（12,345★ / 今日+842★ · Python）：轻量本地 Agent。\nhttps://github.com/acme/super-agent",
+                            tool_calls=None,
+                        )
+                        return types.SimpleNamespace(choices=[types.SimpleNamespace(message=msg_obj)])
+
+                    eva_default = eva_mod.EvaService(
+                        data_dir=pathlib.Path(tmp) / "eva_default",
+                        eva_name="Eva",
+                        una_name="Una",
+                        user_nickname="测试主人",
+                        extra_persona="",
+                        llm_model="deepseek-flash",
+                        safe_chat_completion=fake_eva_llm,
+                        api_guard=ns["api_guard"],
+                        web_search=ns["web_search"],
+                        read_url=ns["read_url"],
+                        strip_dsml=ns["strip_dsml"],
+                        save_json=ns["save_json"],
+                        load_json=ns["load_json"],
+                        now_cst=lambda: datetime.datetime(2026, 12, 1, 20, 5),
+                        una_rag=ns["memory_rag"],
+                        deal_rss_feeds=[],
+                        ai_news_feeds=[],
+                        deal_keywords=[],
+                    )
+                    self.assertFalse(eva_default.github_trending_enabled)
+
+                    eva_sched = eva_mod.EvaService(
+                        data_dir=pathlib.Path(tmp) / "eva_sched",
+                        eva_name="Eva",
+                        una_name="Una",
+                        user_nickname="测试主人",
+                        extra_persona="",
+                        llm_model="deepseek-flash",
+                        safe_chat_completion=fake_eva_llm,
+                        api_guard=ns["api_guard"],
+                        web_search=ns["web_search"],
+                        read_url=ns["read_url"],
+                        strip_dsml=ns["strip_dsml"],
+                        save_json=ns["save_json"],
+                        load_json=ns["load_json"],
+                        now_cst=lambda: datetime.datetime(2026, 12, 1, 20, 5),
+                        una_rag=ns["memory_rag"],
+                        deal_rss_feeds=[],
+                        ai_news_feeds=[],
+                        deal_keywords=[],
+                        github_trending_time_str="20:00",
+                    )
+                    self.assertTrue(eva_sched.github_trending_enabled)
+
+                    async def run_eva_checks():
+                        reply = await eva_default.handle_message("tg:1001", "/开源 python weekly")
+                        cleaned_tg = sanitize_for_telegram(reply, ns["strip_dsml"])
+                        self.assertIn("https://github.com/acme/super-agent", cleaned_tg)
+                        self.assertNotIn("**", cleaned_tg)
+
+                        tool_out = await eva_default._execute_tool(
+                            "tg:1001", "fetch_github_trending", {"language": "python", "since": "daily"}, ""
+                        )
+                        self.assertIn("https://github.com/acme/super-agent", tool_out)
+
+                        # 可选每日 20:00 定时推：失败不锁日期，成功锁日期
+                        outcomes = [False, True]
+                        pushed = []
+
+                        async def push_cb(msg: str) -> bool:
+                            pushed.append(msg)
+                            return outcomes.pop(0)
+
+                        eva_sched.set_push_callback(push_cb)
+                        rt = {
+                            "next_patrol_ts": 9e18,
+                            "news_retry_after": 0.0,
+                            "checkin_retry_after": 0.0,
+                            "gh_retry_after": 0.0,
+                        }
+                        await eva_sched.run_scheduler_tick("tg:1001", runtime=rt)
+                        self.assertEqual(eva_sched.state["last_github_trending_date"], "")
+                        self.assertGreater(rt["gh_retry_after"], 0.0)
+
+                        rt["gh_retry_after"] = 0.0
+                        await eva_sched.run_scheduler_tick("tg:1001", runtime=rt)
+                        self.assertEqual(eva_sched.state["last_github_trending_date"], "2026-12-01")
+                        self.assertEqual(len(pushed), 2)
+
+                    asyncio.run(run_eva_checks())
+
+                    # 4b. Una (QQ): /开源 指令 + fetch_github_trending 工具（无外链、无 [链接已省略]、保留 owner/repo）
+                    async def fake_una_llm(**kwargs):
+                        msg_obj = types.SimpleNamespace(
+                            content="Una 帮你整理了今天热门开源项目：\n1. acme/super-agent（12,345★，今日 +842★，Python）：轻量本地 Agent 运行时，很适合学习。",
+                            tool_calls=None,
+                        )
+                        return types.SimpleNamespace(choices=[types.SimpleNamespace(message=msg_obj)])
+
+                    ns["safe_chat_completion"] = fake_una_llm
+                    bot_client = ns["CompanionBotClient"](intents=None)
+
+                    async def run_una_checks():
+                        una_reply = await bot_client.handle_message("qq_owner", "/开源 python")
+                        qq_clean = ns["sanitize_for_qq"](una_reply)
+                        self.assertIn("acme/super-agent", qq_clean)
+                        self.assertNotIn("http://", qq_clean)
+                        self.assertNotIn("https://", qq_clean)
+                        self.assertNotIn("[链接已省略]", qq_clean)
+
+                        una_tool = await ns["execute_tool_call"](
+                            "qq_owner", "fetch_github_trending", {"language": "python", "since": "daily"}, ""
+                        )
+                        self.assertIn("acme/super-agent", una_tool)
+                        self.assertNotIn("https://", una_tool)
+
+                    asyncio.run(run_una_checks())
+                finally:
+                    eva_mod.collect_github_trending = orig_eva_collect
+        finally:
+            nd.clear_github_trending_cache()
 
 
 if __name__ == "__main__":

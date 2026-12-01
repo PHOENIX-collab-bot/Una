@@ -10,7 +10,14 @@ from pathlib import Path
 from typing import Awaitable, Callable
 
 from memory_rag import MemoryRAGStore, extract_query_tokens
-from news_digest import DEFAULT_AI_NEWS_FEEDS, collect_daily_ai_news, collect_patrol_items
+from news_digest import (
+    DEFAULT_AI_NEWS_FEEDS,
+    collect_daily_ai_news,
+    collect_github_trending,
+    collect_patrol_items,
+    format_github_trending_for_prompt,
+    parse_github_trending_args,
+)
 
 # 触发姐妹互相偷看日记的显式关键词
 _SISTER_MENTION_HINTS = ("妹妹", "姐姐", "双胞胎", "日记", "笔记本")
@@ -144,6 +151,8 @@ class EvaService:
         patrol_interval_min: int = 240,
         news_time_str: str = "08:00",
         checkin_time_str: str = "23:30",
+        github_trending_time_str: str = "",
+        github_token: str = "",
         started_at: float | None = None,
     ):
         self.data_dir = Path(data_dir)
@@ -169,6 +178,15 @@ class EvaService:
         self.patrol_interval_min = max(10, int(patrol_interval_min))
         self.news_hour, self.news_min = parse_hhmm(news_time_str, 8, 0)
         self.checkin_hour, self.checkin_min = parse_hhmm(checkin_time_str, 23, 30)
+        self.github_token = (github_token or "").strip()
+        raw_gh_time = (github_trending_time_str or "").strip()
+        m_gh_time = re.match(r"^\s*(\d{1,2})\s*[:：]\s*(\d{1,2})\s*$", raw_gh_time)
+        if m_gh_time and 0 <= int(m_gh_time.group(1)) <= 23 and 0 <= int(m_gh_time.group(2)) <= 59:
+            self.github_trending_enabled = True
+            self.gh_hour, self.gh_min = int(m_gh_time.group(1)), int(m_gh_time.group(2))
+        else:
+            self.github_trending_enabled = False
+            self.gh_hour, self.gh_min = 20, 0
         self.started_at = started_at or time.time()
 
         # Eva 物理级独立记忆存储（与 Una 100% 隔离）
@@ -189,12 +207,14 @@ class EvaService:
                 "pending_checkin": {},
                 "last_news_date": "",
                 "last_checkin_date": "",
+                "last_github_trending_date": "",
             },
         )
         self.state.setdefault("history", {})
         self.state.setdefault("pending_checkin", {})
         self.state.setdefault("last_news_date", "")
         self.state.setdefault("last_checkin_date", "")
+        self.state.setdefault("last_github_trending_date", "")
 
         self.backfill_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
         self.chat_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
@@ -236,6 +256,36 @@ class EvaService:
                             "url": {"type": "string", "description": "完整的 http:// 或 https:// 网址"}
                         },
                         "required": ["url"],
+                    },
+                },
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "fetch_github_trending",
+                    "description": "抓取 GitHub 热门/飙升开源项目榜（日榜/周榜/月榜，可按编程语言或技术主题筛选）。当对方问最近 GitHub 火什么、今天有什么热门开源项目、某语言热门仓库时调用；日常闲聊不要调用。",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "language": {
+                                "type": "string",
+                                "description": "可选编程语言（如 python、typescript、rust、go、c++），留空表示全语言总榜",
+                            },
+                            "since": {
+                                "type": "string",
+                                "enum": ["daily", "weekly", "monthly"],
+                                "description": "榜单周期：daily=今日，weekly=本周，monthly=本月",
+                            },
+                            "topic": {
+                                "type": "string",
+                                "description": "可选技术主题关键词（如 agent、mcp、rag、deepseek），留空直接看官方 Trending 榜",
+                            },
+                            "limit": {
+                                "type": "integer",
+                                "description": "返回项目条数（默认 8，最多 12）",
+                            },
+                        },
+                        "required": [],
                     },
                 },
             },
@@ -413,7 +463,7 @@ class EvaService:
 ## 独立记忆库与工具调用规范
 - 你拥有自己独立的记忆账本（与 {self.una_name} 完全隔离）。遇到重要目标、Flag、黑历史、喜好或值得暗中记住的事（3~5分），静悄悄调用 `save_memory`，并在 `feeling` 里写下你嘴硬心傲的第一人称大小姐心声（绝不让用户看到“我调用了工具”）。
 - 聊到旧账但当前没浮现时，主动调 `recall_memory` 翻账本拿来精准打脸。
-- 问实时新闻/技术/链接时主动调 `web_search` 或 `read_url`，消化完直接用本小姐的高级毒舌口吻甩给对方。"""
+- 问实时新闻/技术/链接时主动调 `web_search` 或 `read_url`，问最近 GitHub 有什么热门开源项目或某语言热榜时主动调 `fetch_github_trending`（Telegram 端请附上可点击裸链接，绝不用 Markdown 符号），消化完直接用本小姐的高级毒舌口吻甩给对方。"""
 
     def _save_turn(self, user_id: str, user_text: str, assistant_text: str):
         history = self.state["history"].setdefault(user_id, [])
@@ -481,6 +531,15 @@ class EvaService:
                 m = re.search(r"https?://\S+", fallback_text)
                 url = m.group(0) if m else ""
             return await self.read_url(url)
+        if name == "fetch_github_trending":
+            res = await collect_github_trending(
+                language=str(args.get("language") or ""),
+                since=str(args.get("since") or "daily"),
+                topic=str(args.get("topic") or ""),
+                limit=int(args.get("limit") or 8),
+                github_token=self.github_token,
+            )
+            return format_github_trending_for_prompt(res, include_urls=True, max_items=10)
         if name == "save_memory":
             res = self.eva_rag.save_memory(
                 user_id=user_id,
@@ -747,6 +806,63 @@ class EvaService:
         self.save_json(self.latest_news_file, {"date": self.now_cst().strftime("%Y-%m-%d"), "items": batch[:12], "briefing": body})
         return body
 
+    async def build_github_trending_digest(
+        self,
+        *,
+        language: str = "",
+        since: str = "daily",
+        topic: str = "",
+        limit: int = 8,
+    ) -> str:
+        """抓取并由 Eva 毒舌锐评 GitHub 热门开源项目（纯文本无 Markdown，保留完整可点击直达链接）"""
+        res = await collect_github_trending(
+            language=language,
+            since=since,
+            topic=topic,
+            limit=limit,
+            github_token=self.github_token,
+        )
+        items = res.get("items") or []
+        if not items:
+            return (
+                "啧，GitHub 热榜刚才抽风没吐出项目（或者你筛的语言/主题太冷门了）。"
+                "换个条件试试，比如：/开源、/开源 python、/github rust weekly 或 /开源 agent。"
+            )
+
+        raw_block = format_github_trending_for_prompt(res, include_urls=True, max_items=min(10, len(items)))
+        pick_cnt = min(6, len(items))
+        prompt = (
+            f"以下是今天（{self.now_cst().strftime('%Y-%m-%d')}）刚抓下来的 GitHub 热门开源项目原始榜单：\n\n"
+            f"{raw_block}\n\n"
+            f"请你以「{self.eva_name}」病态傲娇、审美极高且一针见血的毒舌千金口吻，"
+            f"从中严选 {pick_cnt} 个最值得关注的开源项目进行点评（宁缺毋滥，遇到水货/套壳营销项目可以直接毫不留情地泼冷水点破坑点）：\n"
+            f"- 开头 1 句毒舌开场白，点明本次榜单周期与语言/主题；\n"
+            f"- 每条包含：仓库名 owner/repo、总 Star 与本期涨幅、编程语言、核心解决什么问题 + 本小姐的一针见血锐评或踩坑预警（每条控制在 80~140 字）；\n"
+            f"- 每条末尾必须附上原始可点击链接（https://github.com/...）；\n"
+            f"- 严禁使用任何 Markdown 符号（不要 **、###、` 或 ---），保持纯文本分段利落清晰。"
+        )
+        resp = await self.safe_chat_completion(
+            model=self.llm_model,
+            messages=[
+                {
+                    "role": "system",
+                    "content": self.build_eva_system_prompt(
+                        "github_trending",
+                        query_text="GitHub 热门开源项目",
+                        force_peek_prob=0.0,
+                    ),
+                },
+                {"role": "user", "content": prompt},
+            ],
+            temperature=0.72,
+            max_tokens=3600,
+            timeout=90,
+        )
+        body = self.strip_dsml((resp.choices[0].message.content or "").strip())
+        if not body:
+            return "啧，大模型刚才卡壳了，再发一次 /开源 试试。"
+        return body
+
     async def run_four_hour_patrol(self, force_reply: bool = False) -> tuple[bool, str, int]:
         """每 4 小时综合巡逻：AI 新模型 / Agent / AI 创作 / 风口 + 实质羊毛（直推 TG，零邮件）"""
         items = await collect_patrol_items(
@@ -906,6 +1022,11 @@ class EvaService:
 
         day_used = len(getattr(self.api_guard, "day_calls", []))
         min_used = len(getattr(self.api_guard, "minute_calls", []))
+        gh_sched = (
+            f" | GitHub 日榜 {self.gh_hour:02d}:{self.gh_min:02d}"
+            if self.github_trending_enabled
+            else ""
+        )
         return (
             f"[{self.eva_name} × {self.una_name} 双生节点状态]\n"
             f"- 运行时长：{days}天 {hours}小时 {mins}分\n"
@@ -913,7 +1034,7 @@ class EvaService:
             f"- {self.eva_name} 独立账本：{eva_cnt} 条（物理隔离）\n"
             f"- {self.una_name} 独立记忆：{una_total} 条（仅偶尔只读偷窥）\n"
             f"- API 安全阀：本分钟 {min_used} 次 | 今日 {day_used} 次\n"
-            f"- 定时计划：早报 {self.news_hour:02d}:{self.news_min:02d} | 深夜复盘 {self.checkin_hour:02d}:{self.checkin_min:02d} | 资讯巡逻每 {self.patrol_interval_min} 分钟\n"
+            f"- 定时计划：早报 {self.news_hour:02d}:{self.news_min:02d} | 深夜复盘 {self.checkin_hour:02d}:{self.checkin_min:02d} | 资讯巡逻每 {self.patrol_interval_min} 分钟{gh_sched}\n"
             f"- 活跃 /拷打 倒计时：{len(self.active_whip_tasks)} 个"
         )
 
@@ -927,6 +1048,7 @@ class EvaService:
             f"本小姐 {self.eva_name} 的指令清单（记不住就多看两遍，少来问蠢问题）：\n"
             f"- 直接发文字 / 图片 / 语音 / 转发频道帖子：随时开聊、看图、听 Ogg 语音、精读外链\n"
             f"- /早报：立刻抓取今日 AI & 科技圈重磅资讯（每天 {self.news_hour:02d}:{self.news_min:02d} 自动推）\n"
+            f"- /开源 [语言/主题] [daily|weekly|monthly]（或 /github）：抓取 GitHub 热门飙升项目并毒舌严选（带直达链接）\n"
             f"- /巡逻：立刻触发一次 AI 新模型 / Agent / 创作风口 + 羊毛巡逻（每 {patrol_label}自动推）\n"
             f"- /锐评 内容或链接（也可配图）：召唤本小姐全火力毒舌拆解\n"
             f"- /拷打 任务 [分钟数，默认45]：拖延症雷霆急救，到点主动查岗\n"
@@ -1006,6 +1128,14 @@ class EvaService:
 
         if text in ("/早报", "/news"):
             return await self.build_daily_news_briefing()
+
+        if re.match(r"^/(?:开源|热门开源|热榜|github|trending)(?:\s|$)", text, flags=re.I):
+            parsed_gh = parse_github_trending_args(text)
+            return await self.build_github_trending_digest(
+                language=parsed_gh["language"],
+                since=parsed_gh["since"],
+                topic=parsed_gh["topic"],
+            )
 
         if text in ("/巡逻", "/刷新", "/patrol", "/refresh"):
             _, msg, _ = await self.run_four_hour_patrol(force_reply=True)
@@ -1200,16 +1330,44 @@ class EvaService:
             else:
                 print(f"[EVA PATROL] 巡逻完毕（新增精选 {count} 条，静默不打扰）")
 
+        # 4. 可选：每日固定时间主动推送 GitHub 热门项目专题（仅配置 EVA_GITHUB_TRENDING_TIME 时开启）
+        if (
+            self.github_trending_enabled
+            and self.push_callback is not None
+            and self.state.get("last_github_trending_date") != today
+            and now_ts >= runtime.get("gh_retry_after", 0.0)
+            and self._in_schedule_window(now, self.gh_hour, self.gh_min, window_min=25)
+        ):
+            print(f"[EVA GITHUB] {now.strftime('%H:%M')} 开始生成今日 GitHub 热门开源专题...")
+            try:
+                gh_digest = await self.build_github_trending_digest(since="daily", limit=8)
+                pushed = bool(await self.push_callback(gh_digest))
+                if pushed:
+                    self.state["last_github_trending_date"] = today
+                    self._save_state()
+                else:
+                    runtime["gh_retry_after"] = time.time() + 180
+                    print("[EVA GITHUB WARN] GitHub 热榜推送未确认成功，180s 后重试")
+            except Exception as e:
+                runtime["gh_retry_after"] = time.time() + 180
+                print(f"[EVA GITHUB ERR] {e}，180s 后重试")
+
     async def scheduler_loop(self, owner_uid: str | Callable[[], str]):
-        """统一调度：08:00 早报 + 23:30 深夜雷霆复盘 + 每 4 小时 AI 风口/羊毛巡逻"""
+        """统一调度：08:00 早报 + 23:30 深夜雷霆复盘 + 每 4 小时 AI 风口/羊毛巡逻（+ 可选 GitHub 日榜）"""
         runtime = {
             "next_patrol_ts": time.time() + 180,  # 启动 3 分钟后做首次基线巡逻，避免与启动撞车
             "news_retry_after": 0.0,
             "checkin_retry_after": 0.0,
+            "gh_retry_after": 0.0,
         }
+        gh_log = (
+            f" | GitHub 日榜 {self.gh_hour:02d}:{self.gh_min:02d}"
+            if self.github_trending_enabled
+            else ""
+        )
         print(
             f"[EVA SCHEDULER] 已启动（早报 {self.news_hour:02d}:{self.news_min:02d} | "
-            f"深夜复盘 {self.checkin_hour:02d}:{self.checkin_min:02d} | 巡逻每 {self.patrol_interval_min} 分钟）"
+            f"深夜复盘 {self.checkin_hour:02d}:{self.checkin_min:02d} | 巡逻每 {self.patrol_interval_min} 分钟{gh_log}）"
         )
         while True:
             try:

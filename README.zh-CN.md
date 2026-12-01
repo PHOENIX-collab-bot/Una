@@ -140,6 +140,7 @@ docker compose logs -f una
 | `/记住 内容` | 手动永久置顶一条 ★5 记忆 |
 | `/锁死 编号` / `/忘掉 编号` | 切换某条记忆的永久置顶状态 / 彻底删除并同步清理 FTS 索引 |
 | `/搜 问题` / `/读 网址` | 实时联网检索（Tavily / `ddgs`）与网页 / GitHub 仓库精读 |
+| `/开源 [语言/主题] [daily\|weekly\|monthly]`（`/github` / `/热榜`） | 抓取 GitHub Trending 飙升榜与热门开源仓库（Eva 附直达链接毒舌严选；Una 以 `owner/repo` 无外链清晰整理） |
 | `/状态` | 查看运行时长、常驻内存（MB）、双胞胎记忆条数与今日 API 安全额度 |
 | `/清空`（或 `/重置`） | 清空短期滑动对话窗口（长期记忆库完全保留） |
 
@@ -188,7 +189,7 @@ Una/
 ├── eva_service.py            # 双胞胎姐姐 Eva：人格、独立账本、偷看日记与三大定时调度
 ├── telegram_adapter.py       # 纯 httpx Telegram 适配器：私聊白名单、自动退群、日志脱敏
 ├── news_digest.py            # 零付费 Key AI/科技/羊毛多源并发情报雷达
-├── tests/test_una.py         # 6 项离线全自动单元测试（<1s 通过，CI 门禁）
+├── tests/test_una.py         # 7 项离线全自动单元测试（CI 门禁）
 ├── web/                      # 项目展示官网源码（https://myuna.ggff.net）
 ├── docs/                     # 技术架构、部署手册、AI Agent 指南、发行说明与展示图
 ├── install.sh                # Linux VPS 一键部署 / 升级脚本（含自动 Swap 与 systemd）

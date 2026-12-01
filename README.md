@@ -140,6 +140,7 @@ docker compose logs -f una
 | `/remember <note>` (`/记住`) | Permanently pin a ★5 memory note |
 | `/pin <id>` / `/forget <id>` | Toggle permanent pin (`/锁死`) or permanently erase a memory & its FTS index (`/忘掉`) |
 | `/search <q>` / `/read <url>` | Live web search (Tavily / `ddgs`) and full webpage / GitHub repository reader |
+| `/github [lang/topic] [daily\|weekly\|monthly]` (`/开源` / `/trending`) | Fetch live GitHub Trending & hot open-source repos (Eva attaches clickable URLs; Una formats clean `owner/repo` highlights for QQ) |
 | `/status` (`/状态`) | Uptime, RSS memory (MB), both twins' memory counts, and API safety guard counters |
 | `/clear` / `/reset` (`/清空`) | Reset short-term sliding context (long-term SQLite memory stays untouched) |
 
@@ -174,7 +175,7 @@ See [`.env.example`](./.env.example) for the complete annotated configuration:
 
 ## Testing & Contributing
 
-Run the full offline test suite (6 suites, zero network required, completes in < 1s):
+Run the full offline test suite (7 suites, zero network required):
 
 ```bash
 python -m py_compile bot.py memory_rag.py news_digest.py eva_service.py telegram_adapter.py tests/test_una.py

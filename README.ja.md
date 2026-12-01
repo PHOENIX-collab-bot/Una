@@ -138,6 +138,7 @@ docker compose logs -f una
 | `/remember <内容>`（`/记住`） | ★5 記憶として永続ピン留め |
 | `/pin <番号>` / `/forget <番号>` | ピン留め切替（`/锁死`）または記憶と FTS 索引の完全削除（`/忘掉`） |
 | `/search <語句>` / `/read <URL>` | リアルタイム Web 検索（Tavily / `ddgs`）および記事・GitHub リポジトリ精読 |
+| `/github [言語/テーマ] [daily\|weekly\|monthly]`（`/开源` / `/trending`） | GitHub Trending 人気リポジトリを取得・講評（Eva は直リンク付き、Una は QQ 向けに `owner/repo` 形式で整理） |
 | `/status`（`/状态`） | 稼働時間・メモリ使用量・姉妹それぞれの記憶数・API 安全枠を表示 |
 | `/clear` / `/reset`（`/清空`） | 短期会話履歴のみリセット（長期記憶は保持） |
 
@@ -156,7 +157,7 @@ docker compose logs -f una
 
 ## ローカルテストとコントリビュート
 
-オフラインで全 6 テストスイートを実行できます（ネットワーク不要・1 秒未満で完了）：
+オフラインで全 7 テストスイートを実行できます（ネットワーク不要）：
 
 ```bash
 python -m py_compile bot.py memory_rag.py news_digest.py eva_service.py telegram_adapter.py tests/test_una.py
