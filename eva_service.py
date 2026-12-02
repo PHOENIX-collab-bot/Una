@@ -45,12 +45,86 @@ def get_process_memory_mb() -> float:
         return 0.0
 
 
+_PEEK_LOG_FILENAME = "diary_peek_log.json"
+
+
+def _atomic_write_json(path: Path, payload: object) -> None:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f".{path.name}.tmp.{os.getpid()}")
+        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp, path)
+    except Exception as e:
+        print(f"[PEEK LOG WRITE ERR] {e}")
+
+
+def load_peek_events(data_dir: Path, limit: int = 60) -> list[dict]:
+    """读取姐妹互偷看日记时间线（按时间倒序）"""
+    p = Path(data_dir) / _PEEK_LOG_FILENAME
+    if not p.exists():
+        return []
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        if not isinstance(data, list):
+            return []
+        return list(reversed(data[-max(1, int(limit or 60)) :]))
+    except Exception:
+        return []
+
+
+def record_peek_event(
+    data_dir: Path,
+    *,
+    reader_soul: str,
+    target_soul: str,
+    reader_key: str,
+    trigger_text: str,
+    explicit: bool,
+    items: list[dict],
+) -> None:
+    if not items:
+        return
+    p = Path(data_dir) / _PEEK_LOG_FILENAME
+    existing: list[dict] = []
+    if p.exists():
+        try:
+            raw = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(raw, list):
+                existing = raw
+        except Exception:
+            existing = []
+    cst = datetime.timezone(datetime.timedelta(hours=8))
+    now_str = datetime.datetime.now(cst).strftime("%Y-%m-%d %H:%M:%S")
+    entry = {
+        "ts": int(time.time()),
+        "time": now_str,
+        "reader_soul": reader_soul,
+        "target_soul": target_soul,
+        "reader_key": reader_key,
+        "explicit": bool(explicit),
+        "trigger": " ".join((trigger_text or "").split())[:90],
+        "items": [
+            {
+                "id": int(m.get("id") or 0),
+                "importance": int(m.get("importance") or 3),
+                "category": str(m.get("category") or "其他"),
+                "content": str(m.get("content") or "")[:140],
+                "feeling": str(m.get("feeling") or "")[:100],
+            }
+            for m in items[:2]
+        ],
+    }
+    existing.append(entry)
+    _atomic_write_json(p, existing[-120:])
+
+
 def peek_sister_diary(
     sister_rag: MemoryRAGStore | None,
     reader_key: str,
     sister_name: str,
     current_text: str = "",
     force_prob: float | None = None,
+    log_dir: Path | None = None,
 ) -> list[dict]:
     """
     姐妹间只读偷看对方日记本（绝不跨库写入！）：
@@ -109,6 +183,18 @@ def peek_sister_diary(
     if picked:
         _LAST_PEEK_TURN[reader_key] = turn_no
         print(f"[DIARY PEEK] {reader_key} 只读瞥见了 {sister_name} 的日记 #{[m['id'] for m in picked]}")
+        reader_soul = "eva" if reader_key.startswith("eva:") else "una"
+        target_soul = "una" if reader_soul == "eva" else "eva"
+        target_dir = log_dir if log_dir is not None else Path(sister_rag.db_path).parent
+        record_peek_event(
+            target_dir,
+            reader_soul=reader_soul,
+            target_soul=target_soul,
+            reader_key=reader_key,
+            trigger_text=current_text,
+            explicit=explicit,
+            items=picked,
+        )
     return picked
 
 
@@ -153,6 +239,7 @@ class EvaService:
         checkin_time_str: str = "23:30",
         github_trending_time_str: str = "",
         github_token: str = "",
+        una_persona_getter: Callable[[], str] | None = None,
         started_at: float | None = None,
     ):
         self.data_dir = Path(data_dir)
@@ -161,6 +248,7 @@ class EvaService:
         self.una_name = una_name or "Una"
         self.user_nickname = user_nickname or "你"
         self.extra_persona = extra_persona or ""
+        self.una_persona_getter = una_persona_getter
         self.llm_model = llm_model
         self.safe_chat_completion = safe_chat_completion
         self.api_guard = api_guard
@@ -225,6 +313,42 @@ class EvaService:
 
     def set_push_callback(self, cb: Callable[[str], Awaitable[bool]]):
         self.push_callback = cb
+
+    def apply_runtime_settings(self, settings: dict) -> dict:
+        """供轻量 Web 控制台热更新定时参数与人设，免重启生效"""
+        if not isinstance(settings, dict):
+            return self.get_runtime_settings()
+        if "eva_news_time" in settings:
+            self.news_hour, self.news_min = parse_hhmm(str(settings.get("eva_news_time") or ""), self.news_hour, self.news_min)
+        if "eva_checkin_time" in settings:
+            self.checkin_hour, self.checkin_min = parse_hhmm(
+                str(settings.get("eva_checkin_time") or ""), self.checkin_hour, self.checkin_min
+            )
+        if "eva_github_trending_time" in settings:
+            raw_gh = str(settings.get("eva_github_trending_time") or "").strip()
+            m_gh = re.match(r"^\s*(\d{1,2})\s*[:：]\s*(\d{1,2})\s*$", raw_gh)
+            if m_gh and 0 <= int(m_gh.group(1)) <= 23 and 0 <= int(m_gh.group(2)) <= 59:
+                self.github_trending_enabled = True
+                self.gh_hour, self.gh_min = int(m_gh.group(1)), int(m_gh.group(2))
+            else:
+                self.github_trending_enabled = False
+        if "patrol_interval_min" in settings:
+            try:
+                self.patrol_interval_min = max(10, min(1440, int(settings["patrol_interval_min"])))
+            except Exception:
+                pass
+        if "eva_extra_persona" in settings:
+            self.extra_persona = str(settings.get("eva_extra_persona") or "").strip()[:1200]
+        return self.get_runtime_settings()
+
+    def get_runtime_settings(self) -> dict:
+        return {
+            "eva_news_time": f"{self.news_hour:02d}:{self.news_min:02d}",
+            "eva_checkin_time": f"{self.checkin_hour:02d}:{self.checkin_min:02d}",
+            "eva_github_trending_time": f"{self.gh_hour:02d}:{self.gh_min:02d}" if self.github_trending_enabled else "",
+            "patrol_interval_min": self.patrol_interval_min,
+            "eva_extra_persona": self.extra_persona,
+        }
 
     def _save_state(self):
         self.save_json(self.memory_json_file, self.state)
@@ -863,6 +987,151 @@ class EvaService:
             return "啧，大模型刚才卡壳了，再发一次 /开源 试试。"
         return body
 
+    def _get_una_readonly_context(self, query_text: str) -> str:
+        """为双人同屏小剧场只读提取 Una 记忆上下文（绝不写入 una_rag）"""
+        if self.una_rag is None:
+            return ""
+        try:
+            uids = self.una_rag.list_user_ids()
+            if not uids:
+                return ""
+            una_uid = uids[0]
+            resident = self.una_rag.get_resident_memories(una_uid, limit=6)
+            resident_ids = {m["id"] for m in resident}
+            recalled = (
+                self.una_rag.search_memories(
+                    una_uid,
+                    query_text,
+                    limit=4,
+                    exclude_ids=resident_ids,
+                    strict_gate=True,
+                    touch_recall=False,
+                )
+                if query_text.strip()
+                else []
+            )
+            parts: list[str] = []
+            if resident:
+                parts.append("【Una 的常驻记忆】\n" + self.una_rag.format_items_for_prompt(resident))
+            if recalled:
+                parts.append("【Una 联想到的旧回忆】\n" + self.una_rag.format_items_for_prompt(recalled))
+            return "\n\n".join(parts)
+        except Exception as e:
+            print(f"[TWIN COUNCIL UNA MEM WARN] {e}")
+            return ""
+
+    async def build_twin_council_theatre(
+        self,
+        user_id: str,
+        topic: str,
+        *,
+        image_data_urls: list[str] | None = None,
+    ) -> str:
+        """Telegram 专属彩蛋：Una × Eva 双人同屏小剧场（红方毒舌拆局 → 蓝方温柔兜底 → 红方嘴硬收尾）"""
+        raw_topic = (topic or "").strip()
+        image_data_urls = image_data_urls or []
+        if not raw_topic and not image_data_urls:
+            return (
+                f"喂，开双人同屏小剧场总得抛个议题过来吧？用法：/双人 你的纠结、想法或链接（也能配图）。\n"
+                f"比如：/双人 我最近好纠结要不要辞职全职做独立开发"
+            )
+
+        topic_display = " ".join(raw_topic.split())[:80] if raw_topic else "（发来的图片议题）"
+        enriched_topic = raw_topic
+        url_m = re.search(r"https?://\S+", raw_topic)
+        if url_m:
+            fetched = await self.read_url(url_m.group(0))
+            enriched_topic = f"{raw_topic}\n\n【已抓取链接内容】\n{fetched[:4500]}"
+
+        # 第一幕：Eva（绯红毒舌拆局）
+        eva_sys = self.build_eva_system_prompt(
+            user_id,
+            query_text=raw_topic,
+            mode="roast",
+            force_peek_prob=0.0,
+        )
+        act1_prompt = (
+            f"现在开启「{self.una_name} × {self.eva_name} 双人同屏小剧场」第一幕（红方先手）。\n"
+            f"{self.user_nickname}抛来的议题：{enriched_topic or '（见附带图片）'}\n\n"
+            f"请你以「{self.eva_name}」的病态傲娇毒舌千金口吻，直接拆穿这个想法/处境里的盲区、风险、隐性成本或自我感动式借口。\n"
+            f"要求：150~240 字，一针见血、言之有物，严禁任何 Markdown 符号（不要 ** / ### / ` / ---），不要替 {self.una_name} 发言。"
+        )
+        r1 = await self.safe_chat_completion(
+            model=self.llm_model,
+            messages=[
+                {"role": "system", "content": eva_sys},
+                {"role": "user", "content": self._build_user_content(act1_prompt, image_data_urls, False)},
+            ],
+            temperature=0.88,
+            max_tokens=900,
+            timeout=60,
+        )
+        act1 = self.strip_dsml((r1.choices[0].message.content or "").strip()) or "啧，这想法漏洞多得本小姐都懒得从哪开始拆。"
+
+        # 第二幕：Una（冰蓝温柔兜底，严格只读 Una 独立记忆）
+        una_mem_block = self._get_una_readonly_context(raw_topic)
+        una_extra = ""
+        if callable(self.una_persona_getter):
+            try:
+                una_extra = (self.una_persona_getter() or "").strip()
+            except Exception:
+                una_extra = ""
+        una_sys = (
+            f"你是「{self.una_name}」，{self.eva_name} 的双胞胎妹妹，承载《Re:从零开始的异世界生活》蕾姆式的温柔偏爱、绝对信赖与清醒唤醒内核。\n"
+            f"说话自称「{self.una_name}」，称呼对方为「{self.user_nickname}」或“你”（绝不叫宝贝），严禁 Markdown 符号。\n"
+            + (f"补充设定：{una_extra}\n" if una_extra else "")
+            + (f"\n{una_mem_block}\n" if una_mem_block else "")
+        )
+        act2_prompt = (
+            f"现在是「{self.una_name} × {self.eva_name} 双人同屏小剧场」第二幕（蓝方接话）。\n"
+            f"{self.user_nickname}的议题：{raw_topic or '（发来了一张图片）'}\n\n"
+            f"刚才姐姐 {self.eva_name} 毫不留情地泼了冷水：\n「{act1}」\n\n"
+            f"请你以「{self.una_name}」的温柔护短又清醒坚定的口吻回应：\n"
+            f"1. 先轻轻无奈吐槽一句姐姐嘴太毒、替 {self.user_nickname} 接住情绪；\n"
+            f"2. 把姐姐点出的硬风险转化成一个温柔、低压力、今天就迈得出的最小第一步。\n"
+            f"要求：150~240 字，纯文本分段，不要 Markdown 符号，不要替姐姐发言。"
+        )
+        r2 = await self.safe_chat_completion(
+            model=self.llm_model,
+            messages=[
+                {"role": "system", "content": una_sys},
+                {"role": "user", "content": act2_prompt},
+            ],
+            temperature=0.82,
+            max_tokens=900,
+            timeout=60,
+        )
+        act2 = self.strip_dsml((r2.choices[0].message.content or "").strip()) or f"姐姐说话总是这么冲……不过 {self.una_name} 一直站在你这边，我们先从最小的一步慢慢试起来好吗？"
+
+        # 第三幕：Eva（嘴硬补刀收尾）
+        act3_prompt = (
+            f"现在是双人同屏小剧场最后一幕收尾（2~3 句话即可，70~130 字）。\n"
+            f"针对议题「{topic_display}」，你刚才毒舌拆局说：\n「{act1}」\n"
+            f"妹妹 {self.una_name} 护短接话说：\n「{act2}」\n\n"
+            f"请你以「{self.eva_name}」傲娇嘴硬口吻冷哼一声，吐槽妹妹太溺爱把人惯坏，但嘴硬地默认了那个最小第一步，顺手甩下一句简短死线或验收警告。严禁 Markdown 符号。"
+        )
+        r3 = await self.safe_chat_completion(
+            model=self.llm_model,
+            messages=[
+                {"role": "system", "content": eva_sys},
+                {"role": "user", "content": act3_prompt},
+            ],
+            temperature=0.9,
+            max_tokens=500,
+            timeout=50,
+        )
+        act3 = self.strip_dsml((r3.choices[0].message.content or "").strip()) or f"……行吧，{self.una_name} 净惯着你。就按她那个最小验证步子先跑出来，做完拿来给本小姐验收。"
+
+        final_text = (
+            f"[{self.una_name} × {self.eva_name} 双人同屏小剧场]\n"
+            f"议题：{topic_display}\n\n"
+            f"【{self.eva_name} · 绯红毒舌拆局】\n{act1}\n\n"
+            f"【{self.una_name} · 冰蓝温柔兜底】\n{act2}\n\n"
+            f"【{self.eva_name} · 嘴硬补刀收尾】\n{act3}"
+        )
+        self._save_turn(user_id, f"/双人 {topic_display}", final_text[:1200])
+        return final_text
+
     async def run_four_hour_patrol(self, force_reply: bool = False) -> tuple[bool, str, int]:
         """每 4 小时综合巡逻：AI 新模型 / Agent / AI 创作 / 风口 + 实质羊毛（直推 TG，零邮件）"""
         items = await collect_patrol_items(
@@ -1050,6 +1319,7 @@ class EvaService:
             f"- /早报：立刻抓取今日 AI & 科技圈重磅资讯（每天 {self.news_hour:02d}:{self.news_min:02d} 自动推）\n"
             f"- /开源 [语言/主题] [daily|weekly|monthly]（或 /github）：抓取 GitHub 热门飙升项目并毒舌严选（带直达链接）\n"
             f"- /巡逻：立刻触发一次 AI 新模型 / Agent / 创作风口 + 羊毛巡逻（每 {patrol_label}自动推）\n"
+            f"- /双人 议题或链接（或 /council，可配图）：召唤 {self.una_name} × {self.eva_name} 同屏红蓝交锋小剧场\n"
             f"- /锐评 内容或链接（也可配图）：召唤本小姐全火力毒舌拆解\n"
             f"- /拷打 任务 [分钟数，默认45]：拖延症雷霆急救，到点主动查岗\n"
             f"- /黑历史：翻本小姐小账本清算你立过的 Flag 和摸鱼记录\n"
@@ -1095,6 +1365,13 @@ class EvaService:
             voice_text = "\n".join(voice_transcripts)
             combined = f"{text}\n{voice_text}".strip() if text else voice_text
             return await self.chat_with_eva(user_id, combined, image_data_urls=image_data_urls, is_voice=True)
+
+        # 支持发图配 /双人 同屏小剧场
+        if re.match(r"^/(?:双人会议|双人|小剧场|辩论|council|debate|twins)(?:\s|$)", text, flags=re.I):
+            council_topic = re.sub(
+                r"^/(?:双人会议|双人|小剧场|辩论|council|debate|twins)\s*", "", text, flags=re.I
+            ).strip()
+            return await self.build_twin_council_theatre(user_id, council_topic, image_data_urls=image_data_urls)
 
         # 支持发图配 /锐评
         if text.startswith("/锐评") or text.startswith("/roast"):

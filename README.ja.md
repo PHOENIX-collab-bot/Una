@@ -148,6 +148,7 @@ docker compose logs -f una
 | :--- | :--- |
 | `/news`（`/早报`） | 本日の厳選 AI・テックニュースを直リンク付きで配信（毎日 `08:00` UTC+8 自動配信） |
 | `/patrol`（`/巡逻`） | AI 新モデル / Agent / お得情報パトロールを即時実行（`4 時間`ごと自動配信） |
+| `/council <話題・URL>`（`/双人`） | **Una × Eva 同画面シアター**：Eva がリスクを辛口解剖 → Una が優しく支え最初の一歩を提案 → Eva がツンデレに締める |
 | `/roast <内容・URL>`（`/锐评`） | Eva による全力の辛口ロジカル講評（画像キャプション併用可） |
 | `/whip <作業> [分]`（`/拷打`） | 先延ばし対策カウントダウン（既定 45 分）＋時間到来時の強制進捗チェック |
 | `/ledger`（`/黑历史`） | 過去に立てたフラグやサボり履歴を手帳から引っ張り出して一斉精算 |
@@ -157,10 +158,10 @@ docker compose logs -f una
 
 ## ローカルテストとコントリビュート
 
-オフラインで全 7 テストスイートを実行できます（ネットワーク不要）：
+オフラインで全 8 テストスイートを実行できます（ネットワーク不要）：
 
 ```bash
-python -m py_compile bot.py memory_rag.py news_digest.py eva_service.py telegram_adapter.py tests/test_una.py
+python -m py_compile bot.py memory_rag.py news_digest.py eva_service.py telegram_adapter.py admin_web.py tests/test_una.py
 python -m unittest discover -s tests -v
 ```
 

@@ -58,4 +58,4 @@ Issues = "https://github.com/PHOENIX-collab-bot/Una/issues"
 Documentation = "https://github.com/PHOENIX-collab-bot/Una/blob/main/docs/DEPLOYMENT.md"
 
 [tool.setuptools]
-py-modules = ["bot", "memory_rag", "news_digest", "eva_service", "telegram_adapter"]
+py-modules = ["bot", "memory_rag", "news_digest", "eva_service", "telegram_adapter", "admin_web"]

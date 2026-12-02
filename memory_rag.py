@@ -458,6 +458,216 @@ class MemoryRAGStore:
             row = conn.execute("SELECT COUNT(*) AS c FROM memories WHERE user_id = ?", (user_id,)).fetchone()
             return int(row["c"]) if row else 0
 
+    def count_all_memories(self) -> int:
+        with self._connect() as conn:
+            row = conn.execute("SELECT COUNT(*) AS c FROM memories").fetchone()
+            return int(row["c"]) if row else 0
+
+    def list_user_ids(self) -> list[str]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT user_id, MAX(updated_at) AS ts FROM memories GROUP BY user_id ORDER BY ts DESC"
+            ).fetchall()
+            return [str(r["user_id"]) for r in rows if r["user_id"]]
+
+    def get_memory_by_id(self, mem_id: int) -> dict | None:
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM memories WHERE id = ?", (int(mem_id),)).fetchone()
+            return self._row_to_dict(row) if row else None
+
+    def list_memories(
+        self,
+        *,
+        user_id: str = "",
+        query: str = "",
+        category: str = "",
+        min_importance: int = 0,
+        pinned_only: bool = False,
+        limit: int = 120,
+        offset: int = 0,
+    ) -> list[dict]:
+        """供管理控制台与导出使用的全量/筛选查询（不修改 recall_count）"""
+        q = (query or "").strip()
+        cat = (category or "").strip()
+        if cat and cat not in VALID_MEMORY_CATEGORIES:
+            cat = ""
+        limit = max(1, min(500, int(limit or 120)))
+        offset = max(0, int(offset or 0))
+        min_imp = max(0, min(5, int(min_importance or 0)))
+
+        if q:
+            target_uids = [user_id] if user_id else self.list_user_ids()
+            merged: list[dict] = []
+            for uid in target_uids:
+                hits = self.search_memories(
+                    uid,
+                    q,
+                    limit=limit,
+                    category=cat,
+                    strict_gate=False,
+                    touch_recall=False,
+                )
+                merged.extend(hits)
+            filtered = [
+                m
+                for m in merged
+                if (not pinned_only or m["pinned"]) and m["importance"] >= min_imp
+            ]
+            filtered.sort(
+                key=lambda m: (m.get("score", 0.0), m["pinned"], m["importance"], m["updated_at"]),
+                reverse=True,
+            )
+            return filtered[offset : offset + limit]
+
+        sql = "SELECT * FROM memories WHERE 1=1"
+        params: list = []
+        if user_id:
+            sql += " AND user_id = ?"
+            params.append(user_id)
+        if cat:
+            sql += " AND category = ?"
+            params.append(cat)
+        if min_imp > 0:
+            sql += " AND importance >= ?"
+            params.append(min_imp)
+        if pinned_only:
+            sql += " AND pinned = 1"
+        sql += " ORDER BY pinned DESC, importance DESC, updated_at DESC LIMIT ? OFFSET ?"
+        params.extend([limit, offset])
+        with self._connect() as conn:
+            rows = conn.execute(sql, params).fetchall()
+        return [self._row_to_dict(r) for r in rows]
+
+    def update_memory(
+        self,
+        mem_id: int,
+        *,
+        content: str | None = None,
+        importance: int | None = None,
+        category: str | None = None,
+        feeling: str | None = None,
+        tags=None,
+        pinned: bool | None = None,
+        user_id: str | None = None,
+    ) -> dict | None:
+        """原地修订记忆条目并同步更新 FTS5 索引"""
+        with self._connect() as conn:
+            if user_id:
+                row = conn.execute(
+                    "SELECT * FROM memories WHERE id = ? AND user_id = ?",
+                    (int(mem_id), user_id),
+                ).fetchone()
+            else:
+                row = conn.execute("SELECT * FROM memories WHERE id = ?", (int(mem_id),)).fetchone()
+            if not row:
+                return None
+
+            cur = self._row_to_dict(row)
+            new_content = (
+                " ".join(str(content).split()).strip()[:180]
+                if content is not None
+                else cur["content"]
+            )
+            if not new_content:
+                return None
+
+            new_feeling = (
+                " ".join(str(feeling).split()).strip()[:140]
+                if feeling is not None
+                else cur["feeling"]
+            )
+            if category is not None:
+                cand_cat = str(category).strip()
+                new_category = cand_cat if cand_cat in VALID_MEMORY_CATEGORIES else cur["category"]
+            else:
+                new_category = cur["category"]
+
+            if importance is not None:
+                try:
+                    new_imp = max(1, min(5, int(importance)))
+                except Exception:
+                    new_imp = cur["importance"]
+            else:
+                new_imp = cur["importance"]
+
+            if tags is not None:
+                new_tags = clean_tags(tags)
+                if not new_tags:
+                    new_tags = extract_query_tokens(new_content, self.extra_stopwords)[:5]
+            else:
+                new_tags = cur["tags"]
+
+            new_pinned = int(bool(pinned)) if pinned is not None else int(cur["pinned"])
+            now_ts = int(time.time())
+
+            conn.execute(
+                """
+                UPDATE memories
+                SET content = ?, importance = ?, category = ?, feeling = ?, tags = ?, pinned = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (
+                    new_content,
+                    new_imp,
+                    new_category,
+                    new_feeling,
+                    json.dumps(new_tags, ensure_ascii=False),
+                    new_pinned,
+                    now_ts,
+                    int(mem_id),
+                ),
+            )
+            self._sync_fts(conn, int(mem_id), cur["user_id"], new_content, new_tags, new_feeling, new_category)
+            updated_row = conn.execute("SELECT * FROM memories WHERE id = ?", (int(mem_id),)).fetchone()
+            return self._row_to_dict(updated_row) if updated_row else None
+
+    def toggle_pin_by_id(self, mem_id: int) -> dict | None:
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM memories WHERE id = ?", (int(mem_id),)).fetchone()
+            if not row:
+                return None
+            new_pin = 0 if row["pinned"] else 1
+            conn.execute(
+                "UPDATE memories SET pinned = ?, updated_at = ? WHERE id = ?",
+                (new_pin, int(time.time()), int(mem_id)),
+            )
+            item = self._row_to_dict(row)
+            item["pinned"] = bool(new_pin)
+            return item
+
+    def delete_memory_by_id(self, mem_id: int) -> dict | None:
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM memories WHERE id = ?", (int(mem_id),)).fetchone()
+            if not row:
+                return None
+            item = self._row_to_dict(row)
+            conn.execute("DELETE FROM memories WHERE id = ?", (int(mem_id),))
+            if self.fts_enabled:
+                conn.execute("DELETE FROM memories_fts WHERE memory_id = ?", (int(mem_id),))
+            return item
+
+    def export_markdown(self, user_id: str = "") -> str:
+        items = self.list_memories(user_id=user_id, limit=500)
+        lines = [
+            f"# {self.bot_name} Memory Vault Export",
+            "",
+            f"- Exported: {now_cst_date()}",
+            f"- Total Records: {len(items)}",
+            "",
+        ]
+        for m in items:
+            stars = "★" * max(1, min(5, m["importance"]))
+            pin_txt = " [PINNED]" if m["pinned"] else ""
+            lines.append(f"## #{m['id']} {stars}{pin_txt} · {m['category']} ({m['date']})")
+            lines.append(f"- **Content**: {m['content']}")
+            if m.get("feeling"):
+                lines.append(f"- **Inner Note**: {m['feeling']}")
+            if m.get("tags"):
+                lines.append(f"- **Tags**: {', '.join('#' + t for t in m['tags'])}")
+            lines.append(f"- **Source**: `{m['source']}` · Recalled: {m['recall_count']}x")
+            lines.append("")
+        return "\n".join(lines).strip() + "\n"
+
     def get_resident_memories(self, user_id: str, limit: int = 12) -> list[dict]:
         """获取常驻脑海的记忆：已加锁（上限 16 条）+ 最高星级最新记忆补足至 limit 条"""
         with self._connect() as conn:

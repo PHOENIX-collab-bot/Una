@@ -25,6 +25,7 @@ from botpy.message import C2CMessage
 from dotenv import load_dotenv
 from openai import AsyncOpenAI
 
+from admin_web import AdminWebServer
 from eva_service import EvaService, get_process_memory_mb, peek_sister_diary
 from memory_rag import MemoryRAGStore, extract_query_tokens
 from news_digest import (
@@ -104,6 +105,9 @@ EVA_NEWS_TIME = os.getenv("EVA_NEWS_TIME", "08:00").strip() or "08:00"
 EVA_CHECKIN_TIME = os.getenv("EVA_CHECKIN_TIME", "23:30").strip() or "23:30"
 EVA_GITHUB_TRENDING_TIME = os.getenv("EVA_GITHUB_TRENDING_TIME", "").strip()
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "").strip()
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "").strip()
+ADMIN_HOST = os.getenv("ADMIN_HOST", "127.0.0.1").strip() or "127.0.0.1"
+ADMIN_PORT = _env_int("ADMIN_PORT", 8787, 1)
 
 SMTP_USER = os.getenv("SMTP_USER", "").strip()
 SMTP_PASS = os.getenv("SMTP_PASS", "").strip()
@@ -124,6 +128,7 @@ MEMORY_FILE = DATA_DIR / "memory.json"
 MEMORY_DB_FILE = DATA_DIR / "memories.db"
 SEEN_FILE = DATA_DIR / "seen_deals.json"
 DEALS_CACHE_FILE = DATA_DIR / "latest_deals.json"
+RUNTIME_SETTINGS_FILE = DATA_DIR / "runtime_settings.json"
 
 llm_client = AsyncOpenAI(api_key=LLM_API_KEY, base_url=LLM_BASE_URL)
 
@@ -416,6 +421,76 @@ memory_store.setdefault("diary", {})
 
 memory_rag = MemoryRAGStore(MEMORY_DB_FILE, bot_name=BOT_NAME, user_nickname=USER_NICKNAME)
 memory_rag.migrate_from_legacy_json(memory_store)
+
+
+def get_runtime_settings() -> dict:
+    eva = globals().get("_eva_service_singleton")
+    if eva is not None:
+        eva_s = eva.get_runtime_settings()
+    else:
+        eva_s = {
+            "eva_news_time": EVA_NEWS_TIME,
+            "eva_checkin_time": EVA_CHECKIN_TIME,
+            "eva_github_trending_time": EVA_GITHUB_TRENDING_TIME,
+            "patrol_interval_min": CHECK_INTERVAL_MIN,
+            "eva_extra_persona": EVA_EXTRA_PERSONA,
+        }
+    return {
+        **eva_s,
+        "una_extra_persona": EXTRA_PERSONA,
+    }
+
+
+def apply_runtime_settings(payload: dict, *, persist: bool = True) -> dict:
+    """热更新定时计划与双生补充人设，支持免重启立即生效并持久化到 runtime_settings.json"""
+    global EXTRA_PERSONA, EVA_EXTRA_PERSONA, EVA_NEWS_TIME, EVA_CHECKIN_TIME, EVA_GITHUB_TRENDING_TIME, CHECK_INTERVAL_MIN
+    if not isinstance(payload, dict):
+        return get_runtime_settings()
+    if "una_extra_persona" in payload:
+        EXTRA_PERSONA = str(payload.get("una_extra_persona") or "").strip()[:1200]
+    if "eva_extra_persona" in payload:
+        EVA_EXTRA_PERSONA = str(payload.get("eva_extra_persona") or "").strip()[:1200]
+    if "eva_news_time" in payload:
+        raw_t = str(payload.get("eva_news_time") or "").strip()
+        if re.match(r"^\d{1,2}[:：]\d{1,2}$", raw_t):
+            EVA_NEWS_TIME = raw_t.replace("：", ":")
+    if "eva_checkin_time" in payload:
+        raw_t = str(payload.get("eva_checkin_time") or "").strip()
+        if re.match(r"^\d{1,2}[:：]\d{1,2}$", raw_t):
+            EVA_CHECKIN_TIME = raw_t.replace("：", ":")
+    if "eva_github_trending_time" in payload:
+        raw_t = str(payload.get("eva_github_trending_time") or "").strip()
+        if not raw_t:
+            EVA_GITHUB_TRENDING_TIME = ""
+        elif re.match(r"^\d{1,2}[:：]\d{1,2}$", raw_t):
+            EVA_GITHUB_TRENDING_TIME = raw_t.replace("：", ":")
+    if "patrol_interval_min" in payload:
+        try:
+            CHECK_INTERVAL_MIN = max(10, min(1440, int(payload["patrol_interval_min"])))
+        except Exception:
+            pass
+
+    eva_srv = globals().get("_eva_service_singleton")
+    if eva_srv is not None:
+        eva_srv.apply_runtime_settings(
+            {
+                "eva_news_time": EVA_NEWS_TIME,
+                "eva_checkin_time": EVA_CHECKIN_TIME,
+                "eva_github_trending_time": EVA_GITHUB_TRENDING_TIME,
+                "patrol_interval_min": CHECK_INTERVAL_MIN,
+                "eva_extra_persona": EVA_EXTRA_PERSONA,
+            }
+        )
+
+    current = get_runtime_settings()
+    if persist:
+        save_json(RUNTIME_SETTINGS_FILE, current)
+    return current
+
+
+_saved_runtime = load_json(RUNTIME_SETTINGS_FILE, {})
+if isinstance(_saved_runtime, dict) and _saved_runtime:
+    apply_runtime_settings(_saved_runtime, persist=False)
 
 
 def strip_dsml(text: str) -> str:
@@ -1892,9 +1967,47 @@ def get_eva_service() -> EvaService:
             checkin_time_str=EVA_CHECKIN_TIME,
             github_trending_time_str=EVA_GITHUB_TRENDING_TIME,
             github_token=GITHUB_TOKEN,
+            una_persona_getter=lambda: EXTRA_PERSONA,
             started_at=STARTED_AT,
         )
     return _eva_service_singleton
+
+
+_admin_server_singleton: AdminWebServer | None = None
+
+
+def build_admin_web_server() -> AdminWebServer | None:
+    global _admin_server_singleton
+    if not ADMIN_PASSWORD:
+        return None
+    if _admin_server_singleton is None:
+        eva_srv = get_eva_service() if TELEGRAM_BOT_TOKEN else None
+        eva_vault = eva_srv.eva_rag if eva_srv is not None else _get_eva_rag_readonly()
+        _admin_server_singleton = AdminWebServer(
+            host=ADMIN_HOST,
+            port=ADMIN_PORT,
+            password=ADMIN_PASSWORD,
+            data_dir=DATA_DIR,
+            una_rag=memory_rag,
+            eva_rag=eva_vault,
+            eva_service=eva_srv,
+            api_guard=api_guard,
+            get_runtime_settings=get_runtime_settings,
+            apply_runtime_settings=apply_runtime_settings,
+            get_status_extra=lambda: {
+                "qq_enabled": bool(QQ_APPID and QQ_SECRET),
+                "tg_enabled": bool(TELEGRAM_BOT_TOKEN),
+                "tavily_configured": bool(TAVILY_API_KEY),
+                "github_token_configured": bool(GITHUB_TOKEN),
+                "llm_model": LLM_MODEL,
+                "api_max_per_min": API_MAX_CALLS_PER_MIN,
+                "api_max_per_day": API_MAX_CALLS_PER_DAY,
+            },
+            una_name=BOT_NAME,
+            eva_name=EVA_NAME,
+            started_at=STARTED_AT,
+        )
+    return _admin_server_singleton
 
 
 def build_telegram_adapter() -> TelegramBotAdapter:
@@ -1934,8 +2047,10 @@ class CompanionBotClient(botpy.Client):
         super().__init__(*args, **kwargs)
         self._watcher_started = False
         self._eva_started = False
+        self._admin_started = False
         self._watcher_task: asyncio.Task | None = None
         self._eva_task: asyncio.Task | None = None
+        self._admin_server: AdminWebServer | None = None
 
     async def on_ready(self):
         fts_mode = "SQLite FTS5" if memory_rag.fts_enabled else "SQLite 兼容检索"
@@ -1950,6 +2065,12 @@ class CompanionBotClient(botpy.Client):
         if not self._eva_started and TELEGRAM_BOT_TOKEN:
             self._eva_started = True
             self._eva_task = asyncio.create_task(build_telegram_adapter().run_forever())
+        if not self._admin_started and ADMIN_PASSWORD:
+            self._admin_started = True
+            srv = build_admin_web_server()
+            if srv is not None:
+                self._admin_server = srv
+                await srv.start()
 
     async def deal_watcher_loop(self):
         await asyncio.sleep(5)
@@ -2219,7 +2340,17 @@ def main():
         client = CompanionBotClient(intents=intents)
         client.run(appid=QQ_APPID, secret=QQ_SECRET)
     else:
-        asyncio.run(build_telegram_adapter().run_forever())
+        async def _run_tg_and_admin():
+            admin_srv = build_admin_web_server()
+            if admin_srv is not None:
+                await admin_srv.start()
+            try:
+                await build_telegram_adapter().run_forever()
+            finally:
+                if admin_srv is not None:
+                    await admin_srv.stop()
+
+        asyncio.run(_run_tg_and_admin())
 
 
 if __name__ == "__main__":

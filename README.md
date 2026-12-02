@@ -150,6 +150,7 @@ docker compose logs -f una
 | :--- | :--- |
 | `/news` (`/早报`) | Fetch today's curated AI & tech briefing with clickable links (auto-pushed daily at `08:00` CST) |
 | `/patrol` (`/巡逻`) | Run an immediate AI trends, new models, agents & deals patrol (auto-pushed every `4h`) |
+| `/council <topic/url>` (`/双人` / `/debate`) | Launch the Una × Eva Twin-Soul Theatre: Eva tears down risks → Una offers gentle comfort & a concrete first step → Eva drops a tsundere closing jab |
 | `/roast <text/url>` (`/锐评`) | Unleash Eva's full-power critique (works on text, URLs, or images with caption) |
 | `/whip <task> [min]` (`/拷打`) | Anti-procrastination countdown (default 45 min) with a proactive check-in ping |
 | `/ledger` (`/黑历史`) | Summon Eva to audit your past flags, accomplishments, and slacking history |
@@ -170,15 +171,16 @@ See [`.env.example`](./.env.example) for the complete annotated configuration:
 | `EVA_NEWS_TIME` / `EVA_CHECKIN_TIME` | No | `08:00` / `23:30` | Daily AI briefing & proactive nightly roast check-in times (UTC+8) |
 | `CHECK_INTERVAL_MIN` | No | `240` | AI trends & community deals patrol interval in minutes |
 | `TAVILY_API_KEY` | Recommended | — | Web search & content extraction (falls back to `ddgs` + Jina Reader when unset) |
+| `ADMIN_PASSWORD` | No | *(off)* | Enables the lightweight password-protected Twin-Soul Web Console (`127.0.0.1:8787`, zero extra dependencies) |
 
 ---
 
 ## Testing & Contributing
 
-Run the full offline test suite (7 suites, zero network required):
+Run the full offline test suite (8 suites, zero network required):
 
 ```bash
-python -m py_compile bot.py memory_rag.py news_digest.py eva_service.py telegram_adapter.py tests/test_una.py
+python -m py_compile bot.py memory_rag.py news_digest.py eva_service.py telegram_adapter.py admin_web.py tests/test_una.py
 python -m unittest discover -s tests -v
 ```
 

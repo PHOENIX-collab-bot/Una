@@ -150,6 +150,7 @@ docker compose logs -f una
 | :--- | :--- |
 | `/早报`（或 `/news`） | 立即抓取今日 AI & 科技圈重磅资讯并附直达链接（每天 `08:00` 自动推送） |
 | `/巡逻`（或 `/patrol`） | 立即执行一次 AI 新模型 / Agent / 创作风口 + 社区羊毛巡逻（每 `4 小时` 自动推送） |
+| `/双人 议题或链接`（或 `/council`） | 开启 **Una × Eva 同屏红蓝交锋小剧场**：Eva 毒舌拆穿风险 → Una 温柔护短给落地第一步 → Eva 嘴硬收尾补刀（支持配图） |
 | `/锐评 内容或链接` | 召唤 Eva 全火力高端毒舌拆解（支持直接发图片配 `/锐评`） |
 | `/拷打 任务 [分钟]` | 拖延症雷霆急救（默认 45 分钟），到点主动发消息查岗验收 |
 | `/黑历史`（或 `/账本`） | 翻 Eva 小账本，把你立过的 Flag 和摸鱼记录串起来一次性阴阳清算 |
@@ -177,6 +178,7 @@ docker compose logs -f una
 | `CHECK_INTERVAL_MIN` | 否 | `240` | 全网 AI 风口与羊毛巡逻间隔（分钟） |
 | `TAVILY_API_KEY` | 推荐 | — | 联网搜索与网页正文提取（留空自动回退 `ddgs` + Jina Reader） |
 | `LLM_MAX_TOKENS` | 否 | `2400` | 单轮对话输出上限（早报自动放宽至 4096 防思考链截断） |
+| `ADMIN_PASSWORD` | 否 | *(关闭)* | 填入强口令后启用零依赖轻量 Web 控制台（默认仅绑 `127.0.0.1:8787`，支持可视化编辑双库记忆、偷看日记日志与热改人设/日程） |
 
 ---
 
@@ -188,8 +190,9 @@ Una/
 ├── memory_rag.py             # 零依赖 SQLite WAL + FTS5 混合 RAG 长期记忆引擎
 ├── eva_service.py            # 双胞胎姐姐 Eva：人格、独立账本、偷看日记与三大定时调度
 ├── telegram_adapter.py       # 纯 httpx Telegram 适配器：私聊白名单、自动退群、日志脱敏
-├── news_digest.py            # 零付费 Key AI/科技/羊毛多源并发情报雷达
-├── tests/test_una.py         # 7 项离线全自动单元测试（CI 门禁）
+├── news_digest.py            # 零付费 Key AI/科技/羊毛/GitHub Trending 多源并发情报雷达
+├── admin_web.py              # 零依赖轻量加密 Web 控制台（双库编辑导出、偷看日记时间线、热更新）
+├── tests/test_una.py         # 8 项离线全自动单元测试（CI 门禁）
 ├── web/                      # 项目展示官网源码（https://myuna.ggff.net）
 ├── docs/                     # 技术架构、部署手册、AI Agent 指南、发行说明与展示图
 ├── install.sh                # Linux VPS 一键部署 / 升级脚本（含自动 Swap 与 systemd）
@@ -204,7 +207,7 @@ Una/
 欢迎提交 Issue 与 Pull Request，贡献规范见 [`CONTRIBUTING.md`](./CONTRIBUTING.md)。本地免网络运行完整回归测试：
 
 ```bash
-python -m py_compile bot.py memory_rag.py news_digest.py eva_service.py telegram_adapter.py tests/test_una.py
+python -m py_compile bot.py memory_rag.py news_digest.py eva_service.py telegram_adapter.py admin_web.py tests/test_una.py
 python -m unittest discover -s tests -v
 ```
 
