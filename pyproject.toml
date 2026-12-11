@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "una-qq-bot"
 version = "1.1.0"
-description = "Lightweight 7x24 twin-soul AI companion (Una on QQ C2C & Eva on Telegram) with isolated SQLite FTS5 hybrid RAG memories, sister diary peeking, multimodal vision, DeepSeek ASR voice, 08:00 AI news briefing, 23:30 roast check-in, and 4h AI/deals patrol."
+description = "Featherweight (~65MB) twin-soul 24/7 AI companions for Telegram (Eva) & QQ (Una) — isolated SQLite FTS5 RAG, sister diary peeking, vision/ASR, AI & GitHub Trending radar, /council theatre, and zero-dependency Web Console."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
@@ -13,15 +13,19 @@ authors = [
     { name = "PHOENIX-collab-bot" }
 ]
 keywords = [
+    "telegram-bot",
     "qq-bot",
     "qq-botpy",
     "ai-companion",
+    "ai-assistant",
     "deepseek",
     "rag",
     "sqlite-fts5",
     "multimodal",
     "asr",
-    "rss-bot"
+    "github-trending",
+    "web-console",
+    "self-hosted"
 ]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
