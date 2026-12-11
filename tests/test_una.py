@@ -863,151 +863,156 @@ class TestBotCoreAndSafety(unittest.TestCase):
     def test_github_trending_parser_cache_fallback_and_twin_commands(self):
         """覆盖 GitHub Trending 零依赖 HTML 解析、参数归一化、TTL 缓存、Search API 兜底与 Una/Eva 双端路由"""
         import datetime
-        import news_digest as nd
-        import eva_service as eva_mod
-        from telegram_adapter import sanitize_for_telegram
 
-        nd.clear_github_trending_cache()
-
-        # 1. HTML 解析器测试（含未闭合 <img class="avatar"> 贡献者头像、嵌套标签、缺失语言等真实边缘场景）
-        sample_html = """
-        <html><body>
-        <article class="Box-row">
-          <h2 class="h3 lh-condensed">
-            <a href="/acme/super-agent">
-              <span class="text-normal">acme /</span> super-agent
-            </a>
-          </h2>
-          <p class="col-9 color-fg-muted my-1 pr-4">
-            Ultra-fast local <a href="https://example.test">AI</a> agent runtime in Python.
-          </p>
-          <div class="f6 color-fg-muted mt-2">
-            <span class="d-inline-block ml-0 mr-3">
-              <span itemprop="programmingLanguage">Python</span>
-            </span>
-            <a href="/acme/super-agent/stargazers"> 12,345 </a>
-            <a href="/acme/super-agent/forks"> 1,234 </a>
-            <span class="d-inline-block mr-3">
-              Built by <img class="avatar mb-1 avatar-user" src="https://avatars.githubusercontent.com/u/1">
-            </span>
-            <span class="d-inline-block float-sm-right">
-              <svg viewBox="0 0 16 16"></svg> 842 stars today
-            </span>
-          </div>
-        </article>
-        <article class="Box-row">
-          <h2 class="h3 lh-condensed">
-            <a href="/open-lab/awesome-prompts">open-lab / awesome-prompts</a>
-          </h2>
-          <div class="f6 color-fg-muted mt-2">
-            <a href="/open-lab/awesome-prompts/stargazers">3,210</a>
-            <a href="/open-lab/awesome-prompts/forks">456</a>
-            <span class="d-inline-block float-sm-right">199 stars this week</span>
-          </div>
-        </article>
-        </body></html>
-        """
-        parsed = nd.parse_github_trending_html(sample_html, since="daily", limit=10)
-        self.assertEqual(len(parsed), 2)
-        self.assertEqual(parsed[0]["full_name"], "acme/super-agent")
-        self.assertEqual(parsed[0]["stars"], 12345)
-        self.assertEqual(parsed[0]["forks"], 1234)
-        self.assertEqual(parsed[0]["period_stars"], 842)
-        self.assertEqual(parsed[0]["language"], "Python")
-        self.assertIn("AI agent runtime", parsed[0]["desc"])
-        self.assertEqual(parsed[1]["full_name"], "open-lab/awesome-prompts")
-        self.assertEqual(parsed[1]["language"], "未知")
-        self.assertEqual(parsed[1]["period_stars"], 199)
-
-        # 2. 参数归一化测试（中英周期、语言别名、主题词）
-        self.assertEqual(nd.parse_github_trending_args("/开源"), {"since": "daily", "language": "", "topic": ""})
-        self.assertEqual(
-            nd.parse_github_trending_args("/开源 py weekly"),
-            {"since": "weekly", "language": "python", "topic": ""},
-        )
-        self.assertEqual(
-            nd.parse_github_trending_args("/github 本周 c++"),
-            {"since": "weekly", "language": "c++", "topic": ""},
-        )
-        self.assertEqual(
-            nd.parse_github_trending_args("/trending 月榜 agent mcp"),
-            {"since": "monthly", "language": "", "topic": "agent mcp"},
-        )
-
-        # 3. TTL 缓存 + Search API 兜底 + GITHUB_TOKEN 注入测试
-        class _FakeResp:
-            def __init__(self, status_code: int, text: str = "", json_data=None):
-                self.status_code = status_code
-                self.text = text
-                self._json = json_data
-
-            def json(self):
-                return self._json
-
-        calls = []
-
-        class _FakeClient:
-            async def get(self, url, params=None, headers=None):
-                calls.append((url, params or {}, headers or {}))
-                if "github.com/trending" in url:
-                    if "/rust" in url:
-                        return _FakeResp(503, "Service Unavailable")
-                    return _FakeResp(200, sample_html)
-                if "api.github.com/search/repositories" in url:
-                    return _FakeResp(
-                        200,
-                        json_data={
-                            "items": [
-                                {
-                                    "full_name": "rust-org/blaze-db",
-                                    "html_url": "https://github.com/rust-org/blaze-db",
-                                    "stargazers_count": 4800,
-                                    "forks_count": 320,
-                                    "language": "Rust",
-                                    "description": "Zero-copy embedded engine",
-                                }
-                            ]
-                        },
-                    )
-                return _FakeResp(404, "")
-
-        async def run_engine_checks():
-            client = _FakeClient()
-            r1 = await nd.collect_github_trending(since="daily", limit=5, client=client)
-            self.assertEqual(r1["source_mode"], "trending")
-            self.assertFalse(r1["cached"])
-            self.assertEqual(len(r1["items"]), 2)
-            self.assertEqual(len(calls), 1)
-
-            # 第二次相同参数命中 15 分钟 TTL 缓存（0 网络请求）
-            r2 = await nd.collect_github_trending(since="daily", limit=5, client=client)
-            self.assertTrue(r2["cached"])
-            self.assertEqual(len(calls), 1)
-
-            # Trending 503 自动降级至 Search API，并注入可选 GITHUB_TOKEN
-            r3 = await nd.collect_github_trending(
-                language="rust", since="weekly", limit=5, github_token="ghp_test_token_123", client=client
-            )
-            self.assertEqual(r3["source_mode"], "search_fallback")
-            self.assertEqual(r3["items"][0]["full_name"], "rust-org/blaze-db")
-            self.assertEqual(calls[-1][2].get("Authorization"), "Bearer ghp_test_token_123")
-
-            # 指定 topic 直接走 Search API
-            r4 = await nd.collect_github_trending(topic="mcp", since="monthly", limit=5, client=client)
-            self.assertEqual(r4["source_mode"], "search")
-            self.assertEqual(len(r4["items"]), 1)
-
-            # Prompt 格式化：Telegram 带裸链接，QQ 严格无链接且保留 owner/repo
-            tg_prompt = nd.format_github_trending_for_prompt(r1, include_urls=True)
-            qq_prompt = nd.format_github_trending_for_prompt(r1, include_urls=False)
-            self.assertIn("https://github.com/acme/super-agent", tg_prompt)
-            self.assertIn("acme/super-agent", qq_prompt)
-            self.assertNotIn("https://", qq_prompt)
-
-        asyncio.run(run_engine_checks())
-
-        # 4. Una (QQ) 与 Eva (Telegram) 双端 /开源 指令 + Tool Calling + 可选定时调度测试
+        stubs = _install_bot_stubs()
+        saved_mods = {k: sys.modules.get(k) for k in stubs}
+        sys.modules.update(stubs)
+        nd = None
         try:
+            import news_digest as nd
+            import eva_service as eva_mod
+            from telegram_adapter import sanitize_for_telegram
+
+            nd.clear_github_trending_cache()
+
+            # 1. HTML 解析器测试（含未闭合 <img class="avatar"> 贡献者头像、嵌套标签、缺失语言等真实边缘场景）
+            sample_html = """
+            <html><body>
+            <article class="Box-row">
+              <h2 class="h3 lh-condensed">
+                <a href="/acme/super-agent">
+                  <span class="text-normal">acme /</span> super-agent
+                </a>
+              </h2>
+              <p class="col-9 color-fg-muted my-1 pr-4">
+                Ultra-fast local <a href="https://example.test">AI</a> agent runtime in Python.
+              </p>
+              <div class="f6 color-fg-muted mt-2">
+                <span class="d-inline-block ml-0 mr-3">
+                  <span itemprop="programmingLanguage">Python</span>
+                </span>
+                <a href="/acme/super-agent/stargazers"> 12,345 </a>
+                <a href="/acme/super-agent/forks"> 1,234 </a>
+                <span class="d-inline-block mr-3">
+                  Built by <img class="avatar mb-1 avatar-user" src="https://avatars.githubusercontent.com/u/1">
+                </span>
+                <span class="d-inline-block float-sm-right">
+                  <svg viewBox="0 0 16 16"></svg> 842 stars today
+                </span>
+              </div>
+            </article>
+            <article class="Box-row">
+              <h2 class="h3 lh-condensed">
+                <a href="/open-lab/awesome-prompts">open-lab / awesome-prompts</a>
+              </h2>
+              <div class="f6 color-fg-muted mt-2">
+                <a href="/open-lab/awesome-prompts/stargazers">3,210</a>
+                <a href="/open-lab/awesome-prompts/forks">456</a>
+                <span class="d-inline-block float-sm-right">199 stars this week</span>
+              </div>
+            </article>
+            </body></html>
+            """
+            parsed = nd.parse_github_trending_html(sample_html, since="daily", limit=10)
+            self.assertEqual(len(parsed), 2)
+            self.assertEqual(parsed[0]["full_name"], "acme/super-agent")
+            self.assertEqual(parsed[0]["stars"], 12345)
+            self.assertEqual(parsed[0]["forks"], 1234)
+            self.assertEqual(parsed[0]["period_stars"], 842)
+            self.assertEqual(parsed[0]["language"], "Python")
+            self.assertIn("AI agent runtime", parsed[0]["desc"])
+            self.assertEqual(parsed[1]["full_name"], "open-lab/awesome-prompts")
+            self.assertEqual(parsed[1]["language"], "未知")
+            self.assertEqual(parsed[1]["period_stars"], 199)
+
+            # 2. 参数归一化测试（中英周期、语言别名、主题词）
+            self.assertEqual(nd.parse_github_trending_args("/开源"), {"since": "daily", "language": "", "topic": ""})
+            self.assertEqual(
+                nd.parse_github_trending_args("/开源 py weekly"),
+                {"since": "weekly", "language": "python", "topic": ""},
+            )
+            self.assertEqual(
+                nd.parse_github_trending_args("/github 本周 c++"),
+                {"since": "weekly", "language": "c++", "topic": ""},
+            )
+            self.assertEqual(
+                nd.parse_github_trending_args("/trending 月榜 agent mcp"),
+                {"since": "monthly", "language": "", "topic": "agent mcp"},
+            )
+
+            # 3. TTL 缓存 + Search API 兜底 + GITHUB_TOKEN 注入测试
+            class _FakeResp:
+                def __init__(self, status_code: int, text: str = "", json_data=None):
+                    self.status_code = status_code
+                    self.text = text
+                    self._json = json_data
+
+                def json(self):
+                    return self._json
+
+            calls = []
+
+            class _FakeClient:
+                async def get(self, url, params=None, headers=None):
+                    calls.append((url, params or {}, headers or {}))
+                    if "github.com/trending" in url:
+                        if "/rust" in url:
+                            return _FakeResp(503, "Service Unavailable")
+                        return _FakeResp(200, sample_html)
+                    if "api.github.com/search/repositories" in url:
+                        return _FakeResp(
+                            200,
+                            json_data={
+                                "items": [
+                                    {
+                                        "full_name": "rust-org/blaze-db",
+                                        "html_url": "https://github.com/rust-org/blaze-db",
+                                        "stargazers_count": 4800,
+                                        "forks_count": 320,
+                                        "language": "Rust",
+                                        "description": "Zero-copy embedded engine",
+                                    }
+                                ]
+                            },
+                        )
+                    return _FakeResp(404, "")
+
+            async def run_engine_checks():
+                client = _FakeClient()
+                r1 = await nd.collect_github_trending(since="daily", limit=5, client=client)
+                self.assertEqual(r1["source_mode"], "trending")
+                self.assertFalse(r1["cached"])
+                self.assertEqual(len(r1["items"]), 2)
+                self.assertEqual(len(calls), 1)
+
+                # 第二次相同参数命中 15 分钟 TTL 缓存（0 网络请求）
+                r2 = await nd.collect_github_trending(since="daily", limit=5, client=client)
+                self.assertTrue(r2["cached"])
+                self.assertEqual(len(calls), 1)
+
+                # Trending 503 自动降级至 Search API，并注入可选 GITHUB_TOKEN
+                r3 = await nd.collect_github_trending(
+                    language="rust", since="weekly", limit=5, github_token="ghp_test_token_123", client=client
+                )
+                self.assertEqual(r3["source_mode"], "search_fallback")
+                self.assertEqual(r3["items"][0]["full_name"], "rust-org/blaze-db")
+                self.assertEqual(calls[-1][2].get("Authorization"), "Bearer ghp_test_token_123")
+
+                # 指定 topic 直接走 Search API
+                r4 = await nd.collect_github_trending(topic="mcp", since="monthly", limit=5, client=client)
+                self.assertEqual(r4["source_mode"], "search")
+                self.assertEqual(len(r4["items"]), 1)
+
+                # Prompt 格式化：Telegram 带裸链接，QQ 严格无链接且保留 owner/repo
+                tg_prompt = nd.format_github_trending_for_prompt(r1, include_urls=True)
+                qq_prompt = nd.format_github_trending_for_prompt(r1, include_urls=False)
+                self.assertIn("https://github.com/acme/super-agent", tg_prompt)
+                self.assertIn("acme/super-agent", qq_prompt)
+                self.assertNotIn("https://", qq_prompt)
+
+            asyncio.run(run_engine_checks())
+
+            # 4. Una (QQ) 与 Eva (Telegram) 双端 /开源 指令 + Tool Calling + 可选定时调度测试
             with tempfile.TemporaryDirectory() as tmp:
                 ns = _load_bot_namespace(pathlib.Path(tmp) / "gh_data")
                 fake_result = {
@@ -1149,276 +1154,296 @@ class TestBotCoreAndSafety(unittest.TestCase):
                 finally:
                     eva_mod.collect_github_trending = orig_eva_collect
         finally:
-            nd.clear_github_trending_cache()
+            if nd is not None:
+                nd.clear_github_trending_cache()
+            for k, prev in saved_mods.items():
+                if prev is None:
+                    sys.modules.pop(k, None)
+                else:
+                    sys.modules[k] = prev
 
     def test_twin_council_theatre_and_admin_web_console(self):
         """覆盖 Telegram /双人 同屏小剧场、偷看日记日志与轻量加密 AdminWebServer 全链路"""
         import datetime
         import json
-        import httpx
-        import eva_service as eva_mod
-        from admin_web import AdminWebServer
-        from telegram_adapter import sanitize_for_telegram
+        import urllib.request
 
-        with tempfile.TemporaryDirectory() as tmp:
-            data_dir = pathlib.Path(tmp) / "council_admin"
-            ns = _load_bot_namespace(data_dir)
-            una_rag = ns["memory_rag"]
+        stubs = _install_bot_stubs()
+        saved_mods = {k: sys.modules.get(k) for k in stubs}
+        sys.modules.update(stubs)
+        try:
+            import eva_service as eva_mod
+            from admin_web import AdminWebServer
+            from telegram_adapter import sanitize_for_telegram
 
-            # 预置 Una 独立记忆，用于验证 /双人 只读复用与偷看日记落盘
-            una_rag.save_memory(
-                "qq_owner",
-                "一直梦想做出一款极简高口碑的独立开源产品",
-                importance=5,
-                category="目标与计划",
-                feeling="Una 会一直陪着他一步步走近这个梦想。",
-                tags=["独立开发", "开源", "梦想"],
-                pinned=True,
-            )
-            una_count_before = una_rag.count_all_memories()
+            with tempfile.TemporaryDirectory() as tmp:
+                data_dir = pathlib.Path(tmp) / "council_admin"
+                ns = _load_bot_namespace(data_dir)
+                una_rag = ns["memory_rag"]
 
-            act_calls = []
+                # 预置 Una 独立记忆，用于验证 /双人 只读复用与偷看日记落盘
+                una_rag.save_memory(
+                    "qq_owner",
+                    "一直梦想做出一款极简高口碑的独立开源产品",
+                    importance=5,
+                    category="目标与计划",
+                    feeling="Una 会一直陪着他一步步走近这个梦想。",
+                    tags=["独立开发", "开源", "梦想"],
+                    pinned=True,
+                )
+                una_count_before = una_rag.count_all_memories()
 
-            async def fake_council_llm(**kwargs):
-                idx = len(act_calls)
-                act_calls.append(kwargs["messages"])
-                replies = [
-                    "操，连 6 个月现金流跑道都没算清就想裸辞？先把你那套自我感动式独立开发幻觉收起来。",
-                    "姐姐说话总是这么冲呢……不过 Una 知道你一直想做出一款属于自己的开源作品，我们先用下班两周跑出最小验证版本好不好？",
-                    "……行吧，Una 净惯着你。两周内把最小版本交出来给本小姐审，敢烂尾就等着挨批。",
-                ]
-                txt = replies[idx % len(replies)]
-                msg_obj = types.SimpleNamespace(content=txt, tool_calls=None)
-                return types.SimpleNamespace(choices=[types.SimpleNamespace(message=msg_obj)])
+                act_calls = []
 
-            eva = eva_mod.EvaService(
-                data_dir=data_dir,
-                eva_name="Eva",
-                una_name="Una",
-                user_nickname="测试主人",
-                extra_persona="",
-                llm_model="deepseek-flash",
-                safe_chat_completion=fake_council_llm,
-                api_guard=ns["api_guard"],
-                web_search=ns["web_search"],
-                read_url=ns["read_url"],
-                strip_dsml=ns["strip_dsml"],
-                save_json=ns["save_json"],
-                load_json=ns["load_json"],
-                now_cst=lambda: datetime.datetime(2026, 12, 2, 13, 0),
-                una_rag=una_rag,
-                deal_rss_feeds=[],
-                ai_news_feeds=[],
-                deal_keywords=[],
-                una_persona_getter=lambda: ns["EXTRA_PERSONA"],
-            )
-            eva.eva_rag.save_memory(
-                "tg:888",
-                "上周立下 Flag 要按时上线新版本",
-                importance=4,
-                category="目标与计划",
-                feeling="记死在账本里防他摸鱼。",
-                tags=["flag", "上线"],
-            )
+                async def fake_council_llm(**kwargs):
+                    idx = len(act_calls)
+                    act_calls.append(kwargs["messages"])
+                    replies = [
+                        "操，连 6 个月现金流跑道都没算清就想裸辞？先把你那套自我感动式独立开发幻觉收起来。",
+                        "姐姐说话总是这么冲呢……不过 Una 知道你一直想做出一款属于自己的开源作品，我们先用下班两周跑出最小验证版本好不好？",
+                        "……行吧，Una 净惯着你。两周内把最小版本交出来给本小姐审，敢烂尾就等着挨批。",
+                    ]
+                    txt = replies[idx % len(replies)]
+                    msg_obj = types.SimpleNamespace(content=txt, tool_calls=None)
+                    return types.SimpleNamespace(choices=[types.SimpleNamespace(message=msg_obj)])
 
-            # 触发一次显式偷看日记并验证 diary_peek_log.json 落盘
-            peeked = eva_mod.peek_sister_diary(
-                una_rag,
-                reader_key="eva:tg:888",
-                sister_name="Una",
-                current_text="Una 最近记了什么",
-                log_dir=data_dir,
-            )
-            self.assertGreaterEqual(len(peeked), 1)
-            peek_events = eva_mod.load_peek_events(data_dir, limit=20)
-            self.assertEqual(len(peek_events), 1)
-            self.assertEqual(peek_events[0]["reader_soul"], "eva")
-            self.assertEqual(peek_events[0]["target_soul"], "una")
-
-            # 运行 /双人 同屏小剧场 + AdminWebServer 全功能与安全校验
-            ns["_eva_service_singleton"] = eva
-
-            async def run_all():
-                # 1. /双人 指令 -> 三幕完整、无 Markdown、Una 侧只读零写入
-                theatre = await eva.handle_message("tg:888", "/双人 纠结要不要辞职全职做独立开发")
-                cleaned = sanitize_for_telegram(theatre, ns["strip_dsml"])
-                self.assertIn("【Eva · 绯红毒舌拆局】", cleaned)
-                self.assertIn("【Una · 冰蓝温柔兜底】", cleaned)
-                self.assertIn("【Eva · 嘴硬补刀收尾】", cleaned)
-                self.assertEqual(len(act_calls), 3)
-                # Act 2 system prompt 中应只读读取到 Una 的独立记忆
-                self.assertIn("极简高口碑的独立开源产品", act_calls[1][0]["content"])
-                # Una 数据库未被跨库写入
-                self.assertEqual(una_rag.count_all_memories(), una_count_before)
-
-                # 2. AdminWebServer 鉴权、CSRF、限频、CRUD、导出、热更新与真实环回 TCP
-                srv = AdminWebServer(
-                    host="127.0.0.1",
-                    port=0,
-                    password="UltraStrongTestPassword!2026",
+                eva = eva_mod.EvaService(
                     data_dir=data_dir,
-                    una_rag=una_rag,
-                    eva_rag=eva.eva_rag,
-                    eva_service=eva,
+                    eva_name="Eva",
+                    una_name="Una",
+                    user_nickname="测试主人",
+                    extra_persona="",
+                    llm_model="deepseek-flash",
+                    safe_chat_completion=fake_council_llm,
                     api_guard=ns["api_guard"],
-                    get_runtime_settings=ns["get_runtime_settings"],
-                    apply_runtime_settings=ns["apply_runtime_settings"],
-                    get_status_extra=lambda: {
-                        "qq_enabled": True,
-                        "tg_enabled": True,
-                        "tavily_configured": True,
-                        "github_token_configured": False,
-                        "llm_model": "deepseek-flash",
-                    },
+                    web_search=ns["web_search"],
+                    read_url=ns["read_url"],
+                    strip_dsml=ns["strip_dsml"],
+                    save_json=ns["save_json"],
+                    load_json=ns["load_json"],
+                    now_cst=lambda: datetime.datetime(2026, 12, 2, 13, 0),
+                    una_rag=una_rag,
+                    deal_rss_feeds=[],
+                    ai_news_feeds=[],
+                    deal_keywords=[],
+                    una_persona_getter=lambda: ns["EXTRA_PERSONA"],
+                )
+                eva.eva_rag.save_memory(
+                    "tg:888",
+                    "上周立下 Flag 要按时上线新版本",
+                    importance=4,
+                    category="目标与计划",
+                    feeling="记死在账本里防他摸鱼。",
+                    tags=["flag", "上线"],
                 )
 
-                # 未登录访问 /api/status -> 401
-                st, _, _ = await srv.handle_request("GET", "/api/status", {}, b"")
-                self.assertEqual(st, 401)
-
-                # 缺少 X-Requested-With 防 CSRF 头 -> 403
-                st, _, _ = await srv.handle_request(
-                    "POST", "/api/auth/login", {}, json.dumps({"password": "UltraStrongTestPassword!2026"}).encode()
+                # 触发一次显式偷看日记并验证 diary_peek_log.json 落盘
+                peeked = eva_mod.peek_sister_diary(
+                    una_rag,
+                    reader_key="eva:tg:888",
+                    sister_name="Una",
+                    current_text="Una 最近记了什么",
+                    log_dir=data_dir,
                 )
-                self.assertEqual(st, 403)
+                self.assertGreaterEqual(len(peeked), 1)
+                peek_events = eva_mod.load_peek_events(data_dir, limit=20)
+                self.assertEqual(len(peek_events), 1)
+                self.assertEqual(peek_events[0]["reader_soul"], "eva")
+                self.assertEqual(peek_events[0]["target_soul"], "una")
 
-                # 连续 8 次错误密码 -> 第 9 次触发 429 限频
-                for _ in range(8):
-                    st_bad, _, _ = await srv.handle_request(
+                # 运行 /双人 同屏小剧场 + AdminWebServer 全功能与安全校验
+                ns["_eva_service_singleton"] = eva
+
+                async def run_all():
+                    # 1. /双人 指令 -> 三幕完整、无 Markdown、Una 侧只读零写入
+                    theatre = await eva.handle_message("tg:888", "/双人 纠结要不要辞职全职做独立开发")
+                    cleaned = sanitize_for_telegram(theatre, ns["strip_dsml"])
+                    self.assertIn("【Eva · 绯红毒舌拆局】", cleaned)
+                    self.assertIn("【Una · 冰蓝温柔兜底】", cleaned)
+                    self.assertIn("【Eva · 嘴硬补刀收尾】", cleaned)
+                    self.assertEqual(len(act_calls), 3)
+                    # Act 2 system prompt 中应只读读取到 Una 的独立记忆
+                    self.assertIn("极简高口碑的独立开源产品", act_calls[1][0]["content"])
+                    # Una 数据库未被跨库写入
+                    self.assertEqual(una_rag.count_all_memories(), una_count_before)
+
+                    # 2. AdminWebServer 鉴权、CSRF、限频、CRUD、导出、热更新与真实环回 TCP
+                    srv = AdminWebServer(
+                        host="127.0.0.1",
+                        port=0,
+                        password="UltraStrongTestPassword!2026",
+                        data_dir=data_dir,
+                        una_rag=una_rag,
+                        eva_rag=eva.eva_rag,
+                        eva_service=eva,
+                        api_guard=ns["api_guard"],
+                        get_runtime_settings=ns["get_runtime_settings"],
+                        apply_runtime_settings=ns["apply_runtime_settings"],
+                        get_status_extra=lambda: {
+                            "qq_enabled": True,
+                            "tg_enabled": True,
+                            "tavily_configured": True,
+                            "github_token_configured": False,
+                            "llm_model": "deepseek-flash",
+                        },
+                    )
+
+                    # 未登录访问 /api/status -> 401
+                    st, _, _ = await srv.handle_request("GET", "/api/status", {}, b"")
+                    self.assertEqual(st, 401)
+
+                    # 缺少 X-Requested-With 防 CSRF 头 -> 403
+                    st, _, _ = await srv.handle_request(
+                        "POST", "/api/auth/login", {}, json.dumps({"password": "UltraStrongTestPassword!2026"}).encode()
+                    )
+                    self.assertEqual(st, 403)
+
+                    # 连续 8 次错误密码 -> 第 9 次触发 429 限频
+                    for _ in range(8):
+                        st_bad, _, _ = await srv.handle_request(
+                            "POST",
+                            "/api/auth/login",
+                            {"x-requested-with": "UnaAdmin"},
+                            json.dumps({"password": "wrong"}).encode(),
+                            client_ip="10.0.0.99",
+                        )
+                        self.assertEqual(st_bad, 401)
+                    st_rate, hdr_rate, _ = await srv.handle_request(
                         "POST",
                         "/api/auth/login",
                         {"x-requested-with": "UnaAdmin"},
                         json.dumps({"password": "wrong"}).encode(),
                         client_ip="10.0.0.99",
                     )
-                    self.assertEqual(st_bad, 401)
-                st_rate, hdr_rate, _ = await srv.handle_request(
-                    "POST",
-                    "/api/auth/login",
-                    {"x-requested-with": "UnaAdmin"},
-                    json.dumps({"password": "wrong"}).encode(),
-                    client_ip="10.0.0.99",
-                )
-                self.assertEqual(st_rate, 429)
-                self.assertIn("Retry-After", hdr_rate)
+                    self.assertEqual(st_rate, 429)
+                    self.assertIn("Retry-After", hdr_rate)
 
-                # 正确密码登录并拿到 HttpOnly Cookie
-                st_ok, hdr_ok, _ = await srv.handle_request(
-                    "POST",
-                    "/api/auth/login",
-                    {"x-requested-with": "UnaAdmin"},
-                    json.dumps({"password": "UltraStrongTestPassword!2026"}).encode(),
-                    client_ip="127.0.0.1",
-                )
-                self.assertEqual(st_ok, 200)
-                set_cookie = hdr_ok.get("Set-Cookie", "")
-                self.assertIn("HttpOnly", set_cookie)
-                self.assertIn("SameSite=Strict", set_cookie)
-                cookie_pair = set_cookie.split(";", 1)[0]
-                auth_hdrs = {"cookie": cookie_pair, "x-requested-with": "UnaAdmin"}
+                    # 正确密码登录并拿到 HttpOnly Cookie
+                    st_ok, hdr_ok, _ = await srv.handle_request(
+                        "POST",
+                        "/api/auth/login",
+                        {"x-requested-with": "UnaAdmin"},
+                        json.dumps({"password": "UltraStrongTestPassword!2026"}).encode(),
+                        client_ip="127.0.0.1",
+                    )
+                    self.assertEqual(st_ok, 200)
+                    set_cookie = hdr_ok.get("Set-Cookie", "")
+                    self.assertIn("HttpOnly", set_cookie)
+                    self.assertIn("SameSite=Strict", set_cookie)
+                    cookie_pair = set_cookie.split(";", 1)[0]
+                    auth_hdrs = {"cookie": cookie_pair, "x-requested-with": "UnaAdmin"}
 
-                # Status & Peeks 检查（绝不泄露明文密码）
-                st_s, _, body_s = await srv.handle_request("GET", "/api/status", auth_hdrs, b"")
-                self.assertEqual(st_s, 200)
-                status_obj = json.loads(body_s.decode("utf-8"))
-                self.assertEqual(status_obj["una_memories"], 1)
-                self.assertEqual(status_obj["eva_memories"], 1)
-                self.assertEqual(status_obj["peek_count"], 1)
-                self.assertNotIn("UltraStrongTestPassword", body_s.decode("utf-8"))
+                    # Status & Peeks 检查（绝不泄露明文密码）
+                    st_s, _, body_s = await srv.handle_request("GET", "/api/status", auth_hdrs, b"")
+                    self.assertEqual(st_s, 200)
+                    status_obj = json.loads(body_s.decode("utf-8"))
+                    self.assertEqual(status_obj["una_memories"], 1)
+                    self.assertEqual(status_obj["eva_memories"], 1)
+                    self.assertEqual(status_obj["peek_count"], 1)
+                    self.assertNotIn("UltraStrongTestPassword", body_s.decode("utf-8"))
 
-                # 新增 -> 编辑(重同步 FTS5) -> Pin -> 导出 -> 删除
-                st_c, _, body_c = await srv.handle_request(
-                    "POST",
-                    "/api/memories",
-                    auth_hdrs,
-                    json.dumps(
-                        {
-                            "soul": "eva",
-                            "content": "初始测试记忆条目",
-                            "importance": 4,
-                            "category": "目标与计划",
-                            "feeling": "测试心声",
-                            "tags": ["初始"],
-                            "pinned": False,
-                        }
-                    ).encode("utf-8"),
-                )
-                self.assertEqual(st_c, 200)
-                new_id = json.loads(body_c.decode("utf-8"))["item"]["id"]
+                    # 新增 -> 编辑(重同步 FTS5) -> Pin -> 导出 -> 删除
+                    st_c, _, body_c = await srv.handle_request(
+                        "POST",
+                        "/api/memories",
+                        auth_hdrs,
+                        json.dumps(
+                            {
+                                "soul": "eva",
+                                "content": "初始测试记忆条目",
+                                "importance": 4,
+                                "category": "目标与计划",
+                                "feeling": "测试心声",
+                                "tags": ["初始"],
+                                "pinned": False,
+                            }
+                        ).encode("utf-8"),
+                    )
+                    self.assertEqual(st_c, 200)
+                    new_id = json.loads(body_c.decode("utf-8"))["item"]["id"]
 
-                st_u, _, body_u = await srv.handle_request(
-                    "PUT",
-                    f"/api/memories/eva/{new_id}",
-                    auth_hdrs,
-                    json.dumps({"content": "完成量子级架构重写", "tags": ["量子重写"], "pinned": True}).encode("utf-8"),
-                )
-                self.assertEqual(st_u, 200)
-                self.assertTrue(json.loads(body_u.decode("utf-8"))["item"]["pinned"])
+                    st_u, _, body_u = await srv.handle_request(
+                        "PUT",
+                        f"/api/memories/eva/{new_id}",
+                        auth_hdrs,
+                        json.dumps({"content": "完成量子级架构重写", "tags": ["量子重写"], "pinned": True}).encode("utf-8"),
+                    )
+                    self.assertEqual(st_u, 200)
+                    self.assertTrue(json.loads(body_u.decode("utf-8"))["item"]["pinned"])
 
-                # FTS5 立即检索到编辑后的新关键词
-                st_q, _, body_q = await srv.handle_request("GET", "/api/memories?soul=eva&q=%E9%87%8F%E5%AD%90", auth_hdrs, b"")
-                self.assertEqual(st_q, 200)
-                q_items = json.loads(body_q.decode("utf-8"))["items"]
-                self.assertTrue(any(it["id"] == new_id for it in q_items))
+                    # FTS5 立即检索到编辑后的新关键词
+                    st_q, _, body_q = await srv.handle_request("GET", "/api/memories?soul=eva&q=%E9%87%8F%E5%AD%90", auth_hdrs, b"")
+                    self.assertEqual(st_q, 200)
+                    q_items = json.loads(body_q.decode("utf-8"))["items"]
+                    self.assertTrue(any(it["id"] == new_id for it in q_items))
 
-                # 导出 Markdown 与 JSON
-                st_md, hdr_md, body_md = await srv.handle_request("GET", "/api/memories/eva/export?format=md", auth_hdrs, b"")
-                self.assertEqual(st_md, 200)
-                self.assertIn("attachment", hdr_md.get("Content-Disposition", ""))
-                self.assertIn("完成量子级架构重写", body_md.decode("utf-8"))
+                    # 导出 Markdown 与 JSON
+                    st_md, hdr_md, body_md = await srv.handle_request("GET", "/api/memories/eva/export?format=md", auth_hdrs, b"")
+                    self.assertEqual(st_md, 200)
+                    self.assertIn("attachment", hdr_md.get("Content-Disposition", ""))
+                    self.assertIn("完成量子级架构重写", body_md.decode("utf-8"))
 
-                # 删除
-                st_d, _, _ = await srv.handle_request("DELETE", f"/api/memories/eva/{new_id}", auth_hdrs, b"")
-                self.assertEqual(st_d, 200)
-                self.assertIsNone(eva.eva_rag.get_memory_by_id(new_id))
+                    # 删除
+                    st_d, _, _ = await srv.handle_request("DELETE", f"/api/memories/eva/{new_id}", auth_hdrs, b"")
+                    self.assertEqual(st_d, 200)
+                    self.assertIsNone(eva.eva_rag.get_memory_by_id(new_id))
 
-                # 热更新日程与双生人设（立即同步 EvaService 与 bot.EXTRA_PERSONA）
-                st_cfg, _, body_cfg = await srv.handle_request(
-                    "POST",
-                    "/api/settings",
-                    auth_hdrs,
-                    json.dumps(
-                        {
-                            "eva_news_time": "09:15",
-                            "eva_github_trending_time": "21:30",
-                            "patrol_interval_min": 180,
-                            "eva_extra_persona": "冲刺周加倍毒舌",
-                            "una_extra_persona": "冲刺周温柔简短鼓励",
-                        }
-                    ).encode("utf-8"),
-                )
-                self.assertEqual(st_cfg, 200)
-                self.assertEqual((eva.news_hour, eva.news_min), (9, 15))
-                self.assertTrue(eva.github_trending_enabled)
-                self.assertEqual((eva.gh_hour, eva.gh_min), (21, 30))
-                self.assertEqual(eva.extra_persona, "冲刺周加倍毒舌")
-                self.assertEqual(ns["EXTRA_PERSONA"], "冲刺周温柔简短鼓励")
-                self.assertTrue((data_dir / "runtime_settings.json").exists())
+                    # 热更新日程与双生人设（立即同步 EvaService 与 bot.EXTRA_PERSONA）
+                    st_cfg, _, body_cfg = await srv.handle_request(
+                        "POST",
+                        "/api/settings",
+                        auth_hdrs,
+                        json.dumps(
+                            {
+                                "eva_news_time": "09:15",
+                                "eva_github_trending_time": "21:30",
+                                "patrol_interval_min": 180,
+                                "eva_extra_persona": "冲刺周加倍毒舌",
+                                "una_extra_persona": "冲刺周温柔简短鼓励",
+                            }
+                        ).encode("utf-8"),
+                    )
+                    self.assertEqual(st_cfg, 200)
+                    self.assertEqual((eva.news_hour, eva.news_min), (9, 15))
+                    self.assertTrue(eva.github_trending_enabled)
+                    self.assertEqual((eva.gh_hour, eva.gh_min), (21, 30))
+                    self.assertEqual(eva.extra_persona, "冲刺周加倍毒舌")
+                    self.assertEqual(ns["EXTRA_PERSONA"], "冲刺周温柔简短鼓励")
+                    self.assertTrue((data_dir / "runtime_settings.json").exists())
 
-                # 手动触发双人小剧场 API
-                st_tr, _, body_tr = await srv.handle_request(
-                    "POST",
-                    "/api/trigger",
-                    auth_hdrs,
-                    json.dumps({"action": "council", "topic": "是否开源发布 v1.2", "push": False}).encode("utf-8"),
-                )
-                self.assertEqual(st_tr, 200)
-                self.assertIn("双人同屏小剧场", json.loads(body_tr.decode("utf-8"))["output"])
+                    # 手动触发双人小剧场 API
+                    st_tr, _, body_tr = await srv.handle_request(
+                        "POST",
+                        "/api/trigger",
+                        auth_hdrs,
+                        json.dumps({"action": "council", "topic": "是否开源发布 v1.2", "push": False}).encode("utf-8"),
+                    )
+                    self.assertEqual(st_tr, 200)
+                    self.assertIn("双人同屏小剧场", json.loads(body_tr.decode("utf-8"))["output"])
 
-                # 真实本地环回 TCP 启动与健康检查
-                await srv.start()
-                try:
-                    async with httpx.AsyncClient(timeout=5) as cli:
-                        hr = await cli.get(f"http://127.0.0.1:{srv.bound_port}/api/health")
-                        self.assertEqual(hr.status_code, 200)
-                        self.assertTrue(hr.json().get("ok"))
-                        page_r = await cli.get(f"http://127.0.0.1:{srv.bound_port}/")
-                        self.assertEqual(page_r.status_code, 200)
-                        self.assertIn("Una × Eva Console", page_r.text)
-                finally:
-                    await srv.stop()
+                    # 真实本地环回 TCP 启动与健康检查（纯 stdlib urllib，零第三方依赖）
+                    await srv.start()
+                    try:
+                        def _http_get(url: str) -> tuple[int, str]:
+                            with urllib.request.urlopen(url, timeout=5) as resp:
+                                return int(resp.status), resp.read().decode("utf-8")
 
-            asyncio.run(run_all())
+                        st_h, body_h = await asyncio.to_thread(_http_get, f"http://127.0.0.1:{srv.bound_port}/api/health")
+                        self.assertEqual(st_h, 200)
+                        self.assertTrue(json.loads(body_h).get("ok"))
+                        st_p, body_p = await asyncio.to_thread(_http_get, f"http://127.0.0.1:{srv.bound_port}/")
+                        self.assertEqual(st_p, 200)
+                        self.assertIn("Una × Eva Console", body_p)
+                    finally:
+                        await srv.stop()
+
+                asyncio.run(run_all())
+        finally:
+            for k, prev in saved_mods.items():
+                if prev is None:
+                    sys.modules.pop(k, None)
+                else:
+                    sys.modules[k] = prev
 
 
 if __name__ == "__main__":
