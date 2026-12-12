@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.11-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -6,15 +6,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# 可选安装基础证书与构建依赖（若 pilk 需要源码编译）
+COPY requirements.txt pyproject.toml ./
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     gcc \
+    libc6-dev \
+    && pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r requirements.txt \
+    && apt-get purge -y --auto-remove gcc libc6-dev \
     && rm -rf /var/lib/apt/lists/*
-
-COPY requirements.txt pyproject.toml ./
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
 
 COPY bot.py core.py memory_rag.py news_digest.py telegram_adapter.py ./
 RUN mkdir -p /app/data
