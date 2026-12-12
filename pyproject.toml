@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "una-qq-bot"
-version = "1.1.0"
+version = "2.0.0"
 description = "Featherweight twin-soul 24/7 AI companions for Telegram (Eva) & QQ (Una) — isolated SQLite FTS5 RAG, sister diary peeking, vision/ASR, daily AI briefing, and on-demand community deals."
 readme = "README.md"
 license = { file = "LICENSE" }

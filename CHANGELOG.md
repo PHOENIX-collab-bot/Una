@@ -2,6 +2,17 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范与 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.0.0] - 2026-12-13
+
+### Changed (Slim-Core Architecture Overhaul)
+- **统一双魂内核（`core.py`）**：将原 `bot.py` 与 `eva_service.py` 两套重复的对话/记忆/工具循环彻底合并为单一 `SoulAgent` 引擎，Python 代码总体积净减 **~68%**（删减 6,400+ 行冗余代码），同时 **100% 兼容既有 `memories.db` / `eva_memories.db` 与 `.env`**。
+- **极简 6 命令体系 + Telegram 自动菜单**：砍掉 30+ 杂乱命令别名，只保留 `/news`、`/deals`、`/memory`、`/clear`、`/status`、`/help`（外加 TG 首次配置 `/id`）；Telegram 启动时自动调用 `setMyCommands` 注册左下角可点击菜单，记事、忘事（新增自然语言 `forget_memory` 工具）、回忆、搜索、读链接全部靠自然语言自动触发。
+- **纯按需 `/deals` 羊毛 & 精简 `08:00` 早报**：彻底取消 4 小时后台自动羊毛巡逻与遗留 SMTP 邮件推送，羊毛改为仅在用户显式点击/发送 `/deals` 时即时拉取一次；全进程仅保留 1 个轻量定时任务（每日 AI 科技早报，配置留空或 `off` 可彻底关闭）。
+
+### Removed
+- 移除手写 Web 管理后台 `admin_web.py`、独立重复模块 `eva_service.py`、热重载配置与偷看审计日志。
+- 移除 GitHub Trending HTML 爬虫与缓存、4 小时后台羊毛巡逻、SMTP 邮件提醒、23:30 深夜打卡、`/拷打`、`/账本`、`/锐评`、`/双人` 剧场与 2 张未使用的旧展示图。
+
 ## [1.1.0] - 2026-11-30
 
 ### Added
