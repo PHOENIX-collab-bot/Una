@@ -55,6 +55,7 @@ _install_stubs()
 
 import core  # noqa: E402
 import news_digest  # noqa: E402
+import wild_modes  # noqa: E402
 from memory_rag import MemoryRAGStore  # noqa: E402
 from telegram_adapter import (  # noqa: E402
     TELEGRAM_BOT_COMMANDS,
@@ -295,11 +296,14 @@ class TestTelegramAdapter(unittest.TestCase):
 
             adapter.api_post = _fake_post  # type: ignore
 
-            # 自动注册 6 个菜单命令（含 /deals）
+            # 自动注册 8 个菜单命令（含 /deals /cat /debate）
             self.assertTrue(await adapter.register_bot_commands())
             self.assertEqual(calls[0][0], "setMyCommands")
-            self.assertEqual([c["command"] for c in calls[0][1]["commands"]], [c["command"] for c in TELEGRAM_BOT_COMMANDS])
-            self.assertIn("deals", [c["command"] for c in calls[0][1]["commands"]])
+            reg_cmds = [c["command"] for c in calls[0][1]["commands"]]
+            self.assertEqual(reg_cmds, [c["command"] for c in TELEGRAM_BOT_COMMANDS])
+            self.assertEqual(len(reg_cmds), 8)
+            for req_cmd in ("deals", "cat", "debate"):
+                self.assertIn(req_cmd, reg_cmds)
 
             # 被拉入群聊自动退群
             await adapter.handle_update(
@@ -314,6 +318,175 @@ class TestTelegramAdapter(unittest.TestCase):
             # 白名单私聊放行
             await adapter.handle_update({"message": {"chat": {"id": 42, "type": "private"}, "from": {"id": 42}, "text": "/deals"}})
             dummy_agent.handle_message.assert_awaited_once()
+
+        asyncio.run(_run())
+
+
+class TestWildModes(unittest.TestCase):
+    def test_cyber_cat_forage_and_stray_scheduler(self):
+        async def _run():
+            with tempfile.TemporaryDirectory() as td:
+                td_path = Path(td)
+                eva_rag = MemoryRAGStore(td_path / "eva_memories.db", bot_name="Eva", user_nickname="测试者")
+                llm_mock = AsyncMock(
+                    side_effect=[
+                        _fake_llm_resp("路过赛博垃圾场顺手叼回来的怪仓库 https://github.com/weird/toy"),
+                        _fake_llm_resp("散养随机空降奇珍 https://en.wikipedia.org/wiki/Oddity"),
+                    ]
+                )
+                eva = core.SoulAgent(
+                    soul_kind="eva",
+                    name="Eva",
+                    sister_name="Una",
+                    user_nickname="测试者",
+                    extra_persona="",
+                    rag=eva_rag,
+                    sister_rag=None,
+                    state_file=td_path / "eva_state.json",
+                    llm_model="deepseek-flash",
+                    safe_chat_completion=llm_mock,
+                    api_guard=core.ApiSafetyGuard(),
+                    tavily_key="",
+                    ai_news_feeds=[],
+                    deal_rss_feeds=[],
+                    deal_keywords=[],
+                    cat_enabled=True,
+                )
+
+                fake_curio1 = {
+                    "source": "GitHub 冷门怪仓库 (esolang)",
+                    "title": "weird/toy (12★ · Rust)",
+                    "url": "https://github.com/weird/toy",
+                    "summary": "A bizarre terminal toy.",
+                    "key": "https://github.com/weird/toy",
+                }
+                with patch.object(wild_modes, "forage_one_curio", AsyncMock(return_value=fake_curio1)):
+                    reply = await eva.handle_message("tg:42", "/cat")
+                self.assertIn("赛博垃圾场", reply)
+                self.assertIn("https://github.com/weird/toy", eva.state["cat_seen"])
+
+                # 散养随机计划：同一天命中后绝不重复推送
+                pushed: list[str] = []
+
+                async def _push(txt: str) -> bool:
+                    pushed.append(txt)
+                    return True
+
+                fake_curio2 = {
+                    "source": "Wikipedia 冷门词条 (EN)",
+                    "title": "Oddity",
+                    "url": "https://en.wikipedia.org/wiki/Oddity",
+                    "summary": "A strange historical footnote.",
+                    "key": "https://en.wikipedia.org/wiki/Oddity",
+                }
+                t_day = datetime.datetime(2026, 12, 13, 15, 0, tzinfo=datetime.timezone(datetime.timedelta(hours=8)))
+                eva.state["cat_plan"] = {"date": "2026-12-13", "will_drop": True, "minute_of_day": 14 * 60, "done": False}
+                with patch.object(wild_modes, "forage_one_curio", AsyncMock(return_value=fake_curio2)):
+                    self.assertTrue(await wild_modes.maybe_run_cat_tick(eva, "tg:42", _push, t_day))
+                    self.assertFalse(await wild_modes.maybe_run_cat_tick(eva, "tg:42", _push, t_day))
+                self.assertEqual(len(pushed), 1)
+                self.assertIn("随机空降", pushed[0])
+
+        asyncio.run(_run())
+
+    def test_echo_chamber_debate_3_rounds_early_stop_ttl_and_ambush(self):
+        async def _run():
+            with tempfile.TemporaryDirectory() as td:
+                td_path = Path(td)
+                una_rag = MemoryRAGStore(td_path / "memories.db", bot_name="Una", user_nickname="测试者")
+                eva_rag = MemoryRAGStore(td_path / "eva_memories.db", bot_name="Eva", user_nickname="测试者")
+                una_rag.save_memory("qq:1", "坚信熬夜肝代码效率最高", importance=4, category="偏好与习惯", tags=["熬夜"])
+
+                llm_mock = AsyncMock(
+                    side_effect=[
+                        # 1. 无参 /debate 记忆挖靶 JSON
+                        _fake_llm_resp('{"belief": "熬夜肝代码效率最高", "search_query": "sleep deprivation coding bugs"}'),
+                        # 2. 第 1 回合开炮
+                        _fake_llm_resp("睡眠剥夺会让缺陷率飙升，别拿肾上腺素当效率！"),
+                        # 3. 第 2 回合反杀
+                        _fake_llm_resp("你举的只是幸存者偏差，隔天返工时间怎么不算？"),
+                        # 4. 第 3 回合加压
+                        _fake_llm_resp("最后一次机会，拿出长期产出而非单晚爽感的证据！"),
+                        # 5. Una 冷酷逻辑裁判终审（含破茧洞见）
+                        _fake_llm_resp(
+                            "谬误拆解：主人犯了幸存者偏差，Eva 略微忽略了深夜无打扰环境的客观增益。\n"
+                            "认知抗压评分：78/100，能自洽但证据偏单薄。\n"
+                            "破茧洞见：深夜高效源于无打扰而非睡眠剥夺，应把深度块前移至白天。"
+                        ),
+                        # 6. 带参 /debate 开炮 + 提前 /stop 结案
+                        _fake_llm_resp("谁说完美主义更好？先发粗糙版才能拿到真实反馈。"),
+                        _fake_llm_resp("谬误拆解：提前休战。\n认知抗压评分：70/100。\n破茧洞见：小步快跑胜过闭门造车。"),
+                        # 7. 每周低频突袭
+                        _fake_llm_resp('{"belief": "多任务并行效率更高", "search_query": "multitasking productivity loss"}'),
+                        _fake_llm_resp("突袭开火：认知切换税会吃掉你 40% 的有效工时！"),
+                    ]
+                )
+                eva = core.SoulAgent(
+                    soul_kind="eva",
+                    name="Eva",
+                    sister_name="Una",
+                    user_nickname="测试者",
+                    extra_persona="",
+                    rag=eva_rag,
+                    sister_rag=una_rag,
+                    state_file=td_path / "eva_state.json",
+                    llm_model="deepseek-flash",
+                    safe_chat_completion=llm_mock,
+                    api_guard=core.ApiSafetyGuard(),
+                    tavily_key="",
+                    ai_news_feeds=[],
+                    deal_rss_feeds=[],
+                    deal_keywords=[],
+                    debate_ambush_enabled=True,
+                )
+
+                with patch.object(core, "web_search", AsyncMock(return_value="[1] Sleep study shows higher bug rate")):
+                    r1 = await eva.handle_message("tg:42", "/debate")
+                self.assertIn("第 1/3 回合", r1)
+                self.assertIsNotNone(wild_modes.get_active_debate(eva, "tg:42"))
+
+                r2 = await eva.handle_message("tg:42", "可是半夜没人打扰思路最连贯啊")
+                self.assertIn("第 2/3 回合", r2)
+
+                r3 = await eva.handle_message("tg:42", "我昨晚两小时就把重构写完了")
+                self.assertIn("第 3/3 回合", r3)
+
+                verdict = await eva.handle_message("tg:42", "好吧，其实主要是白天消息太碎")
+                self.assertIn("Una 逻辑终审裁决", verdict)
+                self.assertIsNone(wild_modes.get_active_debate(eva, "tg:42"))
+                # 验证破茧洞见已自动沉淀入长期记忆
+                self.assertEqual(eva_rag.count_memories("tg:42"), 1)
+
+                # 显式观点 + /stop 提前结案 + 20 分钟超时自动清除
+                with patch.object(core, "web_search", AsyncMock(return_value="[1] Iterate fast")):
+                    await eva.handle_message("tg:42", "/debate 必须做到完美再发布")
+                early = await eva.handle_message("tg:42", "/stop")
+                self.assertIn("Una 逻辑终审裁决", early)
+                self.assertIsNone(wild_modes.get_active_debate(eva, "tg:42"))
+
+                eva.state["active_debate"]["tg:42"] = {"topic": "stale", "round": 0, "updated_at": 1.0}
+                self.assertIsNone(wild_modes.get_active_debate(eva, "tg:42"))
+
+                # 每周低频突袭：同一周只触发一次，且自动进入对线态
+                pushed: list[str] = []
+
+                async def _push(txt: str) -> bool:
+                    pushed.append(txt)
+                    return True
+
+                t_eve = datetime.datetime(2026, 12, 13, 20, 0, tzinfo=datetime.timezone(datetime.timedelta(hours=8)))
+                iso_y, iso_w, _ = t_eve.isocalendar()
+                eva.state["ambush_plan"] = {
+                    "week": f"{iso_y}-W{iso_w:02d}",
+                    "weekday": t_eve.weekday(),
+                    "minute_of_day": 19 * 60,
+                    "done": False,
+                }
+                with patch.object(core, "web_search", AsyncMock(return_value="[1] Context switching cost")):
+                    self.assertTrue(await wild_modes.maybe_run_debate_ambush_tick(eva, "tg:42", _push, t_eve))
+                    self.assertFalse(await wild_modes.maybe_run_debate_ambush_tick(eva, "tg:42", _push, t_eve))
+                self.assertEqual(len(pushed), 1)
+                self.assertIsNotNone(wild_modes.get_active_debate(eva, "tg:42"))
 
         asyncio.run(_run())
 

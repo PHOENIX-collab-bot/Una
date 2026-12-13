@@ -20,6 +20,15 @@ import httpx
 
 from memory_rag import MemoryRAGStore
 from news_digest import collect_daily_ai_news, collect_deals
+from wild_modes import (
+    continue_debate,
+    forage_one_curio,
+    get_active_debate,
+    maybe_run_cat_tick,
+    maybe_run_debate_ambush_tick,
+    run_cat_forage,
+    start_debate,
+)
 
 try:
     from ddgs import DDGS
@@ -535,6 +544,8 @@ class SoulAgent:
         deal_rss_feeds: list[str],
         deal_keywords: list[str],
         news_time_str: str = "08:00",
+        cat_enabled: bool = False,
+        debate_ambush_enabled: bool = False,
         started_at: float = 0.0,
     ):
         self.soul_kind = soul_kind  # "una" | "eva"
@@ -555,6 +566,8 @@ class SoulAgent:
         self.deal_rss_feeds = list(deal_rss_feeds)
         self.deal_keywords = list(deal_keywords)
         self.news_time_str = "" if (news_time_str or "").strip().lower() in ("", "off", "false", "none", "0") else news_time_str.strip()
+        self.cat_enabled = bool(cat_enabled)
+        self.debate_ambush_enabled = bool(debate_ambush_enabled)
         self.started_at = started_at or time.time()
 
         self.state = load_json(self.state_file, {"history": {}, "diary": {}, "last_news_date": ""})
@@ -563,6 +576,15 @@ class SoulAgent:
         self.state.setdefault("last_news_date", "")
         self.locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
         self.backfill_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+
+    def save_state(self):
+        save_json(self.state_file, self.state)
+
+    def clean_reply(self, text: str) -> str:
+        return strip_dsml(text)
+
+    async def run_web_search(self, query: str) -> str:
+        return await web_search(query, tavily_key=self.tavily_key)
 
     def _tools_schema(self) -> list[dict]:
         return [
@@ -639,6 +661,14 @@ class SoulAgent:
                         "properties": {"query": {"type": "string", "description": "要删除的记忆编号（如 8）或核心关键词"}},
                         "required": ["query"],
                     },
+                },
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "cat_forage",
+                    "description": "当对方让你出门拾荒、去冷门互联网角落随便捡个奇怪好玩的东西回来时调用。",
+                    "parameters": {"type": "object", "properties": {}, "required": []},
                 },
             },
         ]
@@ -736,6 +766,16 @@ class SoulAgent:
             if deleted:
                 return f"已从长期记忆中删除 #{deleted['id']}「{deleted['content']}」。"
             return "未在长期记忆中找到匹配条目。"
+        if name == "cat_forage":
+            seen = self.state.setdefault("cat_seen", [])
+            item = await forage_one_curio(self.soul_kind, seen)
+            if not item:
+                return "刚逛了一圈冷门角落，暂时空爪而归。"
+            seen.append(item["key"])
+            self.state["cat_seen"] = seen[-150:]
+            self.save_state()
+            url_part = f" | 链接：{item['url']}" if (self.allow_urls and item.get("url")) else ""
+            return f"【拾荒奇珍】来源：{item['source']} | 标题：{item['title']} | 摘要：{item['summary']}{url_part}"
         return "未知工具。"
 
     def _build_user_content(self, text: str, image_data_urls: list[str] | None, is_voice: bool):
@@ -894,9 +934,11 @@ class SoulAgent:
 
     def format_help(self) -> str:
         return (
-            f"{self.name} 极简指南（日常聊天、看图、语音、记事、忘事、搜资料、读链接直接说话即可）：\n"
+            f"{self.name} 极简指南（聊天、看图、语音、记事、忘事、搜资料、读链接直接说话即可）：\n"
             f"/news - 立即获取今日 AI 科技早报\n"
-            f"/deals - 手动拉取一次社区羊毛（按需触发，绝不后台刷屏）\n"
+            f"/deals - 手动拉取一次社区羊毛（按需触发）\n"
+            f"/cat - 派赛博流浪猫去冷门深海叼 1 件奇珍回家\n"
+            f"/debate [观点] - 开启反算法回音室 3 回合爆破对线（留空自动挖记忆靶子，对线中 /stop 提前请裁判结案）\n"
             f"/memory - 翻看 {self.name} 的长期记忆本\n"
             f"/clear - 清空当前短期对话（长期记忆不丢）\n"
             f"/status - 查看运行状态与今日调用额度\n"
@@ -909,11 +951,14 @@ class SoulAgent:
         h, rem = divmod(rem, 3600)
         sister_cnt = self.sister_rag.count_all_memories() if self.sister_rag is not None else 0
         news_cfg = f"每日 {self.news_time_str}" if (self.is_eva and self.news_time_str) else "仅按需 /news"
+        cat_cfg = "散养随机空降 + /cat" if self.cat_enabled else "仅按需 /cat"
+        debate_cfg = "每周随机突袭 + /debate" if self.debate_ambush_enabled else "仅按需 /debate"
         return (
             f"{self.name} 运行状态：\n"
             f"- 稳定在线：{d}天 {h}小时 {rem // 60}分 | 内存：{get_process_memory_mb()} MB\n"
             f"- {self.name} 长期记忆：{self.rag.count_memories(user_id)} 条 | {self.sister_name} 独立库：{sister_cnt} 条\n"
-            f"- 早报策略：{news_cfg} | 羊毛策略：仅手动 /deals\n"
+            f"- 早报：{news_cfg} | 羊毛：仅手动 /deals\n"
+            f"- 流浪猫：{cat_cfg} | 回音室爆破：{debate_cfg}\n"
             f"- 今日 API 调用：{len(self.api_guard.day_calls)} / {self.api_guard.max_per_day} 次"
         )
 
@@ -962,7 +1007,8 @@ class SoulAgent:
                 return self.format_status(user_id)
             if cmd == "/clear":
                 self.state["history"].pop(user_id, None)
-                save_json(self.state_file, self.state)
+                self.state.setdefault("active_debate", {}).pop(user_id, None)
+                self.save_state()
                 return "行，刚那段对话清掉了，账本里的旧账可一条没删。" if self.is_eva else f"嗯，{self.name}把刚才这段对话先轻轻合上啦，长期记忆一点都不会忘的。"
             if cmd == "/memory":
                 return self.format_memory_overview(user_id)
@@ -970,11 +1016,23 @@ class SoulAgent:
                 return await self.build_news_digest(user_id)
             if cmd == "/deals":
                 return await self.build_deals_digest(user_id)
+            if cmd == "/cat":
+                return await run_cat_forage(self, user_id, autonomous=False)
+            if cmd == "/debate":
+                topic = text[len(cmd) :].strip()
+                return await start_debate(self, user_id, topic, ambush=False)
+            if cmd == "/stop":
+                if get_active_debate(self, user_id) is not None:
+                    return await continue_debate(self, user_id, "/stop")
+                return "当前没有进行中的爆破辩论。" if self.is_eva else f"眼下没有正在进行的辩论呢，想试的话发 /debate 就好。"
+
+            if get_active_debate(self, user_id) is not None:
+                return await continue_debate(self, user_id, text)
 
             return await self.chat(user_id, text)
 
     async def run_daily_news_tick(self, owner_uid: str, push_fn: Callable[[str], Awaitable[bool]]) -> bool:
-        """唯一后台定时任务：每日固定时间推送 AI 科技早报（配置留空则完全关闭）"""
+        """每日固定时间推送 AI 科技早报（配置留空则关闭）"""
         if not self.news_time_str or not owner_uid:
             return False
         t = now_cst()
@@ -986,23 +1044,33 @@ class SoulAgent:
         if not (0 <= delta <= 15):
             return False
         self.state["last_news_date"] = today
-        save_json(self.state_file, self.state)
+        self.save_state()
         briefing = await self.build_news_digest(owner_uid)
         if briefing:
             return await push_fn(briefing)
         return False
 
-    async def daily_news_scheduler_loop(self, owner_uid_getter: Callable[[], str], push_fn: Callable[[str], Awaitable[bool]]):
-        if not self.news_time_str:
+    async def scheduler_loop(self, owner_uid_getter: Callable[[], str], push_fn: Callable[[str], Awaitable[bool]]):
+        """统一极轻单循环调度：每日早报 + 散养赛博流浪猫 + 每周低频回音室突袭"""
+        if not (self.news_time_str or self.cat_enabled or self.debate_ambush_enabled):
             return
         await asyncio.sleep(8)
         while True:
             try:
                 uid = owner_uid_getter()
                 if uid:
-                    await self.run_daily_news_tick(uid, push_fn)
+                    t = now_cst()
+                    if self.news_time_str:
+                        await self.run_daily_news_tick(uid, push_fn)
+                    if self.cat_enabled:
+                        await maybe_run_cat_tick(self, uid, push_fn, t)
+                    if self.debate_ambush_enabled:
+                        await maybe_run_debate_ambush_tick(self, uid, push_fn, t)
             except asyncio.CancelledError:
                 raise
             except Exception as e:
-                print(f"[NEWS SCHED ERR] {e}")
+                print(f"[SCHED ERR] {e}")
             await asyncio.sleep(60)
+
+    async def daily_news_scheduler_loop(self, owner_uid_getter: Callable[[], str], push_fn: Callable[[str], Awaitable[bool]]):
+        await self.scheduler_loop(owner_uid_getter, push_fn)

@@ -16,7 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get purge -y --auto-remove gcc libc6-dev \
     && rm -rf /var/lib/apt/lists/*
 
-COPY bot.py core.py memory_rag.py news_digest.py telegram_adapter.py ./
+COPY bot.py core.py memory_rag.py news_digest.py telegram_adapter.py wild_modes.py ./
 RUN mkdir -p /app/data
 
 VOLUME ["/app/data"]

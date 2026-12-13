@@ -54,6 +54,17 @@ def _parse_int_set(raw: str) -> set[int]:
     return {int(p.strip()) for p in (raw or "").split(",") if p.strip().lstrip("-").isdigit()}
 
 
+def _env_bool(name: str, default: bool) -> bool:
+    raw = os.getenv(name, "").strip().lower()
+    if not raw:
+        return default
+    if raw in ("1", "true", "yes", "on"):
+        return True
+    if raw in ("0", "false", "no", "off"):
+        return False
+    return default
+
+
 def _split_csv(raw: str, lower: bool = False) -> list[str]:
     out = [x.strip() for x in (raw or "").split(",") if x.strip()]
     return [x.lower() for x in out] if lower else out
@@ -83,6 +94,8 @@ EVA_NAME = os.getenv("EVA_NAME", "Eva").strip() or "Eva"
 EVA_USER_NICKNAME = os.getenv("EVA_USER_NICKNAME", "").strip() or USER_NICKNAME
 EVA_EXTRA_PERSONA = os.getenv("EVA_EXTRA_PERSONA", "").strip()
 EVA_NEWS_TIME = os.getenv("EVA_NEWS_TIME", "08:00").strip()
+EVA_CAT_ENABLED = _env_bool("EVA_CAT_ENABLED", True)
+EVA_DEBATE_AMBUSH = _env_bool("EVA_DEBATE_AMBUSH", True)
 
 AI_NEWS_FEEDS = _split_csv(os.getenv("AI_NEWS_FEEDS", ""))
 RSS_FEEDS = _split_csv(os.getenv("RSS_FEEDS", ""))
@@ -170,6 +183,8 @@ eva_agent = SoulAgent(
     deal_rss_feeds=RSS_FEEDS,
     deal_keywords=DEAL_KEYWORDS,
     news_time_str=EVA_NEWS_TIME,
+    cat_enabled=EVA_CAT_ENABLED,
+    debate_ambush_enabled=EVA_DEBATE_AMBUSH,
     started_at=STARTED_AT,
 )
 

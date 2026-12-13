@@ -10,10 +10,12 @@ _URL_RE = re.compile(r"https?://[^\s<>)\]]+")
 _BOT_TOKEN_IN_URL_RE = re.compile(r"(bot)\d+:[A-Za-z0-9_-]{20,}")
 _TG_CMD_MENTION_RE = re.compile(r"^(/[^\s@]+)@([A-Za-z0-9_]{3,})(?=\s|$)")
 
-# 启动时自动注册到 Telegram 左下角 "/" 菜单（让 /deals 羊毛等变成可点击选项）
+# 启动时自动注册到 Telegram 左下角 "/" 菜单（8 个精简可点击选项）
 TELEGRAM_BOT_COMMANDS = [
     {"command": "news", "description": "立即生成今日 AI 科技早报"},
     {"command": "deals", "description": "按需拉取一次社区羊毛与优惠"},
+    {"command": "cat", "description": "派赛博流浪猫去冷门角落拾荒"},
+    {"command": "debate", "description": "反算法回音室 3 回合爆破对线"},
     {"command": "memory", "description": "查看 Eva 的独立记忆本"},
     {"command": "clear", "description": "清空当前短期对话（记忆不丢）"},
     {"command": "status", "description": "查看运行状态与今日调用额度"},
@@ -335,7 +337,7 @@ class TelegramBotAdapter:
         print(f"[READY:TG] {label} 已上线（白名单：{len(self.allowed_user_ids)} 人 | 菜单已注册）")
 
         owner_uid = lambda: f"tg:{self.push_chat_id}" if self.push_chat_id is not None else ""
-        scheduler_task = asyncio.create_task(self.agent.daily_news_scheduler_loop(owner_uid, self.push_to_owner))
+        scheduler_task = asyncio.create_task(self.agent.scheduler_loop(owner_uid, self.push_to_owner))
         backoff = 2
         try:
             while True:
