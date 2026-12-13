@@ -2,6 +2,18 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范与 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [2.1.0] - 2026-12-13
+
+### Added
+- **反算法破茧双引擎（`wild_modes.py`，零新增第三方依赖）**：
+  - **#13 赛博流浪猫拾荒（`/cat` + 自然语言 `cat_forage` 工具）**：并发接入 4 个免 Key 真冷门深海源（Wikipedia 中/英随机摘要、GitHub `3–80★` 怪仓库、ArXiv 跨界冷门论文、Show HN 小众独立作品），支持双魂偏食权重、150 条历史去重，以及 Telegram 端白天（10:30–21:30）每日 65% 概率确定性随机空降（`EVA_CAT_ENABLED=true/false`）。
+  - **#18 反算法回音室爆破器（`/debate [观点]` + `/stop`）**：支持显式观点或无参自动只读扫描双记忆库挖靶子，调用 `web_search` 拉取真实反方论据发起 180° 开火；内置 **3 回合有限死斗状态机**、随时 `/stop` 提前结案与 20 分钟自动超时散场；终局召唤 **Una 冷酷逻辑裁判**点名拆解双方逻辑谬误、打出认知抗压分并自动沉淀「破茧洞见」入长期记忆；支持 TG 每周低频傍晚突袭（`EVA_DEBATE_AMBUSH=true/false`）。
+- **Telegram 自动菜单升级为 8 命令**：启动自动注册 `/cat`、`/debate`、`/news`、`/deals`、`/memory`、`/clear`、`/status`、`/help`。
+- **全新高饱和 Split-Clash 双视觉与前端重塑（`web/`）**：重绘绯红熔金 × 炽电冰钴断裂双界主视觉（同步刷新 `docs/assets/banner.jpg`、`web/assets/una-eva-banner.jpg`、`web/favicon.svg` 与 `docs/assets/architecture.svg`），全面重写官网为整页氛围翻转 + `/cat` 抽盲盒、`/debate` 3 回合含 Una 裁判终审、姐妹偷看日记 3 合 1 可玩剧场（EN 默认 / 中文 / 日本語）。
+
+### Changed & Removed
+- **全仓文档大清洗**：精简为顶配双语文档（`README.md` 英文默认 + `README.zh-CN.md`），彻底删除旧日/阿语 README、未引用旧图与所有已淘汰旧功能残影，同步更新 `docs/ARCHITECTURE.md`、`docs/DEPLOYMENT.md`、`docs/AGENT_DEPLOY.md` 与 `AGENTS.md`。
+
 ## [2.0.0] - 2026-12-13
 
 ### Changed (Slim-Core Architecture Overhaul)
