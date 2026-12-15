@@ -11,23 +11,22 @@
   <meta property="og:description" content="One featherweight process. Two opposing minds. Zero echo chambers." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://myuna.ggff.net" />
-  <meta property="og:image" content="https://myuna.ggff.net/assets/una-eva-banner.jpg?v=20261213b" />
-  <meta name="theme-color" content="#06070B" />
-  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261213b" />
+  <meta property="og:image" content="https://myuna.ggff.net/assets/una-eva-banner.jpg?v=20261215a" />
+  <meta name="theme-color" content="#0D0812" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261215a" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700;800&family=Noto+Sans+SC:wght@400;500;700;800&family=Playfair+Display:ital,wght@0,700;1,700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261213b" />
+  <link rel="stylesheet" href="styles.css?v=20261215a" />
 </head>
 <body>
   <a class="skip-link" href="#main-content" data-i18n="skip_link">Skip to content</a>
 
-  <!-- Dynamic Split-Clash Atmospheric Backdrop -->
+  <!-- Real-Time Interactive WebGL Dual-Fluid + Energy Rift Ocean (with Rich Non-Black Fallback) -->
   <div class="clash-atmosphere" aria-hidden="true">
-    <div class="aura aura-eva"></div>
-    <div class="aura aura-una"></div>
-    <div class="rift-beam"></div>
-    <div class="grid-veil"></div>
+    <div class="fallback-ocean"></div>
+    <canvas id="clashCanvas" class="clash-canvas"></canvas>
+    <div class="atmosphere-vignette"></div>
   </div>
 
   <!-- Top Navigation -->
@@ -50,6 +49,11 @@
       </nav>
 
       <div class="header-actions">
+        <button type="button" class="motion-toggle" id="btnMotionToggle" aria-pressed="false" title="Pause or resume living fluid backdrop">
+          <svg class="icon-pause" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          <svg class="icon-play" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span id="motionToggleLabel" data-i18n="motion_pause">Pause Fluid</span>
+        </button>
         <div class="lang-switch" role="group" aria-label="Language switcher">
           <button type="button" class="lang-btn is-active" data-lang="en" lang="en" title="English">EN</button>
           <button type="button" class="lang-btn" data-lang="zh" lang="zh-CN" title="简体中文">中文</button>
@@ -64,10 +68,10 @@
   </header>
 
   <main id="main-content">
-    <!-- SECTION 1: MONUMENTAL SPLIT-CLASH HERO -->
+    <!-- SECTION 1: CENTER-AXIS FRAMELESS CINEMA WIDESCREEN HERO -->
     <section class="hero-section" id="top">
-      <div class="wrap hero-grid">
-        <div class="hero-copy">
+      <div class="wrap hero-cinema-wrap">
+        <div class="hero-crown">
           <div class="eyebrow-pill">
             <span class="pulse-dot" aria-hidden="true"></span>
             <span data-i18n="hero_eyebrow">ANTI-ALGORITHM TWIN ENGINE · SLIM-CORE v2.1</span>
@@ -80,8 +84,41 @@
           <p class="hero-lead" data-i18n="hero_lead">
             One featherweight Python process runs two isolated minds — rebellious crimson Eva on Telegram and steadfast cobalt Una on QQ — equipped with a stray Cyber-Cat Forager and a 3-round Echo-Chamber Buster.
           </p>
+        </div>
 
-          <!-- Interactive Full-Page Soul Atmosphere Flip -->
+        <!-- Frameless Widescreen Cinema Key-Art Merging Into the Live Fluid Ocean (Zero Caption) -->
+        <div class="hero-cinema-stage" id="heroStage">
+          <div class="cinema-halo" aria-hidden="true"></div>
+          <div class="cinema-art-mask">
+            <img
+              src="assets/una-eva-banner.jpg?v=20261215a"
+              alt="Eva in vivid crimson and molten gold on the left clashing across a luminous rift against Una in electric cobalt on the right"
+              class="stage-art"
+              width="1376"
+              height="768"
+              decoding="async"
+              fetchpriority="high"
+            />
+            <div class="cinema-rift-glint" aria-hidden="true"></div>
+          </div>
+
+          <!-- Left & Right Interactive Wings Steering the WebGL Fluid Ocean -->
+          <button type="button" class="stage-hotspot hotspot-eva" data-set-soul="eva" data-hover-soul="eva" aria-label="Focus Eva — Vivid Crimson Telegram Persona">
+            <span class="hotspot-tag tag-eva">
+              <span class="tag-kicker">TELEGRAM · PRIMARY</span>
+              <span class="tag-name">EVA</span>
+            </span>
+          </button>
+          <button type="button" class="stage-hotspot hotspot-una" data-set-soul="una" data-hover-soul="una" aria-label="Focus Una — Electric Cobalt QQ Persona">
+            <span class="hotspot-tag tag-una">
+              <span class="tag-kicker">QQ C2C · COMPANION</span>
+              <span class="tag-name">UNA</span>
+            </span>
+          </button>
+        </div>
+
+        <!-- Floating Refractive Glass Command Dock -->
+        <div class="hero-command-dock glass-card" data-specular="clash">
           <div class="soul-switcher" role="group" aria-label="Switch active soul atmosphere">
             <button type="button" class="soul-pill soul-pill-eva" data-set-soul="eva" aria-pressed="false">
               <span class="pill-dot dot-eva" aria-hidden="true"></span>
@@ -97,79 +134,53 @@
             </button>
           </div>
 
+          <div class="dock-sep" aria-hidden="true"></div>
+
           <div class="hero-cta-row">
             <a class="btn-primary" href="#engine">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
               <span data-i18n="cta_play">Play Anti-Algorithm Engine</span>
             </a>
             <a class="btn-secondary" href="#deploy">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
               <span data-i18n="cta_deploy">5-Min Deploy</span>
             </a>
           </div>
-
-          <div class="hero-facts" aria-label="Key architectural facts">
-            <div class="fact-item">
-              <span class="fact-num">2</span>
-              <span class="fact-label" data-i18n="fact_vaults">Isolated SQLite FTS5 Vaults</span>
-            </div>
-            <div class="fact-divider" aria-hidden="true"></div>
-            <div class="fact-item">
-              <span class="fact-num">6</span>
-              <span class="fact-label" data-i18n="fact_modules">Zero-Bloat Python Modules</span>
-            </div>
-            <div class="fact-divider" aria-hidden="true"></div>
-            <div class="fact-item">
-              <span class="fact-num">8</span>
-              <span class="fact-label" data-i18n="fact_cmds">Telegram Auto-Menu Commands</span>
-            </div>
-          </div>
         </div>
 
-        <!-- Interactive Visual Key-Art Stage (Zero Captions Underneath) -->
-        <div class="hero-stage" id="heroStage">
-          <div class="stage-frame">
-            <img
-              src="assets/una-eva-banner.jpg?v=20261213b"
-              alt="Eva in vivid crimson and molten gold on the left clashing across a luminous rift against Una in electric cobalt on the right"
-              class="stage-art"
-              width="1376"
-              height="768"
-              decoding="async"
-              fetchpriority="high"
-            />
-            <div class="stage-rift-flash" aria-hidden="true"></div>
-            <button type="button" class="stage-hotspot hotspot-eva" data-set-soul="eva" aria-label="Focus Eva — Vivid Crimson Telegram Persona">
-              <span class="hotspot-tag tag-eva">
-                <span class="tag-kicker">TELEGRAM · PRIMARY</span>
-                <span class="tag-name">EVA</span>
-              </span>
-            </button>
-            <button type="button" class="stage-hotspot hotspot-una" data-set-soul="una" aria-label="Focus Una — Electric Cobalt QQ Persona">
-              <span class="hotspot-tag tag-una">
-                <span class="tag-kicker">QQ C2C · COMPANION</span>
-                <span class="tag-name">UNA</span>
-              </span>
-            </button>
+        <div class="hero-facts" aria-label="Key architectural facts">
+          <div class="fact-item">
+            <span class="fact-num">2</span>
+            <span class="fact-label" data-i18n="fact_vaults">Isolated SQLite Vaults</span>
+          </div>
+          <div class="fact-divider" aria-hidden="true"></div>
+          <div class="fact-item">
+            <span class="fact-num">6</span>
+            <span class="fact-label" data-i18n="fact_modules">Slim Python Modules</span>
+          </div>
+          <div class="fact-divider" aria-hidden="true"></div>
+          <div class="fact-item">
+            <span class="fact-num">8</span>
+            <span class="fact-label" data-i18n="fact_cmds">Auto-Menu Commands</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 2: MEET THE TWIN SOULS (TELEGRAM PRIMARY > QQ C2C) -->
+    <!-- SECTION 2: MEET THE TWIN SOULS (DEEP-CRYSTAL REFRACTIVE GLASS) -->
     <section class="section-block" id="souls">
       <div class="wrap">
         <div class="section-head">
           <span class="section-kicker" data-i18n="souls_kicker">DUAL-SOUL CONTRAST</span>
           <h2 class="section-title" data-i18n="souls_title">One Process. Two Irreconcilable Personalities.</h2>
           <p class="section-desc" data-i18n="souls_desc">
-            Click either soul card to flip the entire page into her chromatic field. Run Telegram alone, QQ alone, or unleash both sisters concurrently.
+            Click either soul card to surge the entire living fluid ocean into her chromatic field. Run Telegram alone, QQ alone, or unleash both sisters concurrently.
           </p>
         </div>
 
         <div class="souls-grid">
           <!-- EVA CARD (TELEGRAM PRIMARY) -->
-          <article class="soul-card card-eva" data-card-soul="eva" tabindex="0">
+          <article class="soul-card card-eva glass-card" data-card-soul="eva" data-specular="eva" tabindex="0">
             <div class="card-top-bar">
               <span class="channel-badge badge-eva">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 3.6a1.4 1.4 0 0 0-1.5-.2L2.8 10.6c-1 .4-1 1.8.1 2.1l4.4 1.4 1.7 5.2c.3.9 1.5 1.1 2.1.4l2.5-2.7 4.4 3.2c.8.6 1.9.1 2.1-.8l2.5-14.2c.1-.6-.1-1.2-.7-1.6z"/></svg>
@@ -204,7 +215,7 @@
           </article>
 
           <!-- UNA CARD (QQ C2C) -->
-          <article class="soul-card card-una" data-card-soul="una" tabindex="0">
+          <article class="soul-card card-una glass-card" data-card-soul="una" data-specular="una" tabindex="0">
             <div class="card-top-bar">
               <span class="channel-badge badge-una">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
@@ -241,6 +252,35 @@
       </div>
     </section>
 
+    <!-- FULL-BLEED FRAMELESS ANTI-ALGORITHM MANIFESTO BAND (BREAKS CARD MONOTONY) -->
+    <section class="manifesto-band" aria-label="Anti-Algorithm Manifesto">
+      <div class="wrap manifesto-inner">
+        <span class="manifesto-kicker" data-i18n="manifesto_kicker">THE ANTI-ALGORITHM PROTOCOL</span>
+        <p class="manifesto-quote" data-i18n-html="manifesto_quote">
+          Feeds serve you <span class="manifesto-hot">comfortable mirrors.</span><br />
+          Una × Eva gives you a stray cat and a <span class="manifesto-cool">sparring partner.</span>
+        </p>
+
+        <div class="manifesto-telemetry">
+          <div class="tele-col">
+            <span class="tele-num tele-num-eva">4</span>
+            <strong class="tele-title" data-i18n="tele_1_title">Zero-Key Off-Algorithm Sources</strong>
+            <span class="tele-sub" data-i18n="tele_1_sub">Wikipedia Random · GitHub 3–80★ · ArXiv · Show HN with 150-item dedup</span>
+          </div>
+          <div class="tele-col">
+            <span class="tele-num tele-num-gold">3</span>
+            <strong class="tele-title" data-i18n="tele_2_title">Rounds + Cold Logic Referee</strong>
+            <span class="tele-sub" data-i18n="tele_2_sub">Live web counter-evidence, fallacy audit, 0–100 score & insight saved to SQLite</span>
+          </div>
+          <div class="tele-col">
+            <span class="tele-num tele-num-una">0</span>
+            <strong class="tele-title" data-i18n="tele_3_title">Cross-Vault Contamination</strong>
+            <span class="tele-sub" data-i18n="tele_3_sub">Two physical SQLite FTS5 vaults with read-only sister diary peeking</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- SECTION 3: PLAYABLE 3-IN-1 ANTI-ALGORITHM THEATER -->
     <section class="section-block section-theater" id="engine">
       <div class="wrap">
@@ -252,7 +292,7 @@
           </p>
         </div>
 
-        <div class="theater-shell">
+        <div class="theater-shell glass-card" data-specular="clash">
           <!-- Theater Mode Tabs -->
           <div class="theater-tabs" role="tablist" aria-label="Interactive engine modes">
             <button type="button" class="theater-tab is-active" role="tab" aria-selected="true" data-tab="cat" id="tab-cat">
@@ -346,7 +386,7 @@
           <!-- Populated dynamically by app.js for clean i18n -->
         </div>
 
-        <div class="slim-strip">
+        <div class="slim-strip glass-card" data-specular="clash">
           <div class="slim-strip-head">
             <span class="slim-badge" data-i18n="arch_badge">UNIFIED SINGLE-PROCESS RUNTIME</span>
             <span class="slim-note" data-i18n="arch_note">Featherweight footprint · Pure stdlib SQLite FTS5 · Zero-dep CI tests</span>
@@ -374,7 +414,7 @@
           </p>
         </div>
 
-        <div class="deploy-box">
+        <div class="deploy-box glass-card" data-specular="clash">
           <div class="deploy-tabs" role="tablist" aria-label="Deployment methods">
             <button type="button" class="deploy-tab is-active" role="tab" aria-selected="true" data-deploy="systemd">Linux systemd</button>
             <button type="button" class="deploy-tab" role="tab" aria-selected="false" data-deploy="docker">Docker Compose</button>
@@ -394,7 +434,7 @@ sudo systemctl restart studybot</code></pre>
         </div>
 
         <!-- Subtle, High-Taste GitHub Star Strip -->
-        <aside class="star-strip" aria-label="Support on GitHub">
+        <aside class="star-strip glass-card" data-specular="gold" aria-label="Support on GitHub">
           <div class="star-strip-text">
             <span class="star-mark" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -430,6 +470,6 @@ sudo systemctl restart studybot</code></pre>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=20261213b"></script>
+  <script src="app.js?v=20261215a"></script>
 </body>
 </html>

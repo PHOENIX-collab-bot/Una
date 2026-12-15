@@ -41,7 +41,7 @@ python bot.py`,
       souls_kicker: "DUAL-SOUL CONTRAST",
       souls_title: "One Process. Two Irreconcilable Personalities.",
       souls_desc:
-        "Click either soul card to flip the entire page into her chromatic field. Run Telegram alone, QQ alone, or unleash both sisters concurrently.",
+        "Click either soul card to surge the entire living fluid ocean into her chromatic field. Run Telegram alone, QQ alone, or unleash both sisters concurrently.",
       eva_channel: "Telegram Private · Primary Channel",
       eva_epithet: "Vivid Crimson × Molten Gold · Rebellious Heiress",
       eva_quote:
@@ -60,6 +60,15 @@ python bot.py`,
       una_t3: "Oddball Natural-History Forager: favors Wikipedia oddities, exoplanet papers & cozy curios via /cat",
       una_t4: "Native QQ C2C compliance: zero-URL output, Vision image reading & SILK→WAV DeepSeek ASR voice",
       una_focus_btn: "Switch to Una Field",
+      manifesto_kicker: "THE ANTI-ALGORITHM PROTOCOL",
+      manifesto_quote:
+        'Feeds serve you <span class="manifesto-hot">comfortable mirrors.</span><br />Una × Eva gives you a stray cat and a <span class="manifesto-cool">sparring partner.</span>',
+      tele_1_title: "Zero-Key Off-Algorithm Sources",
+      tele_1_sub: "Wikipedia Random · GitHub 3–80★ · ArXiv · Show HN with 150-item dedup",
+      tele_2_title: "Rounds + Cold Logic Referee",
+      tele_2_sub: "Live web counter-evidence, fallacy audit, 0–100 score & insight saved to SQLite",
+      tele_3_title: "Cross-Vault Contamination",
+      tele_3_sub: "Two physical SQLite FTS5 vaults with read-only sister diary peeking",
       engine_kicker: "INTERACTIVE LIVE PLAYGROUND",
       engine_title: "Test the Anti-Algorithm Twin Engine",
       engine_desc:
@@ -96,6 +105,8 @@ python bot.py`,
       footer_releases: "Releases",
       footer_arch: "Architecture",
       footer_docs: "Docs",
+      motion_pause: "Pause Fluid",
+      motion_resume: "Resume Fluid",
       cat_draw_tpl: "Draw #{n} · 150-item dedup",
       cat_zero_url_note: "QQ C2C compliant · Zero raw URLs emitted (clean repo / article reference only)",
       round_tpl: "Round {r} / 3",
@@ -300,7 +311,7 @@ python bot.py`,
       hero_eyebrow: "反算法破茧双引擎 · SLIM-CORE v2.1",
       hero_title: '两个彻底相反的<span class="accent-clash">灵魂</span><br />联手炸碎信息茧房',
       hero_lead:
-        "一个轻量 Python 进程同时驻守 Telegram 绯红大小姐 Eva 与 QQ 冰钴伴侣 Una —— 物理隔离双 SQLite 记忆本，内置散养赛博流浪猫拾荒（/cat）与 3 回合回音室爆破对线（/debate）。",
+        "单进程轻量守护 Telegram 绯红大小姐 Eva 与 QQ 冰钴伴侣 Una —— 双隔离 SQLite 记忆库，内置赛博流浪猫拾荒（/cat）与 3 回合回音室爆破（/debate）。",
       mode_eva: "Eva · Telegram",
       mode_clash: "断裂双界",
       mode_una: "Una · QQ 单聊",
@@ -312,7 +323,7 @@ python bot.py`,
       souls_kicker: "极度反差的双魂对撞",
       souls_title: "一个进程，住着一对永不妥协的双胞胎",
       souls_desc:
-        "点击任意灵魂卡片，整页光场与配色立刻翻转入她的领域。按 .env 自由选择单跑 Telegram、单跑 QQ 或双端并发。",
+        "点击任意灵魂卡片，整片流动流体光海立刻涌入她的色域。按 .env 自由选择单跑 Telegram、单跑 QQ 或双端并发。",
       eva_channel: "Telegram 私聊 · 主推荐通道",
       eva_epithet: "炙烈绯红 × 熔金 · 病态傲娇叛逆千金",
       eva_quote:
@@ -331,6 +342,15 @@ python bot.py`,
       una_t3: "冷门博物拾荒者：/cat 偏爱 Wikipedia 奇异词条、系外行星论文与治愈小玩具",
       una_t4: "QQ 官方原生合规：严格零 URL 输出、支持多模态看图（Vision）与 SILK→WAV 语音听觉",
       una_focus_btn: "切入 Una 冰钴领域",
+      manifesto_kicker: "反算法破茧宣言",
+      manifesto_quote:
+        '信息流只喂给你<span class="manifesto-hot">顺耳的回声。</span><br />Una × Eva 给你一只野猫，和一位敢掀桌子的<span class="manifesto-cool">对手。</span>',
+      tele_1_title: "零 Key 免费深海信息源",
+      tele_1_sub: "Wikipedia 随机词条 · GitHub 3–80★ · ArXiv · Show HN，内置 150 条去重",
+      tele_2_title: "回合硬刚 + 冷酷裁判终审",
+      tele_2_sub: "实时联网检索反证、点名双方谬误、0–100 打分并将洞见静默写入 SQLite",
+      tele_3_title: "次跨库污染写入",
+      tele_3_sub: "两座物理隔离 SQLite FTS5 记忆本，仅支持只读姐妹日记偷瞥",
       engine_kicker: "交互式实机体验剧场",
       engine_title: "亲手试玩「反算法破茧双引擎」",
       engine_desc:
@@ -367,6 +387,8 @@ python bot.py`,
       footer_releases: "发行版",
       footer_arch: "系统架构",
       footer_docs: "部署文档",
+      motion_pause: "暂停流体",
+      motion_resume: "恢复流体",
       cat_draw_tpl: "第 #{n} 次抽盲盒 · 150 条历史去重",
       cat_zero_url_note: "QQ 官方合规模式 · 严格零 URL 输出（仅展示清晰仓库名/词条名）",
       round_tpl: "第 {r} / 3 回合",
@@ -583,7 +605,7 @@ python bot.py`,
       souls_kicker: "対極のツインソウル",
       souls_title: "1 プロセス、決して交わらないふたつの個性",
       souls_desc:
-        "どちらかのカードをクリックするとページ全体の色光が劇的に反転。Telegram 単体、QQ 単体、両同時起動を .env で切替可能。",
+        "どちらかのカードをクリックすると画面全体の流体オーシャンが彼女の色彩へ劇的に反転。Telegram 単体、QQ 単体、両同時起動を .env で切替可能。",
       eva_channel: "Telegram プライベート · メイン",
       eva_epithet: "鮮烈クリムゾン × 溶融ゴールド · 反逆の令嬢",
       eva_quote:
@@ -602,6 +624,15 @@ python bot.py`,
       una_t3: "博物オタク探索：/cat で Wikipedia 珍記事や系外惑星論文、不思議な小物を拾ってくる",
       una_t4: "QQ 完全準拠：URL 非出力、画像認識（Vision）および SILK→WAV DeepSeek ASR 音声対応",
       una_focus_btn: "Una の蒼穹領域へ",
+      manifesto_kicker: "反アルゴリズム宣言",
+      manifesto_quote:
+        'おすすめ欄は<span class="manifesto-hot">心地よい鏡しか見せない。</span><br />Una × Eva は野良猫と、本気で挑みかかる<span class="manifesto-cool">好敵手を贈る。</span>',
+      tele_1_title: "キー不要の辺境ソース",
+      tele_1_sub: "Wikipedia ランダム · GitHub 3–80★ · ArXiv · Show HN（150 件重複除外）",
+      tele_2_title: "ラウンド論戦 + 冷徹な論理審判",
+      tele_2_sub: "リアルタイム反証検索、双方の誤謬指摘、0–100 採点と SQLite 洞見保存",
+      tele_3_title: "件の相互記憶汚染",
+      tele_3_sub: "物理隔離された 2 つの SQLite FTS5 記憶庫と読み取り専用の日記覗き見",
       engine_kicker: "ライブ・プレイグラウンド",
       engine_title: "反アルゴリズム双子エンジンを今すぐ体験",
       engine_desc:
@@ -638,6 +669,8 @@ python bot.py`,
       footer_releases: "リリース",
       footer_arch: "アーキテクチャ",
       footer_docs: "ドキュメント",
+      motion_pause: "流体停止",
+      motion_resume: "流体再開",
       cat_draw_tpl: "探索 #{n} 回目 · 150 件重複除外",
       cat_zero_url_note: "QQ C2C 準拠モード · URL 非出力（リポジトリ名・記事名のみ記載）",
       round_tpl: "ラウンド {r} / 3",
@@ -833,6 +866,452 @@ python bot.py`,
     },
   };
 
+  /* ========================================================================
+     Real-Time Interactive WebGL GLSL Dual-Fluid + Energy Rift Ocean Engine
+     Zero external libs · Zero violet muddying · Automatic Canvas2D fallback
+     ======================================================================== */
+  function createClashFluidEngine(canvas) {
+    if (!canvas) {
+      return {
+        setSoulBias() {},
+        setHoverBias() {},
+        togglePause() { return false; },
+        isPaused() { return false; },
+      };
+    }
+
+    const prefersReduced =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let paused = prefersReduced;
+    let rafId = null;
+    let lastTs = 0;
+    let elapsed = 4.2; // Rich non-zero starting phase
+    let targetSoulBias = 0.0;
+    let currentSoulBias = 0.0;
+    let targetHoverBias = 0.0;
+    let currentHoverBias = 0.0;
+    let targetMouseX = 0.5;
+    let targetMouseY = 0.5;
+    let mouseX = 0.5;
+    let mouseY = 0.5;
+    let mouseEnergy = 0.0;
+    let scrollNorm = 0.0;
+
+    // WebGL setup
+    const gl =
+      canvas.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" }) ||
+      canvas.getContext("experimental-webgl", { alpha: false, antialias: false, depth: false, stencil: false });
+
+    let glState = null;
+    let ctx2d = null;
+
+    const VERT_SRC = `
+      attribute vec2 aPos;
+      void main() {
+        gl_Position = vec4(aPos, 0.0, 1.0);
+      }
+    `;
+
+    const FRAG_SRC = `
+      precision highp float;
+
+      uniform vec2 uRes;
+      uniform float uTime;
+      uniform vec2 uMouse;
+      uniform float uMouseEnergy;
+      uniform float uSoulBias;
+      uniform float uHoverBias;
+      uniform float uScroll;
+
+      float hash(vec2 n) {
+        return fract(sin(dot(n, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+
+      float noise(vec2 x) {
+        vec2 i = floor(x);
+        vec2 f = fract(x);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
+
+      const mat2 ROT = mat2(0.80, -0.60, 0.60, 0.80);
+
+      float fbm(vec2 x) {
+        float v = 0.0;
+        float a = 0.52;
+        for (int i = 0; i < 4; i++) {
+          v += a * noise(x);
+          x = ROT * x * 2.03 + vec2(17.3, 9.1);
+          a *= 0.5;
+        }
+        return v;
+      }
+
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes;
+        float minDim = min(uRes.x, uRes.y);
+        vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / minDim;
+
+        // Interactive pointer swirl perturbation
+        vec2 mPos = (uMouse * uRes - 0.5 * uRes) / minDim;
+        vec2 toMouse = p - mPos;
+        float mDist = length(toMouse);
+        float mInf = exp(-mDist * 3.1) * (0.20 + 0.55 * uMouseEnergy);
+        vec2 swirl = vec2(-toMouse.y, toMouse.x) * mInf * 0.42 + toMouse * mInf * 0.14;
+
+        // Domain-warped double-FBM liquid silk & magma swells
+        float t = uTime * 0.24;
+        vec2 fp = p * 1.48 + vec2(0.0, uScroll * 0.42) - swirl;
+        vec2 q = vec2(
+          fbm(fp + vec2(0.0, t * 0.62)),
+          fbm(fp + vec2(5.2, 1.3) - vec2(t * 0.48, t * 0.34))
+        );
+        vec2 r = vec2(
+          fbm(fp + 2.45 * q + vec2(1.7, 9.2) + vec2(t * 0.42, -t * 0.36)),
+          fbm(fp + 2.45 * q + vec2(8.3, 2.8) + vec2(-t * 0.34, t * 0.46))
+        );
+        float f = fbm(fp + 2.15 * r);
+        float ridge = pow(clamp(f * 1.18, 0.0, 1.0), 2.05);
+        float filament = clamp(length(r) * 0.85, 0.0, 1.0);
+
+        // Diagonal organic energy rift: uSoulBias -1 => Eva crimson flood, +1 => Una cobalt flood
+        float shift = uSoulBias * 0.86 + uHoverBias * 0.52;
+        float seamX = 0.50 + (uv.y - 0.5) * 0.16 - shift;
+        float riftWarp = (fbm(vec2(uv.y * 4.0 - uTime * 0.30, uv.x * 2.2 + 3.1)) - 0.5) * 0.13;
+        float d = (uv.x - seamX) + riftWarp;
+
+        // Pure Eva crimson x molten gold fluid domain (rich ruby base, never flat black)
+        vec3 evaAbyss = vec3(0.15, 0.015, 0.044);
+        vec3 evaCrimson = vec3(0.92, 0.08, 0.29);
+        vec3 evaScarlet = vec3(1.00, 0.25, 0.34);
+        vec3 evaGold = vec3(1.00, 0.82, 0.36);
+
+        vec3 evaCol = mix(evaAbyss, evaCrimson, smoothstep(0.14, 0.84, f));
+        evaCol = mix(evaCol, evaScarlet, smoothstep(0.50, 0.95, ridge) * 0.70);
+        evaCol += evaGold * pow(clamp(dot(q, r) * 1.05, 0.0, 1.0), 3.1) * 0.62;
+
+        // Pure Una electric cobalt x starlight cyan fluid domain (rich sapphire base, never flat black)
+        vec3 unaAbyss = vec3(0.014, 0.056, 0.155);
+        vec3 unaCobalt = vec3(0.00, 0.50, 0.96);
+        vec3 unaAzure = vec3(0.05, 0.78, 1.00);
+        vec3 unaIce = vec3(0.44, 0.98, 1.00);
+
+        vec3 unaCol = mix(unaAbyss, unaCobalt, smoothstep(0.14, 0.84, f));
+        unaCol = mix(unaCol, unaAzure, smoothstep(0.48, 0.95, ridge) * 0.72);
+        unaCol += unaIce * pow(clamp(filament * f * 1.18, 0.0, 1.0), 3.0) * 0.54;
+
+        // Clean zero-purple separation across a luminous gold x ice rift (calibrated so white text stays crisp)
+        float side = smoothstep(-0.045, 0.045, d);
+        float seamDip = 1.0 - 0.66 * exp(-abs(d) * 32.0);
+        vec3 col = mix(evaCol, unaCol, side) * seamDip;
+
+        float riftCore = exp(-abs(d) * 92.0);
+        float riftHalo = exp(-abs(d) * 19.0);
+        float pulse = 0.86 + 0.14 * sin(uTime * 3.1 + uv.y * 14.0);
+        vec3 haloTint = mix(vec3(1.0, 0.68, 0.22), vec3(0.16, 0.84, 0.98), smoothstep(-0.028, 0.028, d));
+        col += haloTint * riftHalo * 0.34 * pulse;
+        col += vec3(1.0, 0.86, 0.56) * riftCore * 0.44 * pulse;
+
+        // Interactive cursor specular glow matched to local domain
+        vec3 cursorTint = mix(vec3(1.0, 0.48, 0.34), vec3(0.24, 0.90, 1.0), side);
+        col += cursorTint * exp(-mDist * 4.4) * (0.10 + 0.24 * uMouseEnergy);
+
+        // Drifting golden embers (Eva left) & ice starlight motes (Una right)
+        vec2 spUv = p * 8.2 + vec2(0.0, -uTime * 0.38);
+        vec2 spId = floor(spUv);
+        vec2 spF = fract(spUv) - 0.5;
+        float spRnd = hash(spId);
+        if (spRnd > 0.85) {
+          vec2 off = (vec2(hash(spId + 3.1), hash(spId + 7.7)) - 0.5) * 0.62;
+          float spark = smoothstep(0.11, 0.0, length(spF - off));
+          float tw = 0.45 + 0.55 * sin(uTime * 3.6 + spRnd * 42.0);
+          vec3 sparkTint = mix(vec3(1.0, 0.83, 0.40), vec3(0.48, 0.98, 1.0), side);
+          col += sparkTint * spark * tw * 0.68;
+        }
+
+        // Subtle cinema tone-map for HDR richness without harsh neon clipping
+        col = col / (1.0 + col * 0.26);
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+
+    function initWebGL() {
+      if (!gl) return false;
+      const compile = (type, src) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+          gl.deleteShader(s);
+          return null;
+        }
+        return s;
+      };
+      const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
+      const fs = compile(gl.FRAGMENT_SHADER, FRAG_SRC);
+      if (!vs || !fs) return false;
+
+      const prog = gl.createProgram();
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        gl.deleteProgram(prog);
+        return false;
+      }
+
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(
+        gl.ARRAY_BUFFER,
+        new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+        gl.STATIC_DRAW
+      );
+
+      gl.useProgram(prog);
+      const locPos = gl.getAttribLocation(prog, "aPos");
+      gl.enableVertexAttribArray(locPos);
+      gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, 0, 0);
+
+      glState = {
+        prog,
+        uRes: gl.getUniformLocation(prog, "uRes"),
+        uTime: gl.getUniformLocation(prog, "uTime"),
+        uMouse: gl.getUniformLocation(prog, "uMouse"),
+        uMouseEnergy: gl.getUniformLocation(prog, "uMouseEnergy"),
+        uSoulBias: gl.getUniformLocation(prog, "uSoulBias"),
+        uHoverBias: gl.getUniformLocation(prog, "uHoverBias"),
+        uScroll: gl.getUniformLocation(prog, "uScroll"),
+      };
+      return true;
+    }
+
+    const useWebGL = initWebGL();
+    if (!useWebGL) {
+      ctx2d = canvas.getContext("2d");
+    }
+
+    function resize() {
+      const mobile = window.innerWidth <= 768;
+      const maxDpr = mobile ? 0.72 : 1.25;
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+      const w = Math.max(2, Math.floor(window.innerWidth * dpr));
+      const h = Math.max(2, Math.floor(window.innerHeight * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      if (useWebGL && gl) {
+        gl.viewport(0, 0, w, h);
+      }
+      drawFrame();
+    }
+
+    function drawCanvas2DFallback() {
+      if (!ctx2d) return;
+      const w = canvas.width;
+      const h = canvas.height;
+      const shift = (currentSoulBias * 0.72 + currentHoverBias * 0.42) * w;
+      const seamX = w * 0.5 - shift;
+
+      ctx2d.clearRect(0, 0, w, h);
+      const base = ctx2d.createLinearGradient(0, 0, w, h);
+      base.addColorStop(0, "#2B0511");
+      base.addColorStop(Math.max(0.05, Math.min(0.95, seamX / w)), "#16070F");
+      base.addColorStop(1, "#041E39");
+      ctx2d.fillStyle = base;
+      ctx2d.fillRect(0, 0, w, h);
+
+      const t = elapsed * 0.45;
+      const gEva = ctx2d.createRadialGradient(
+        seamX - w * 0.25 + Math.sin(t) * w * 0.05,
+        h * 0.36 + Math.cos(t * 0.8) * h * 0.07,
+        10,
+        seamX - w * 0.2,
+        h * 0.4,
+        w * 0.65
+      );
+      gEva.addColorStop(0, "rgba(255, 30, 86, 0.78)");
+      gEva.addColorStop(0.45, "rgba(255, 209, 102, 0.22)");
+      gEva.addColorStop(1, "rgba(40, 4, 14, 0)");
+      ctx2d.fillStyle = gEva;
+      ctx2d.fillRect(0, 0, w, h);
+
+      const gUna = ctx2d.createRadialGradient(
+        seamX + w * 0.25 + Math.cos(t * 0.9) * w * 0.05,
+        h * 0.42 + Math.sin(t * 0.7) * h * 0.07,
+        10,
+        seamX + w * 0.2,
+        h * 0.45,
+        w * 0.65
+      );
+      gUna.addColorStop(0, "rgba(0, 180, 255, 0.78)");
+      gUna.addColorStop(0.45, "rgba(56, 246, 255, 0.22)");
+      gUna.addColorStop(1, "rgba(4, 24, 48, 0)");
+      ctx2d.fillStyle = gUna;
+      ctx2d.fillRect(0, 0, w, h);
+
+      // Diagonal luminous gold-white-cyan rift
+      ctx2d.save();
+      ctx2d.beginPath();
+      ctx2d.moveTo(seamX + w * 0.06, 0);
+      ctx2d.lineTo(seamX - w * 0.06, h);
+      ctx2d.strokeStyle = "rgba(255, 224, 130, 0.62)";
+      ctx2d.lineWidth = Math.max(2, w * 0.004);
+      ctx2d.shadowColor = "#FFD166";
+      ctx2d.shadowBlur = 24;
+      ctx2d.stroke();
+      ctx2d.restore();
+    }
+
+    function drawFrame() {
+      if (useWebGL && gl && glState) {
+        gl.useProgram(glState.prog);
+        gl.uniform2f(glState.uRes, canvas.width, canvas.height);
+        gl.uniform1f(glState.uTime, elapsed);
+        gl.uniform2f(glState.uMouse, mouseX, 1.0 - mouseY);
+        gl.uniform1f(glState.uMouseEnergy, mouseEnergy);
+        gl.uniform1f(glState.uSoulBias, currentSoulBias);
+        gl.uniform1f(glState.uHoverBias, currentHoverBias);
+        gl.uniform1f(glState.uScroll, scrollNorm);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      } else {
+        drawCanvas2DFallback();
+      }
+    }
+
+    function tick(ts) {
+      if (paused) {
+        rafId = null;
+        return;
+      }
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      elapsed += dt;
+      currentSoulBias += (targetSoulBias - currentSoulBias) * Math.min(1, dt * 4.2);
+      currentHoverBias += (targetHoverBias - currentHoverBias) * Math.min(1, dt * 5.0);
+      mouseX += (targetMouseX - mouseX) * Math.min(1, dt * 6.0);
+      mouseY += (targetMouseY - mouseY) * Math.min(1, dt * 6.0);
+      mouseEnergy *= Math.pow(0.08, dt);
+
+      drawFrame();
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function startLoop() {
+      if (paused || rafId !== null) return;
+      lastTs = 0;
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function stopLoop() {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+
+    window.addEventListener("resize", resize, { passive: true });
+    window.addEventListener(
+      "pointermove",
+      (e) => {
+        const nx = e.clientX / Math.max(1, window.innerWidth);
+        const ny = e.clientY / Math.max(1, window.innerHeight);
+        const dx = nx - targetMouseX;
+        const dy = ny - targetMouseY;
+        const speed = Math.hypot(dx, dy);
+        targetMouseX = nx;
+        targetMouseY = ny;
+        mouseEnergy = Math.min(1.0, mouseEnergy + speed * 4.5);
+      },
+      { passive: true }
+    );
+    window.addEventListener(
+      "scroll",
+      () => {
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        scrollNorm = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+        if (paused) drawFrame();
+      },
+      { passive: true }
+    );
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        stopLoop();
+      } else if (!paused) {
+        startLoop();
+      }
+    });
+
+    resize();
+    if (!paused) {
+      startLoop();
+    }
+
+    return {
+      setSoulBias(val) {
+        targetSoulBias = val;
+        if (paused) {
+          currentSoulBias = val;
+          drawFrame();
+        }
+      },
+      setHoverBias(val) {
+        targetHoverBias = val;
+        if (paused) {
+          currentHoverBias = val;
+          drawFrame();
+        }
+      },
+      togglePause() {
+        paused = !paused;
+        if (paused) {
+          stopLoop();
+          drawFrame();
+        } else {
+          startLoop();
+        }
+        return paused;
+      },
+      isPaused() {
+        return paused;
+      },
+    };
+  }
+
+  /* ========================================================================
+     Pointer-Tracked Specular Glass Border Highlight (Desktop Fine Pointer)
+     ======================================================================== */
+  function bindSpecularGlassTracking() {
+    if (window.matchMedia && !window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      return;
+    }
+    let activeCard = null;
+    document.addEventListener(
+      "pointermove",
+      (e) => {
+        const card = e.target && e.target.closest ? e.target.closest(".glass-card") : null;
+        if (activeCard && activeCard !== card) {
+          activeCard.classList.remove("is-pointer-active");
+        }
+        activeCard = card;
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty("--mx", `${(e.clientX - rect.left).toFixed(1)}px`);
+        card.style.setProperty("--my", `${(e.clientY - rect.top).toFixed(1)}px`);
+        card.classList.add("is-pointer-active");
+      },
+      { passive: true }
+    );
+  }
+
   // State
   let currentLang = "en";
   let currentSoul = "clash";
@@ -845,6 +1324,7 @@ python bot.py`,
   let debateFinished = false;
   let diaryView = "eva-peeks-una";
   let toastTimer = null;
+  let fluidEngine = null;
 
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -862,6 +1342,15 @@ python bot.py`,
     toastTimer = setTimeout(() => el.classList.remove("is-visible"), 2400);
   }
 
+  function syncMotionButton() {
+    const btn = $("#btnMotionToggle");
+    const label = $("#motionToggleLabel");
+    if (!btn || !label || !fluidEngine) return;
+    const isPaused = fluidEngine.isPaused();
+    btn.setAttribute("aria-pressed", String(isPaused));
+    label.textContent = isPaused ? t().motion_resume : t().motion_pause;
+  }
+
   function setSoul(mode) {
     currentSoul = mode === "eva" || mode === "una" ? mode : "clash";
     document.documentElement.setAttribute("data-soul", currentSoul);
@@ -870,6 +1359,12 @@ python bot.py`,
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-pressed", String(active));
     });
+
+    if (fluidEngine) {
+      const bias = currentSoul === "eva" ? -1.0 : currentSoul === "una" ? 1.0 : 0.0;
+      fluidEngine.setSoulBias(bias);
+    }
+
     // Sync Cyber-Cat voice smoothly when focusing a specific soul
     if (currentSoul === "eva" || currentSoul === "una") {
       catSoul = currentSoul;
@@ -1047,7 +1542,7 @@ python bot.py`,
     grid.innerHTML = t()
       .commands.map(
         (c) => `
-        <article class="cmd-card ${c.hero ? "is-hero-cmd" : ""}">
+        <article class="cmd-card glass-card ${c.hero ? "is-hero-cmd" : ""}" data-specular="${c.hero ? "gold" : "clash"}">
           <div class="cmd-top">
             <code class="cmd-code">${escapeHtml(c.cmd)}</code>
             <span class="cmd-badge">${escapeHtml(c.badge)}</span>
@@ -1077,6 +1572,7 @@ python bot.py`,
       if (pack[k] !== undefined) el.innerHTML = pack[k];
     });
 
+    syncMotionButton();
     renderCatCard();
     resetDebate(debateTopicIndex);
     renderDiary();
@@ -1105,6 +1601,17 @@ python bot.py`,
       });
     });
 
+    // Hero cinema artwork hover steers live WebGL fluid bias
+    $$("[data-hover-soul]").forEach((wing) => {
+      wing.addEventListener("pointerenter", () => {
+        if (!fluidEngine) return;
+        fluidEngine.setHoverBias(wing.dataset.hoverSoul === "eva" ? -0.24 : 0.24);
+      });
+      wing.addEventListener("pointerleave", () => {
+        if (fluidEngine) fluidEngine.setHoverBias(0);
+      });
+    });
+
     $$("[data-card-soul]").forEach((card) => {
       card.addEventListener("click", () => setSoul(card.dataset.cardSoul));
       card.addEventListener("keydown", (e) => {
@@ -1114,6 +1621,16 @@ python bot.py`,
         }
       });
     });
+
+    // Motion pause/resume button
+    const motionBtn = $("#btnMotionToggle");
+    if (motionBtn) {
+      motionBtn.addEventListener("click", () => {
+        if (!fluidEngine) return;
+        fluidEngine.togglePause();
+        syncMotionButton();
+      });
+    }
 
     // Keyboard shortcut 'S' to cycle Clash -> Eva -> Una
     document.addEventListener("keydown", (e) => {
@@ -1203,6 +1720,8 @@ python bot.py`,
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+    fluidEngine = createClashFluidEngine($("#clashCanvas"));
+    bindSpecularGlassTracking();
     bindEvents();
     setSoul("clash");
     applyLang("en");
