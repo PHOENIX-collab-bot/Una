@@ -1,8 +1,8 @@
 # AI Agent Deployment Guide (Una × Eva v2.1)
 
 This repository implements **Una × Eva** — a featherweight single-process Python 7×24 twin-soul AI companion and anti-algorithm engine:
-- **Eva (Telegram Private, Primary)** — vivid crimson × gold tsundere heiress with isolated `data/eva_memories.db`, auto-registered 8-command `/` menu, daily `08:00` AI briefing, stray **Cyber-Cat Forager (`/cat`)**, and **3-Round Echo-Chamber Buster (`/debate`)** with Una as cold-blooded logic referee.
-- **Una (QQ Official C2C)** — steadfast electric-cobalt companion with isolated `data/memories.db`, Vision + SILK→WAV DeepSeek ASR voice listening, and zero-URL compliant output.
+- **Eva (Telegram Private, Primary)** — Ferrari crimson × champagne gold tsundere heiress with isolated `data/eva_memories.db`, auto-registered 8-command `/` menu, daily `08:00` AI briefing, stray **Cyber-Cat Forager (`/cat`)**, and **3-Round Echo-Chamber Buster (`/debate`)** with Una as cold-blooded logic referee.
+- **Una (QQ Official C2C)** — steadfast Klein electric-cobalt companion with isolated `data/memories.db`, Vision + SILK→WAV DeepSeek ASR voice listening, and zero-URL compliant output.
 - **On-Demand Deals (`/deals`)** — strictly user-triggered (zero background polling, zero SMTP email).
 
 ## 6 Core Python Modules

@@ -33,12 +33,12 @@
 - **Unified Single-Loop Scheduler (`scheduler_loop`)**: One lightweight 60-second loop checking daily `08:00` AI briefing, stray Cyber-Cat daytime drop, and weekly Echo-Chamber ambush.
 - **Safety Guard (`ApiSafetyGuard`)**: Per-minute/per-day rate limits plus automatic circuit breaker on 5 consecutive API errors.
 
-### 3. `wild_modes.py` — Anti-Algorithm Twin Engine (#13 & #18)
-- **#13 Cyber-Cat Forager (`/cat`)**:
+### 3. `wild_modes.py` — Anti-Algorithm Twin Engine
+- **Cyber-Cat Forager (`/cat`)**:
   - Four zero-API-key off-algorithm sources: Wikipedia EN/ZH random summaries (filtering out stubs/disambiguation), GitHub obscure repos (`stars:3..80` on quirky/retro/creative topics), ArXiv offbeat categories with random offset, and Show HN indie builds (`3–120` points).
   - Soul-weighted preferences (Eva favors rebellious geek oddities; Una favors natural history & wonder) + 150-item seen-URL deduplication stored in state JSON.
   - Deterministic per-day stray-cat scheduler (`10:30–21:30 CST`, 65% drop probability, persisted across restarts).
-- **#18 Echo-Chamber Buster (`/debate`)**:
+- **Echo-Chamber Buster (`/debate`)**:
   - Dual target entry: explicit `/debate <belief>` or memory-excavated belief read from both isolated SQLite vaults (falling back to curated cognitive-bias prompts if vaults are empty), paired with live `web_search` counter-evidence.
   - Finite 3-round state machine with `/stop` / surrender early exit and 20-minute TTL auto-expiry so everyday chat is never stuck.
   - Terminal **Una Cold-Blooded Logic Referee**: audits logical fallacies on both sides, assigns a `0–100` cognitive resilience score, and persists validated `"破茧洞见"` insights into long-term memory.
