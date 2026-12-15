@@ -26,61 +26,81 @@ python bot.py`,
       nav_engine: "Anti-Algorithm",
       nav_commands: "8 Commands",
       nav_deploy: "Deploy",
-      hero_eyebrow: "ANTI-ALGORITHM TWIN ENGINE · SLIM-CORE v2.1",
-      hero_title: 'Two Opposing <span class="accent-clash">Souls.</span><br />Zero Echo Chambers.',
-      hero_lead:
-        "One featherweight Python process runs two isolated minds — rebellious crimson Eva on Telegram and steadfast cobalt Una on QQ — equipped with a stray Cyber-Cat Forager and a 3-round Echo-Chamber Buster.",
+      hero_eva_kicker: "EVA · TELEGRAM PRIVATE · PRIMARY",
+      hero_eva_title: 'Kill the Echo.<br />Keep the <span class="blade-eva">Edge.</span>',
+      hero_eva_lead:
+        "One featherweight Python process runs rebellious crimson Eva on Telegram and steadfast cobalt Una on QQ — equipped with a stray Cyber-Cat Forager and a 3-round Echo-Chamber Buster.",
+      spec_eva_1: "8-Command TG Menu",
+      spec_eva_2: "Bare Clickable URLs",
+      hero_una_kicker: "UNA · QQ OFFICIAL C2C · LOGIC REFEREE",
+      hero_una_title: 'Stand Up.<br />Audit the <span class="blade-una">Truth.</span>',
+      hero_una_lead:
+        "Steadfast cobalt confidante on QQ C2C with zero-URL compliance, Vision & DeepSeek ASR voice, natural-history /cat foraging, and cold-blooded /debate fallacy auditing.",
+      spec_una_1: "Zero-URL Compliant",
+      spec_una_2: "Vision · Voice ASR",
+      vernier_hint: "SWEEP / DRAG",
       mode_eva: "Eva · Telegram",
-      mode_clash: "Split Clash",
+      mode_clash: "Dual Vernier",
       mode_una: "Una · QQ C2C",
-      cta_play: "Play Anti-Algorithm Engine",
+      cta_play: "Play Anti-Algorithm Lab",
       cta_deploy: "5-Min Deploy",
-      fact_vaults: "Isolated SQLite Vaults",
-      fact_modules: "Slim Python Modules",
-      fact_cmds: "Auto-Menu Commands",
-      souls_kicker: "DUAL-SOUL CONTRAST",
+      fact_vaults: "Vaults",
+      fact_modules: "Modules",
+      fact_cmds: "Commands",
+      souls_kicker: "01 · DUAL-SOUL CONTRAST",
       souls_title: "One Process. Two Irreconcilable Personalities.",
       souls_desc:
-        "Click either soul card to surge the entire living fluid ocean into her chromatic field. Run Telegram alone, QQ alone, or unleash both sisters concurrently.",
-      eva_channel: "Telegram Private · Primary Channel",
-      eva_epithet: "Vivid Crimson × Molten Gold · Rebellious Heiress",
+        "Click either dossier to trigger an optical circular wipe across the entire showcase. Run Telegram alone, QQ alone, or unleash both sisters concurrently.",
+      eva_channel: "Telegram Private · Primary",
+      eva_epithet: "Ferrari Crimson × Champagne Gold · Rebellious Heiress",
       eva_quote:
         "“Stop feeding your brain algorithmic comfort slop. Give me your most stubborn belief — I’ll tear it apart with real evidence in three rounds.”",
       eva_t1: "Zero-flattery, razor-sharp candor — strips Markdown while keeping bare clickable URLs",
       eva_t2: "Stray Cyber-Cat Forager: random daytime drops + /cat oddities from GitHub 3–80★ & Show HN",
       eva_t3: "Echo-Chamber Attacker: excavates your twin vaults and hits 180° counter-arguments + weekly ambush",
       eva_t4: "Zero-SDK httpx adapter: numeric whitelist, auto leaveChat on group invites, auto 8-command menu",
-      eva_focus_btn: "Switch to Eva Field",
-      una_channel: "QQ Official C2C · Companion Channel",
-      una_epithet: "Electric Cobalt × Starlight · Steadfast Confidante",
+      eva_focus_btn: "Lock Eva Dimension",
+      una_channel: "QQ Official C2C · Companion",
+      una_epithet: "Klein Electric Cobalt × Ice Silver · Steadfast Confidante",
       una_quote:
         "“When you feel stuck, I will not let you give up — stand up, start from zero. And in a debate, I show zero favoritism when auditing your logic.”",
       una_t1: "Dual-mode Rem-inspired soul: gentle daily warmth plus unmistakable “Stand up!” wakeup mode",
       una_t2: "Cold-Blooded Logic Referee: steps in after 3 rounds of /debate to call out fallacies on both sides",
       una_t3: "Oddball Natural-History Forager: favors Wikipedia oddities, exoplanet papers & cozy curios via /cat",
       una_t4: "Native QQ C2C compliance: zero-URL output, Vision image reading & SILK→WAV DeepSeek ASR voice",
-      una_focus_btn: "Switch to Una Field",
+      una_focus_btn: "Lock Una Dimension",
       manifesto_kicker: "THE ANTI-ALGORITHM PROTOCOL",
       manifesto_quote:
-        'Feeds serve you <span class="manifesto-hot">comfortable mirrors.</span><br />Una × Eva gives you a stray cat and a <span class="manifesto-cool">sparring partner.</span>',
+        'Feeds serve you <span class="blade-eva">comfortable mirrors.</span><br />Una × Eva gives you a stray cat and a <span class="blade-una">sparring partner.</span>',
       tele_1_title: "Zero-Key Off-Algorithm Sources",
       tele_1_sub: "Wikipedia Random · GitHub 3–80★ · ArXiv · Show HN with 150-item dedup",
       tele_2_title: "Rounds + Cold Logic Referee",
       tele_2_sub: "Live web counter-evidence, fallacy audit, 0–100 score & insight saved to SQLite",
       tele_3_title: "Cross-Vault Contamination",
       tele_3_sub: "Two physical SQLite FTS5 vaults with read-only sister diary peeking",
-      engine_kicker: "INTERACTIVE LIVE PLAYGROUND",
+      engine_kicker: "02 · TACTILE INTERACTIVE LAB",
       engine_title: "Test the Anti-Algorithm Twin Engine",
       engine_desc:
-        "No canned marketing slogans. Pull a real off-algorithm curio, fight 3 rounds against Eva until Una scores your logic, or watch the sisters peek into each other’s isolated SQLite diaries.",
-      tab_cat: "Cyber-Cat Forager (/cat)",
+        "Flick through a physical 3D deck of off-algorithm curios, watch the logic balance scale tilt across 3 rounds against Eva until Una’s scanline verdict lands, or inspect the sisters’ darkroom read-only SQLite diaries.",
+      tab_cat: "Cyber-Cat Deck (/cat)",
       tab_debate: "Echo-Chamber Duel (/debate)",
-      tab_diary: "Sister Diary Peek",
-      cat_btn: "Send Cat Foraging (/cat)",
+      tab_diary: "Darkroom Diary Peek",
+      deck_hint: "Drag & flick card left / right",
+      flick_stamp: "NEXT CURIO →",
+      flick_stamp_left: "← NEXT CURIO",
+      cat_btn: "Flick Next Curio (/cat)",
       debate_stop: "/stop · Verdict Now",
+      scale_eva: "EVA COUNTER-PRESSURE",
+      scale_user: "YOUR DEFENSE CLARITY",
+      scale_init: "ROUND 1 · OPENING STRIKE",
+      scale_eva_lead: "EVA HOLDS LOGIC ADVANTAGE",
+      scale_balanced: "CONTESTED · EVIDENCE SHIFTING",
+      scale_user_lead: "DEFENSE HOLDING UNDER PRESSURE",
+      scale_verdict: "UNA AUDIT SCORE · {s}/100",
       diary_eva_peeks: "Eva peeks into Una’s memories.db",
       diary_una_peeks: "Una peeks into Eva’s eva_memories.db",
-      cmd_kicker: "SLIM-CORE DISCIPLINE",
+      darkroom_prompt: "DARKROOM FILM · SWEEP OR TAP TO DEVELOP INNER NOTE",
+      cmd_kicker: "03 · SLIM-CORE DISCIPLINE",
       cmd_title: "8 Commands. 6 Modules. Zero Bloat.",
       cmd_desc:
         "Telegram registers all 8 commands in the native / menu on startup. Everyday memory, forgetting, web search, URL reading, Vision & DeepSeek ASR happen naturally in chat — and deals never spam the background.",
@@ -92,7 +112,7 @@ python bot.py`,
       mod_mem: "SQLite FTS5 RAG",
       mod_news: "08:00 News & /deals",
       mod_tg: "Zero-SDK TG Menu",
-      deploy_kicker: "SELF-HOSTED · ZERO LOCK-IN",
+      deploy_kicker: "04 · SELF-HOSTED · ZERO LOCK-IN",
       deploy_title: "Live in 5 Minutes with One API Key",
       deploy_desc:
         "Featherweight enough for any entry-level Linux host, Docker container, or local machine. Existing v1/v2 SQLite vaults upgrade cleanly with zero data loss.",
@@ -105,8 +125,6 @@ python bot.py`,
       footer_releases: "Releases",
       footer_arch: "Architecture",
       footer_docs: "Docs",
-      motion_pause: "Pause Fluid",
-      motion_resume: "Resume Fluid",
       cat_draw_tpl: "Draw #{n} · 150-item dedup",
       cat_zero_url_note: "QQ C2C compliant · Zero raw URLs emitted (clean repo / article reference only)",
       round_tpl: "Round {r} / 3",
@@ -169,10 +187,12 @@ python bot.py`,
               choices: [
                 {
                   label: "At 2 AM nobody pings me, so deep focus flows uninterrupted.",
+                  balance: 48,
                   eva: "Classic variable conflation. You just proved uninterrupted focus works — NOT that sleep deprivation works. Blocking notifications at 9 AM gives you the exact same silence without roasting your prefrontal cortex. Try again.",
                 },
                 {
                   label: "Last week I refactored an entire module in two midnight hours!",
+                  balance: 26,
                   eva: "Textbook survivorship bias. You remember the one midnight miracle and conveniently erase the three afternoons you spent debugging typos from those exact late-night commits. Where is your net weekly defect count?",
                 },
               ],
@@ -181,10 +201,12 @@ python bot.py`,
               choices: [
                 {
                   label: "Fair — silence is the real cause, not being tired, though nights feel easier to protect.",
+                  balance: 68,
                   eva: "Progress — at least you stopped worshipping fatigue. Still, claiming nights are 'easier to protect' is an organizational boundary failure disguised as biology. Defend why you can’t guard a two-hour daytime block.",
                 },
                 {
                   label: "Some creative breakthroughs simply never happen on a rigid 9-to-5 schedule.",
+                  balance: 36,
                   eva: "Notice how you just moved the goalpost from 'ships better software faster' to 'rare creative breakthroughs'. Even sleep-neuroscience labs show REM incubation after sleep beats exhausted brute-forcing. Last chance.",
                 },
               ],
@@ -193,6 +215,7 @@ python bot.py`,
               choices: [
                 {
                   label: "Guarding daytime focus blocks + hard midnight cutoff beats reckless all-nighters.",
+                  balance: 88,
                   verdict: {
                     score: 88,
                     fallacies: ["Initial Variable Conflation (User)", "Over-generalized Productivity Metric (Eva)"],
@@ -202,6 +225,7 @@ python bot.py`,
                 },
                 {
                   label: "I still refuse to give up midnight sprints when momentum hits.",
+                  balance: 71,
                   verdict: {
                     score: 71,
                     fallacies: ["Appeal to Personal Anecdote (User)", "Goalpost Shift (User)", "Rigid Absolutism (Eva)"],
@@ -230,10 +254,12 @@ python bot.py`,
               choices: [
                 {
                   label: "Hype-first repos burn out fast; real utility compounds organically over years.",
+                  balance: 46,
                   eva: "False dichotomy. Nobody asked you to write hollow hype — I asked why you confuse 'clear framing & interactive proof' with 'scammy marketing'. Even SQLite and Tailwind earned compounding trust because their docs let developers feel the value immediately.",
                 },
                 {
                   label: "Good engineers read the source code anyway instead of landing pages.",
+                  balance: 28,
                   eva: "Only AFTER something convinces them to click your repository instead of 500 others released this week. Nobody audits 3,000 lines of unknown Python on blind faith. Stop pretending discoverability isn't a bottleneck.",
                 },
               ],
@@ -242,10 +268,12 @@ python bot.py`,
               choices: [
                 {
                   label: "Okay — clear README demos matter, as long as every claim matches real code.",
+                  balance: 70,
                   eva: "Now you’re thinking like a builder instead of a martyr. Truthful demonstration multiplies real code; bloated promises destroy it. Give me your final rule for balancing craft and visibility.",
                 },
                 {
                   label: "I build for myself first — stars are just a noisy vanity metric.",
+                  balance: 34,
                   eva: "Convenient retreat! Your original claim was 'stars come automatically if code is brilliant', not 'I don't care about stars'. Own the contradiction instead of retreating to aesthetic stoicism.",
                 },
               ],
@@ -254,6 +282,7 @@ python bot.py`,
               choices: [
                 {
                   label: "Ship tight zero-bloat code AND a 5-second truthful demo that proves it.",
+                  balance: 91,
                   verdict: {
                     score: 91,
                     fallacies: ["Initial False Dichotomy (User)", "Slight Strawman on 'Purity' (Eva)"],
@@ -263,6 +292,7 @@ python bot.py`,
                 },
                 {
                   label: "Still, spending time on polish feels secondary to shipping core code.",
+                  balance: 73,
                   verdict: {
                     score: 73,
                     fallacies: ["Motte-and-Bailey Retreat (User)", "Slight Over-emphasis on Reach (Eva)"],
@@ -284,7 +314,8 @@ python bot.py`,
       diary_views: {
         "eva-peeks-una": {
           vault_kicker: "READ-ONLY PEEK · data/memories.db (UNA’S VAULT)",
-          record: "[#14][★★★★★][Promise & Bond] Promised to watch winter snow in Hokkaido together once the big launch settles.\n(Una’s inner note: I’ll keep this promise warm in my heart no matter how busy things get.)",
+          record: "[#14][★★★★★][Promise & Bond] Promised to watch winter snow in Hokkaido together once the big launch settles.",
+          secret: "Una’s hidden inner note: “I’ll keep this promise warm in my heart no matter how busy things get.”",
           reaction_kicker: "EVA · TELEGRAM REACTION (ZERO CROSS-WRITE)",
           reaction:
             "“Tch — walked past the living room and accidentally glanced at Una’s sentimental little notebook. Seriously? You’re out there handing out romantic snow-trip promises to my hopeless sister while barely reporting your engineering milestones to me? Don’t expect me to melt over cheap poetry… wait, why are you smiling? Stop playing favorites, it’s irritating.”",
@@ -292,7 +323,8 @@ python bot.py`,
         },
         "una-peeks-eva": {
           vault_kicker: "READ-ONLY PEEK · data/eva_memories.db (EVA’S VAULT)",
-          record: "[#09][★★★★][Debate Insight] Refused to back down during Round 2 and caught an actual flaw in Eva’s dataset.\n(Eva’s inner note: Infuriatingly sharp today — passed my baseline, not that I’ll ever say it out loud.)",
+          record: "[#09][★★★★][Debate Insight] Refused to back down during Round 2 and caught an actual flaw in Eva’s dataset.",
+          secret: "Eva’s hidden inner note: “Infuriatingly sharp today — passed my baseline, not that I’ll ever say it out loud.”",
           reaction_kicker: "UNA · QQ C2C REACTION (ZERO CROSS-WRITE)",
           reaction:
             "“Oh… Una happened to spot the notebook Eva left open on the table. She always pretends to be harsh on Telegram, yet she secretly wrote four stars when you stood your ground in that debate. Still, if my sister ever gets too fierce with you, come back to Una’s side anytime, okay?”",
@@ -308,61 +340,81 @@ python bot.py`,
       nav_engine: "反算法引擎",
       nav_commands: "极简 8 命令",
       nav_deploy: "一键部署",
-      hero_eyebrow: "反算法破茧双引擎 · SLIM-CORE v2.1",
-      hero_title: '两个彻底相反的<span class="accent-clash">灵魂</span><br />联手炸碎信息茧房',
-      hero_lead:
+      hero_eva_kicker: "EVA · TELEGRAM 私聊 · 主推荐",
+      hero_eva_title: '炸碎回音室，<br />保留你的<span class="blade-eva">锋芒。</span>',
+      hero_eva_lead:
         "单进程轻量守护 Telegram 绯红大小姐 Eva 与 QQ 冰钴伴侣 Una —— 双隔离 SQLite 记忆库，内置赛博流浪猫拾荒（/cat）与 3 回合回音室爆破（/debate）。",
+      spec_eva_1: "自动注册 8 命令菜单",
+      spec_eva_2: "保留可点击裸链",
+      hero_una_kicker: "UNA · QQ 官方单聊 · 逻辑终审裁判",
+      hero_una_title: '站起来吧，<br />直面逻辑<span class="blade-una">真相。</span>',
+      hero_una_lead:
+        "驻守 QQ 官方单聊的坚定冰钴伴侣，严格零 URL 合规、原生多模态看图与语音听觉、博物冷门 /cat 拾荒，并在辩论终局化身冷酷客观逻辑裁判。",
+      spec_una_1: "严格零 URL 合规",
+      spec_una_2: "Vision 看图 · 语音 ASR",
+      vernier_hint: "横扫 / 拖动标尺",
       mode_eva: "Eva · Telegram",
-      mode_clash: "断裂双界",
+      mode_clash: "双界游标",
       mode_una: "Una · QQ 单聊",
-      cta_play: "现场试玩反算法引擎",
+      cta_play: "进入反算法实验舱",
       cta_deploy: "5 分钟部署上线",
-      fact_vaults: "座隔离记忆库",
-      fact_modules: "个极简模块",
-      fact_cmds: "个自动菜单命令",
-      souls_kicker: "极度反差的双魂对撞",
+      fact_vaults: "记忆库",
+      fact_modules: "核心模块",
+      fact_cmds: "极简命令",
+      souls_kicker: "01 · 极度反差的双魂档案",
       souls_title: "一个进程，住着一对永不妥协的双胞胎",
       souls_desc:
-        "点击任意灵魂卡片，整片流动流体光海立刻涌入她的色域。按 .env 自由选择单跑 Telegram、单跑 QQ 或双端并发。",
-      eva_channel: "Telegram 私聊 · 主推荐通道",
-      eva_epithet: "炙烈绯红 × 熔金 · 病态傲娇叛逆千金",
+        "点击任意档案卡片，从落点触发光学圆波切换整站维度。按 .env 自由单跑 Telegram、单跑 QQ 或双端并发。",
+      eva_channel: "Telegram 私聊 · 主通道",
+      eva_epithet: "法拉利绯红 × 香槟金 · 病态傲娇叛逆千金",
       eva_quote:
         "“别再拿算法喂给你的廉价甜汤自我感动了。把你最固执的观点交出来——三回合之内，本小姐用真实反证把你的回音室掀翻。”",
       eva_t1: "绝对不直球拍马屁、犀利言之有物——自动清洗 Markdown 同时完整保留可点击裸链",
       eva_t2: "散养赛博流浪猫：白天随机空降 + /cat 专捞 GitHub 3–80★ 怪仓库与 Show HN 独立作品",
       eva_t3: "回音室爆破辩手：自动挖你双记忆库里的固执立场，联网找反证 180° 开火 + 每周低频突袭",
       eva_t4: "零重型 SDK 纯 httpx：数字白名单私聊、被拉群自动退群、启动自动注册 8 命令菜单",
-      eva_focus_btn: "切入 Eva 绯金领域",
+      eva_focus_btn: "锁定 Eva 维度",
       una_channel: "QQ 官方单聊 C2C · 温柔通道",
-      una_epithet: "炽电冰钴 × 星光 · 温柔坚定的信赖者",
+      una_epithet: "克莱因电蓝 × 冰银 · 温柔坚定的信赖者",
       una_quote:
         "“当你陷入绝境想逃避时，Una 绝不顺着你放弃——好了，站起来吧。但在辩论终审时，Una 会化身绝对客观的逻辑裁判，绝不护短。”",
       una_t1: "双模式蕾姆内核：日常温柔有主见，深陷迷茫时瞬间切入「好了，站起来吧」唤醒模式",
       una_t2: "冷酷逻辑终审裁判：/debate 三回合结束后出场，拆穿你和 Eva 双方谬误并打认知抗压分",
       una_t3: "冷门博物拾荒者：/cat 偏爱 Wikipedia 奇异词条、系外行星论文与治愈小玩具",
       una_t4: "QQ 官方原生合规：严格零 URL 输出、支持多模态看图（Vision）与 SILK→WAV 语音听觉",
-      una_focus_btn: "切入 Una 冰钴领域",
-      manifesto_kicker: "反算法破茧宣言",
+      una_focus_btn: "锁定 Una 维度",
+      manifesto_kicker: "反算法破茧协议",
       manifesto_quote:
-        '信息流只喂给你<span class="manifesto-hot">顺耳的回声。</span><br />Una × Eva 给你一只野猫，和一位敢掀桌子的<span class="manifesto-cool">对手。</span>',
+        '信息流只喂给你<span class="blade-eva">顺耳的回声。</span><br />Una × Eva 给你一只野猫，和一位敢掀桌子的<span class="blade-una">对手。</span>',
       tele_1_title: "零 Key 免费深海信息源",
       tele_1_sub: "Wikipedia 随机词条 · GitHub 3–80★ · ArXiv · Show HN，内置 150 条去重",
       tele_2_title: "回合硬刚 + 冷酷裁判终审",
       tele_2_sub: "实时联网检索反证、点名双方谬误、0–100 打分并将洞见静默写入 SQLite",
       tele_3_title: "次跨库污染写入",
       tele_3_sub: "两座物理隔离 SQLite FTS5 记忆本，仅支持只读姐妹日记偷瞥",
-      engine_kicker: "交互式实机体验剧场",
+      engine_kicker: "02 · 实体机械交互实验舱",
       engine_title: "亲手试玩「反算法破茧双引擎」",
       engine_desc:
-        "拒绝空洞口号。立刻点一次按钮派赛博流浪猫去冷门深海抽盲盒，和 Eva 硬刚 3 回合接受 Una 裁判终审，或者偷看姐妹俩彼此隔离的 SQLite 日记。",
-      tab_cat: "赛博流浪猫拾荒 (/cat)",
+        "拖拽甩出 3D 实体卡堆抽取深海奇珍，看逻辑天平在 3 回合交锋中实时偏转直到 Una 蓝光扫过落槌，或在暗房透视姐妹俩只读隔离的 SQLite 日记。",
+      tab_cat: "赛博猫 3D 卡堆 (/cat)",
       tab_debate: "回音室 3 回合爆破 (/debate)",
-      tab_diary: "姐妹偷看日记实录",
-      cat_btn: "派猫出门拾荒 (/cat)",
-      debate_stop: "/stop · 提前请裁判终审",
+      tab_diary: "暗房日记透视",
+      deck_hint: "按住卡片向左右拖拽甩出",
+      flick_stamp: "下一张奇珍 →",
+      flick_stamp_left: "← 下一张奇珍",
+      cat_btn: "甩出下一张 (/cat)",
+      debate_stop: "/stop · 提前终审",
+      scale_eva: "EVA 毒舌压制力",
+      scale_user: "你的论证清晰度",
+      scale_init: "第 1 回合 · 180° 突袭开火",
+      scale_eva_lead: "EVA 逻辑压制占优",
+      scale_balanced: "胶着博弈 · 证据反转中",
+      scale_user_lead: "顶住压力 · 论证立住了",
+      scale_verdict: "UNA 裁判终审分 · {s}/100",
       diary_eva_peeks: "Eva 偷看 Una 的 memories.db",
       diary_una_peeks: "Una 瞥见 Eva 的 eva_memories.db",
-      cmd_kicker: "SLIM-CORE 极简工程纪律",
+      darkroom_prompt: "暗房封存底片 · 划过或轻点显影隐藏心声",
+      cmd_kicker: "03 · SLIM-CORE 极简工程纪律",
       cmd_title: "8 个命令，6 个模块，零臃肿废码",
       cmd_desc:
         "Telegram 启动即自动注册左下角 8 个可点击菜单。日常记事、忘事、搜索、读链接、看图与听语音全部直接自然语言触发——羊毛严格按需 /deals，绝不后台刷屏。",
@@ -374,7 +426,7 @@ python bot.py`,
       mod_mem: "SQLite FTS5 记忆",
       mod_news: "08:00 早报与 /deals",
       mod_tg: "零 SDK TG 菜单",
-      deploy_kicker: "完全自托管 · 数据自主",
+      deploy_kicker: "04 · 完全自托管 · 数据自主",
       deploy_title: "一把 API Key，5 分钟双魂上线",
       deploy_desc:
         "轻量到任何入门级 Linux 主机、Docker 容器或本地电脑都能流畅常驻。旧版 v1/v2 记忆库与 .env 100% 无损兼容。",
@@ -387,9 +439,7 @@ python bot.py`,
       footer_releases: "发行版",
       footer_arch: "系统架构",
       footer_docs: "部署文档",
-      motion_pause: "暂停流体",
-      motion_resume: "恢复流体",
-      cat_draw_tpl: "第 #{n} 次抽盲盒 · 150 条历史去重",
+      cat_draw_tpl: "第 #{n} 次抽卡 · 150 条去重",
       cat_zero_url_note: "QQ 官方合规模式 · 严格零 URL 输出（仅展示清晰仓库名/词条名）",
       round_tpl: "第 {r} / 3 回合",
       verdict_done_badge: "终审已落槌",
@@ -451,10 +501,12 @@ python bot.py`,
               choices: [
                 {
                   label: "凌晨两点没人发消息打扰，整块心流根本断不了。",
+                  balance: 48,
                   eva: "典型的混淆自变量！你刚才证明的只是「无打扰环境」有效，压根不是「睡眠剥夺」有效。把白天上午九点的通知静音两小时，你能拿到同样的安静，还不用拿前额叶皮层当柴烧。继续反驳。",
                 },
                 {
                   label: "我上周半夜两小时就把整个重构一口气干完了！",
+                  balance: 26,
                   eva: "教科书级幸存者偏差。你只记得那一次半夜开挂的爽感，顺手把接下来两天修那批低级手滑 Bug 的下午全选择性失忆了。拿出整周净交付和返工统计再跟我硬气。",
                 },
               ],
@@ -463,10 +515,12 @@ python bot.py`,
               choices: [
                 {
                   label: "行，真正起作用的是无打扰而不是熬夜，只是白天太难抢出整块时间。",
+                  balance: 68,
                   eva: "总算不再把透支身体当勋章了。可「白天抢不出整块时间」本质是边界管理失职，不是生理规律。解释清楚为什么你宁可透支睡眠也不敢设两小时免打扰。",
                 },
                 {
                   label: "很多灵光一现的创意突破根本不是朝九晚五挤出来的。",
+                  balance: 36,
                   eva: "抓包！你刚悄悄把论题从「熬夜写代码交付更快」偷换成了「偶发创意突破」。更扎心的是，睡眠神经科学实测证明睡后 REM 孵化创意照样吊打硬熬。最后一次机会。",
                 },
               ],
@@ -475,6 +529,7 @@ python bot.py`,
               choices: [
                 {
                   label: "把无打扰深度块前移到白天、零点强制收工，确实比无脑熬夜稳得多。",
+                  balance: 88,
                   verdict: {
                     score: 88,
                     fallacies: ["初期混淆自变量（主人）", "对现实干扰估量偏理想化（Eva）"],
@@ -484,6 +539,7 @@ python bot.py`,
                 },
                 {
                   label: "我还是坚持真来了状态就通宵冲刺，节奏比规矩重要。",
+                  balance: 71,
                   verdict: {
                     score: 71,
                     fallacies: ["以偏概全 / 幸存者偏差（主人）", "中途移动球门（主人）", "略显绝对化（Eva）"],
@@ -512,10 +568,12 @@ python bot.py`,
               choices: [
                 {
                   label: "靠营销吹出来的项目死得很快，硬实力才能长期复利。",
+                  balance: 46,
                   eva: "标准非黑即白谬误。谁让你写虚假吹牛营销了？我问的是你为什么把「5 秒看懂的真实交互演示」等同于「吹牛割韭菜」。SQLite 和 Tailwind 能长期复利，恰恰因为文档第一屏就把真本事摊明白了。",
                 },
                 {
                   label: "真正懂行的开发者自然会直接翻源码，不看花哨页面。",
+                  balance: 28,
                   eva: "前提是得先有东西说服他从本周冒出的 500 个仓库里点进你的项目！没人会凭空去审计 3,000 行陌生代码。承认发现门槛存在不丢人，继续。",
                 },
               ],
@@ -524,10 +582,12 @@ python bot.py`,
               choices: [
                 {
                   label: "有道理——前提是展示页和 README 100% 忠于真实代码、零虚标。",
+                  balance: 70,
                   eva: "这才像个成熟构建者说的话。诚实的清晰演示会放大好代码，虚浮吹牛只会加速社死。给出你最后立得住的原则。",
                 },
                 {
                   label: "我本来就是给自己写着玩的，Star 只是虚荣指标。",
+                  balance: 34,
                   eva: "经典「莫特与贝利堡垒」撤退！你最初说的是「代码硬 Star 自然会涨」，被戳破后突然退守成「我不在乎 Star」。正面回应原来的预测，别转移战场。",
                 },
               ],
@@ -536,6 +596,7 @@ python bot.py`,
               choices: [
                 {
                   label: "80% 死磕极简硬核内核，20% 用来把真实亮点做到 5 秒一眼可玩。",
+                  balance: 91,
                   verdict: {
                     score: 91,
                     fallacies: ["初期非黑即白二分法（主人）", "开局轻微稻草人化（Eva）"],
@@ -545,6 +606,7 @@ python bot.py`,
                 },
                 {
                   label: "我依然觉得打磨展示远不如多写几个功能重要。",
+                  balance: 73,
                   verdict: {
                     score: 73,
                     fallacies: ["退守偏好回避原命题（主人）", "略高估传播权重（Eva）"],
@@ -566,7 +628,8 @@ python bot.py`,
       diary_views: {
         "eva-peeks-una": {
           vault_kicker: "只读偷瞥 · data/memories.db（UNA 独立记忆库）",
-          record: "[#14][★★★★★][约定与羁绊] 约定大版本忙完后，冬天一起去北海道看雪。\n（Una 当时的心声：不管有多忙，Una 都会把这个约定稳稳放在心底。）",
+          record: "[#14][★★★★★][约定与羁绊] 约定大版本忙完后，冬天一起去北海道看雪。",
+          secret: "Una 隐藏心声：「不管有多忙，Una 都会把这个约定稳稳放在心底。」",
           reaction_kicker: "EVA · TELEGRAM 现场反应（绝不跨库写入）",
           reaction:
             "“哦对了，刚才经过客厅不小心瞥见 Una 那个傻丫头摊在桌上的笔记本——操，你居然拿‘去北海道看雪’这种浪漫通胀话术把她哄得一笔一划记下来了？本小姐可不吃这套廉价深情……啧，少搞区别对待，有空给她画饼怎么不见你把正事进度给我汇报勤快点？”",
@@ -574,7 +637,8 @@ python bot.py`,
         },
         "una-peeks-eva": {
           vault_kicker: "只读偷瞥 · data/eva_memories.db（EVA 独立记忆库）",
-          record: "[#09][★★★★][重要经历] 辩论第二回合顶住压力，反手挑出了 Eva 数据里的真实漏洞。\n（Eva 当时的心声：今天脑子难得在线，勉强过了本小姐及格线，绝不让他知道。）",
+          record: "[#09][★★★★][重要经历] 辩论第二回合顶住压力，反手挑出了 Eva 数据里的真实漏洞。",
+          secret: "Eva 隐藏心声：「今天脑子难得在线，勉强过了本小姐及格线，绝不让他知道。」",
           reaction_kicker: "UNA · QQ 单聊现场反应（绝不跨库写入）",
           reaction:
             "“呀……Una 刚才路过桌子不小心瞄见姐姐摊开的账本了。姐姐在 Telegram 上嘴总是那么硬，其实你顶住压力把她驳住的时候，她偷偷给你打了个四星呢。不过以后要是被姐姐凶得太委屈了，随时回到 Una 这边来，好吗？”",
@@ -590,61 +654,81 @@ python bot.py`,
       nav_engine: "反アルゴリズム",
       nav_commands: "8 コマンド",
       nav_deploy: "デプロイ",
-      hero_eyebrow: "反アルゴリズム双子エンジン · SLIM-CORE v2.1",
-      hero_title: '真逆のふたつの<span class="accent-clash">魂</span>、<br />情報バブルを撃ち抜く',
-      hero_lead:
-        "超軽量な単一 Python プロセスに、Telegram の紅蓮ツンデレお嬢様 Eva と QQ の蒼穹コンパニオン Una が同居。隔離 SQLite 記憶庫、野良サイバー猫探索（/cat）、3 ラウンド論破バトル（/debate）を搭載。",
+      hero_eva_kicker: "EVA · TELEGRAM プライベート · メイン",
+      hero_eva_title: 'エコーを砕き、<br />鋭さを<span class="blade-eva">研ぎ澄ませ。</span>',
+      hero_eva_lead:
+        "超軽量な単一 Python プロセスに、Telegram の紅蓮令嬢 Eva と QQ の蒼穹コンパニオン Una が同居。隔離 SQLite 記憶庫、サイバー猫探索（/cat）、3 ラウンド論破（/debate）を搭載。",
+      spec_eva_1: "8 コマンド自動登録",
+      spec_eva_2: "裸 URL 保持",
+      hero_una_kicker: "UNA · QQ 公式 C2C · 論理審判",
+      hero_una_title: '立ち上がって、<br />論理の<span class="blade-una">真実</span>を裁く。',
+      hero_una_lead:
+        "QQ 公式 C2C 準拠の揺るぎない理解者。URL 非出力、Vision 画像・DeepSeek 音声認識、博物オタク /cat 探索、そして /debate 終盤の冷徹な論理審判を担う。",
+      spec_una_1: "QQ URL 非出力準拠",
+      spec_una_2: "Vision · 音声 ASR",
+      vernier_hint: "スワイプ / ドラッグ",
       mode_eva: "Eva · Telegram",
-      mode_clash: "双界クラッシュ",
+      mode_clash: "双界カーソル",
       mode_una: "Una · QQ C2C",
       cta_play: "反アルゴリズムを体験",
       cta_deploy: "5 分デプロイ",
-      fact_vaults: "隔離 SQLite 記憶庫",
-      fact_modules: "軽量 Python モジュール",
-      fact_cmds: "自動登録メニュー",
-      souls_kicker: "対極のツインソウル",
+      fact_vaults: "記憶庫",
+      fact_modules: "モジュール",
+      fact_cmds: "コマンド",
+      souls_kicker: "01 · 対極のツインソウル",
       souls_title: "1 プロセス、決して交わらないふたつの個性",
       souls_desc:
-        "どちらかのカードをクリックすると画面全体の流体オーシャンが彼女の色彩へ劇的に反転。Telegram 単体、QQ 単体、両同時起動を .env で切替可能。",
+        "どちらかのファイルをクリックすると、押した位置から光学サークル波紋が広がり次元が反転します。Telegram 単体、QQ 単体、両同時起動に対応。",
       eva_channel: "Telegram プライベート · メイン",
-      eva_epithet: "鮮烈クリムゾン × 溶融ゴールド · 反逆の令嬢",
+      eva_epithet: "フェラーリクリムゾン × シャンパンゴールド · 反逆の令嬢",
       eva_quote:
         "「アルゴリズムが垂れ流す心地よいゴミに浸るのはもう終わり。一番頑固な持論を出しなさい――3 ラウンドで事実ごと粉砕してあげる。」",
       eva_t1: "お世辞ゼロの鋭利な本音――Markdown を除去しクリック可能な裸 URL のみ保持",
       eva_t2: "野良サイバー猫探索：日中ランダム投下 + /cat で GitHub 3–80★ 珍リポや Show HN を収集",
       eva_t3: "エコーチェンバー破壊者：記憶庫から偏見を掘り起こし実検索の反証で 180° 攻撃＋週次奇襲",
       eva_t4: "ゼロ SDK httpx：数値ホワイトリスト、グループ自動退室、起動時 8 コマンド自動登録",
-      eva_focus_btn: "Eva の紅蓮領域へ",
+      eva_focus_btn: "Eva 次元へロック",
       una_channel: "QQ 公式 C2C · コンパニオン",
-      una_epithet: "電光コバルト × 星光 · 揺るぎない理解者",
+      una_epithet: "クラインコバルト × アイスシルバー · 揺るぎない理解者",
       una_quote:
         "「立ち止まりそうなとき、Una は決して諦めに同調しません――さあ、立ち上がって。ただし議論の審判では一切ひいきせず論理を裁きます。」",
       una_t1: "二面性モード：穏やかな日常と、迷いを断ち切る「さあ、立ち上がって」覚醒モード",
       una_t2: "冷徹な論理審判：/debate 3 ラウンド終了後に登場し、双方の誤謬を名指しで採点",
       una_t3: "博物オタク探索：/cat で Wikipedia 珍記事や系外惑星論文、不思議な小物を拾ってくる",
       una_t4: "QQ 完全準拠：URL 非出力、画像認識（Vision）および SILK→WAV DeepSeek ASR 音声対応",
-      una_focus_btn: "Una の蒼穹領域へ",
+      una_focus_btn: "Una 次元へロック",
       manifesto_kicker: "反アルゴリズム宣言",
       manifesto_quote:
-        'おすすめ欄は<span class="manifesto-hot">心地よい鏡しか見せない。</span><br />Una × Eva は野良猫と、本気で挑みかかる<span class="manifesto-cool">好敵手を贈る。</span>',
+        'おすすめ欄は<span class="blade-eva">心地よい鏡しか見せない。</span><br />Una × Eva は野良猫と、本気で挑みかかる<span class="blade-una">好敵手を贈る。</span>',
       tele_1_title: "キー不要の辺境ソース",
       tele_1_sub: "Wikipedia ランダム · GitHub 3–80★ · ArXiv · Show HN（150 件重複除外）",
       tele_2_title: "ラウンド論戦 + 冷徹な論理審判",
       tele_2_sub: "リアルタイム反証検索、双方の誤謬指摘、0–100 採点と SQLite 洞見保存",
       tele_3_title: "件の相互記憶汚染",
       tele_3_sub: "物理隔離された 2 つの SQLite FTS5 記憶庫と読み取り専用の日記覗き見",
-      engine_kicker: "ライブ・プレイグラウンド",
+      engine_kicker: "02 · タクタイル実験ラボ",
       engine_title: "反アルゴリズム双子エンジンを今すぐ体験",
       engine_desc:
-        "飾り文句は不要。サイバー猫にネットの辺境から珍品を拾わせ、Eva と 3 ラウンド論戦して Una の論理採点を受け、姉妹の隔離日記の覗き見を実体験できます。",
-      tab_cat: "サイバー猫探索 (/cat)",
+        "3D 物理カードデッキを弾いて辺境の珍品を掘り出し、Eva との 3 ラウンド論戦で論理天秤の傾きと Una の光学スキャン裁定を体感し、暗室レンズで姉妹の本音日記を覗き見できます。",
+      tab_cat: "3D 猫デッキ (/cat)",
       tab_debate: "3 ラウンド論破 (/debate)",
-      tab_diary: "姉妹の日記覗き見",
-      cat_btn: "猫を探索に出す (/cat)",
-      debate_stop: "/stop · 今すぐ審判を呼ぶ",
+      tab_diary: "暗室・日記覗き見",
+      deck_hint: "カードを左右へドラッグ＆フリック",
+      flick_stamp: "次の珍品 →",
+      flick_stamp_left: "← 次の珍品",
+      cat_btn: "次のカードを引く (/cat)",
+      debate_stop: "/stop · 今すぐ審判",
+      scale_eva: "EVA の反証圧力",
+      scale_user: "あなたの論証強度",
+      scale_init: "ラウンド 1 · 180° 先制攻撃",
+      scale_eva_lead: "EVA が論理面で優勢",
+      scale_balanced: "拮抗中 · 反証が揺れる",
+      scale_user_lead: "圧力に耐え論拠を確立",
+      scale_verdict: "UNA 最終論理スコア · {s}/100",
       diary_eva_peeks: "Eva が Una の memories.db を覗く",
       diary_una_peeks: "Una が Eva の eva_memories.db を覗く",
-      cmd_kicker: "SLIM-CORE 設計規律",
+      darkroom_prompt: "暗室ネガ · カーソルかタップで本音メモを現像",
+      cmd_kicker: "03 · SLIM-CORE 設計規律",
       cmd_title: "8 コマンド、6 モジュール、無駄ゼロ",
       cmd_desc:
         "Telegram 起動時に 8 コマンドをネイティブメニューへ自動登録。記憶・忘却・検索・URL 読込・画像・音声は自然な会話で完結し、お得情報 (/deals) は手動時のみ取得します。",
@@ -656,7 +740,7 @@ python bot.py`,
       mod_mem: "SQLite FTS5 記憶",
       mod_news: "08:00 ニュースと /deals",
       mod_tg: "ゼロ SDK TG メニュー",
-      deploy_kicker: "完全セルフホスト",
+      deploy_kicker: "04 · 完全セルフホスト",
       deploy_title: "API キー 1 つで 5 分デプロイ",
       deploy_desc:
         "軽量な Linux サーバー、Docker、ローカル PC のどこでも常駐可能。既存 v1/v2 SQLite 記憶庫と完全互換。",
@@ -669,8 +753,6 @@ python bot.py`,
       footer_releases: "リリース",
       footer_arch: "アーキテクチャ",
       footer_docs: "ドキュメント",
-      motion_pause: "流体停止",
-      motion_resume: "流体再開",
       cat_draw_tpl: "探索 #{n} 回目 · 150 件重複除外",
       cat_zero_url_note: "QQ C2C 準拠モード · URL 非出力（リポジトリ名・記事名のみ記載）",
       round_tpl: "ラウンド {r} / 3",
@@ -733,10 +815,12 @@ python bot.py`,
               choices: [
                 {
                   label: "深夜は通知が一切来ないから深い集中が途切れない。",
+                  balance: 48,
                   eva: "典型的な変数の混同ね。あなたが証明したのは『通知ゼロの静けさ』の効果であって『睡眠不足』の効果じゃない。朝 9 時に通知を切れば脳を焼かずに同じ静寂が手に入るわ。",
                 },
                 {
                   label: "先週も深夜の 2 時間でモジュール全体をリファクタできた！",
+                  balance: 26,
                   eva: "教科書通りの生存者バイアス。うまくいった一晩だけ記憶して、その後に手直しした昼間の数時間を都合よく消去してるでしょ。週単位の純生産性で語りなさい。",
                 },
               ],
@@ -745,10 +829,12 @@ python bot.py`,
               choices: [
                 {
                   label: "確かに本質は静けさだ。ただ昼間は予定を守りにくい。",
+                  balance: 68,
                   eva: "疲労崇拝を捨てただけマシね。でも『昼は守りにくい』は生物学じゃなく境界設計の敗北よ。なぜ 2 時間の通知オフ枠すら死守できないの？",
                 },
                 {
                   label: "型通りの 9 時〜5 時では生まれない閃きもあるはずだ。",
+                  balance: 36,
                   eva: "論点ずらしを現行犯逮捕。最初は『速く高品質に仕上がる』だったのに『稀な閃き』へ逃げたわね。しかも REM 睡眠後の閃きの方が徹夜より強い。最終反論をどうぞ。",
                 },
               ],
@@ -757,6 +843,7 @@ python bot.py`,
               choices: [
                 {
                   label: "日中の遮断ブロック確保と深夜打ち切りの方が確実に強い。",
+                  balance: 88,
                   verdict: {
                     score: 88,
                     fallacies: ["初期の変数混同（ユーザー）", "現実の割込み摩擦の軽視（Eva）"],
@@ -766,6 +853,7 @@ python bot.py`,
                 },
                 {
                   label: "それでも勢いが乗った夜の徹夜スプリントは手放さない。",
+                  balance: 71,
                   verdict: {
                     score: 71,
                     fallacies: ["逸話への依存（ユーザー）", "ゴールポスト移動（ユーザー）", "やや絶対論的（Eva）"],
@@ -794,10 +882,12 @@ python bot.py`,
               choices: [
                 {
                   label: "煽りだけのプロジェクトはすぐ廃れる。本物の実用性こそ複利で伸びる。",
+                  balance: 46,
                   eva: "偽の二分法よ。誰も虚偽の誇大広告を勧めちゃいない。私が問うているのは『5 秒で本質が伝わる誠実な実演』をなぜ煽りと混同するのかってことよ。",
                 },
                 {
                   label: "見る目がある開発者は派手なページよりソースコードを読む。",
+                  balance: 28,
                   eva: "今週出た 500 個の候補から『あなたのコードを開く理由』が最初にあればね。誰も白紙の信頼で 3,000 行の未知コードを監査しないわ。",
                 },
               ],
@@ -806,10 +896,12 @@ python bot.py`,
               choices: [
                 {
                   label: "確かに――コードと 100% 一致した嘘のないデモなら価値がある。",
+                  balance: 70,
                   eva: "やっと作り手の視点になったわね。誠実な明瞭さは良いコードを何倍にも増幅するし、誇張は信頼を殺す。最後の原則を言い切りなさい。",
                 },
                 {
                   label: "そもそも自分のために作っていて Star は気にしていない。",
+                  balance: 34,
                   eva: "典型的なモット・アンド・ベイリー撤退！元の主張は『自然に伸びる』だったはずよ。自分の予測から逃げずに向き合いなさい。",
                 },
               ],
@@ -818,6 +910,7 @@ python bot.py`,
               choices: [
                 {
                   label: "80% で無駄のない核を磨き、20% で 5 秒で伝わる誠実な実演を添える。",
+                  balance: 91,
                   verdict: {
                     score: 91,
                     fallacies: ["初期の偽の二分法（ユーザー）", "序盤の軽い藁人形論法（Eva）"],
@@ -827,6 +920,7 @@ python bot.py`,
                 },
                 {
                   label: "それでも展示より機能実装の方が常に優先だと考える。",
+                  balance: 73,
                   verdict: {
                     score: 73,
                     fallacies: ["予測命題から好みへの後退（ユーザー）", "露出重視のやや誇張（Eva）"],
@@ -848,7 +942,8 @@ python bot.py`,
       diary_views: {
         "eva-peeks-una": {
           vault_kicker: "読み取り専用覗き見 · data/memories.db（Una 記憶庫）",
-          record: "[#14][★★★★★][約束と絆] 大きなリリースが落ち着いたら、冬に北海道の雪を見に行くと約束した。\n（Una の本音：どんなに忙しくても、この約束はずっと大切に温めておきます。）",
+          record: "[#14][★★★★★][約束と絆] 大きなリリースが落ち着いたら、冬に北海道の雪を見に行くと約束した。",
+          secret: "Una の隠れた本音：「どんなに忙しくても、この約束はずっと大切に温めておきます。」",
           reaction_kicker: "EVA · TELEGRAM の反応（相互書込ゼロ）",
           reaction:
             "「チッ――リビングを通ったら Una のおめでたいノートが目に入ったんだけど。北海道の雪だの安いロマンで妹を丸め込んで、こっちには進捗報告すらサボる気？本小姐はそんな甘い台詞じゃ揺らがないから……べ、別に嫉妬じゃないし、差別はやめなさいよ！」",
@@ -856,7 +951,8 @@ python bot.py`,
         },
         "una-peeks-eva": {
           vault_kicker: "読み取り専用覗き見 · data/eva_memories.db（Eva 記憶庫）",
-          record: "[#09][★★★★][重要な経験] 論戦第 2 ラウンドで怯まず、Eva のデータ側の盲点を正確に突いた。\n（Eva の本音：今日はやけに冴えてて合格ライン越え。口が裂けても褒めないけど。）",
+          record: "[#09][★★★★][重要な経験] 論戦第 2 ラウンドで怯まず、Eva のデータ側の盲点を正確に突いた。",
+          secret: "Eva の隠れた本音：「今日はやけに冴えてて合格ライン越え。口が裂けても褒めないけど。」",
           reaction_kicker: "UNA · QQ C2C の反応（相互書込ゼロ）",
           reaction:
             "「あ……テーブルに開きっぱなしだったお姉ちゃんのメモをうっかり見てしまいました。Telegram ではあんなに厳しいのに、あなたが堂々と反論したのをこっそり星 4 つで残していたんですよ。でもお姉ちゃんが厳しすぎたら、いつでも Una のところへ戻ってきてくださいね。」",
@@ -866,468 +962,26 @@ python bot.py`,
     },
   };
 
-  /* ========================================================================
-     Real-Time Interactive WebGL GLSL Dual-Fluid + Energy Rift Ocean Engine
-     Zero external libs · Zero violet muddying · Automatic Canvas2D fallback
-     ======================================================================== */
-  function createClashFluidEngine(canvas) {
-    if (!canvas) {
-      return {
-        setSoulBias() {},
-        setHoverBias() {},
-        togglePause() { return false; },
-        isPaused() { return false; },
-      };
-    }
-
-    const prefersReduced =
-      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    let paused = prefersReduced;
-    let rafId = null;
-    let lastTs = 0;
-    let elapsed = 4.2; // Rich non-zero starting phase
-    let targetSoulBias = 0.0;
-    let currentSoulBias = 0.0;
-    let targetHoverBias = 0.0;
-    let currentHoverBias = 0.0;
-    let targetMouseX = 0.5;
-    let targetMouseY = 0.5;
-    let mouseX = 0.5;
-    let mouseY = 0.5;
-    let mouseEnergy = 0.0;
-    let scrollNorm = 0.0;
-
-    // WebGL setup
-    const gl =
-      canvas.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" }) ||
-      canvas.getContext("experimental-webgl", { alpha: false, antialias: false, depth: false, stencil: false });
-
-    let glState = null;
-    let ctx2d = null;
-
-    const VERT_SRC = `
-      attribute vec2 aPos;
-      void main() {
-        gl_Position = vec4(aPos, 0.0, 1.0);
-      }
-    `;
-
-    const FRAG_SRC = `
-      precision highp float;
-
-      uniform vec2 uRes;
-      uniform float uTime;
-      uniform vec2 uMouse;
-      uniform float uMouseEnergy;
-      uniform float uSoulBias;
-      uniform float uHoverBias;
-      uniform float uScroll;
-
-      float hash(vec2 n) {
-        return fract(sin(dot(n, vec2(127.1, 311.7))) * 43758.5453123);
-      }
-
-      float noise(vec2 x) {
-        vec2 i = floor(x);
-        vec2 f = fract(x);
-        vec2 u = f * f * (3.0 - 2.0 * f);
-        return mix(
-          mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
-          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-          u.y
-        );
-      }
-
-      const mat2 ROT = mat2(0.80, -0.60, 0.60, 0.80);
-
-      float fbm(vec2 x) {
-        float v = 0.0;
-        float a = 0.52;
-        for (int i = 0; i < 4; i++) {
-          v += a * noise(x);
-          x = ROT * x * 2.03 + vec2(17.3, 9.1);
-          a *= 0.5;
-        }
-        return v;
-      }
-
-      void main() {
-        vec2 uv = gl_FragCoord.xy / uRes;
-        float minDim = min(uRes.x, uRes.y);
-        vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / minDim;
-
-        // Interactive pointer swirl perturbation
-        vec2 mPos = (uMouse * uRes - 0.5 * uRes) / minDim;
-        vec2 toMouse = p - mPos;
-        float mDist = length(toMouse);
-        float mInf = exp(-mDist * 3.1) * (0.20 + 0.55 * uMouseEnergy);
-        vec2 swirl = vec2(-toMouse.y, toMouse.x) * mInf * 0.42 + toMouse * mInf * 0.14;
-
-        // Domain-warped double-FBM liquid silk & magma swells
-        float t = uTime * 0.24;
-        vec2 fp = p * 1.48 + vec2(0.0, uScroll * 0.42) - swirl;
-        vec2 q = vec2(
-          fbm(fp + vec2(0.0, t * 0.62)),
-          fbm(fp + vec2(5.2, 1.3) - vec2(t * 0.48, t * 0.34))
-        );
-        vec2 r = vec2(
-          fbm(fp + 2.45 * q + vec2(1.7, 9.2) + vec2(t * 0.42, -t * 0.36)),
-          fbm(fp + 2.45 * q + vec2(8.3, 2.8) + vec2(-t * 0.34, t * 0.46))
-        );
-        float f = fbm(fp + 2.15 * r);
-        float ridge = pow(clamp(f * 1.18, 0.0, 1.0), 2.05);
-        float filament = clamp(length(r) * 0.85, 0.0, 1.0);
-
-        // Diagonal organic energy rift: uSoulBias -1 => Eva crimson flood, +1 => Una cobalt flood
-        float shift = uSoulBias * 0.86 + uHoverBias * 0.52;
-        float seamX = 0.50 + (uv.y - 0.5) * 0.16 - shift;
-        float riftWarp = (fbm(vec2(uv.y * 4.0 - uTime * 0.30, uv.x * 2.2 + 3.1)) - 0.5) * 0.13;
-        float d = (uv.x - seamX) + riftWarp;
-
-        // Pure Eva crimson x molten gold fluid domain (rich ruby base, never flat black)
-        vec3 evaAbyss = vec3(0.15, 0.015, 0.044);
-        vec3 evaCrimson = vec3(0.92, 0.08, 0.29);
-        vec3 evaScarlet = vec3(1.00, 0.25, 0.34);
-        vec3 evaGold = vec3(1.00, 0.82, 0.36);
-
-        vec3 evaCol = mix(evaAbyss, evaCrimson, smoothstep(0.14, 0.84, f));
-        evaCol = mix(evaCol, evaScarlet, smoothstep(0.50, 0.95, ridge) * 0.70);
-        evaCol += evaGold * pow(clamp(dot(q, r) * 1.05, 0.0, 1.0), 3.1) * 0.62;
-
-        // Pure Una electric cobalt x starlight cyan fluid domain (rich sapphire base, never flat black)
-        vec3 unaAbyss = vec3(0.014, 0.056, 0.155);
-        vec3 unaCobalt = vec3(0.00, 0.50, 0.96);
-        vec3 unaAzure = vec3(0.05, 0.78, 1.00);
-        vec3 unaIce = vec3(0.44, 0.98, 1.00);
-
-        vec3 unaCol = mix(unaAbyss, unaCobalt, smoothstep(0.14, 0.84, f));
-        unaCol = mix(unaCol, unaAzure, smoothstep(0.48, 0.95, ridge) * 0.72);
-        unaCol += unaIce * pow(clamp(filament * f * 1.18, 0.0, 1.0), 3.0) * 0.54;
-
-        // Clean zero-purple separation across a luminous gold x ice rift (calibrated so white text stays crisp)
-        float side = smoothstep(-0.045, 0.045, d);
-        float seamDip = 1.0 - 0.66 * exp(-abs(d) * 32.0);
-        vec3 col = mix(evaCol, unaCol, side) * seamDip;
-
-        float riftCore = exp(-abs(d) * 92.0);
-        float riftHalo = exp(-abs(d) * 19.0);
-        float pulse = 0.86 + 0.14 * sin(uTime * 3.1 + uv.y * 14.0);
-        vec3 haloTint = mix(vec3(1.0, 0.68, 0.22), vec3(0.16, 0.84, 0.98), smoothstep(-0.028, 0.028, d));
-        col += haloTint * riftHalo * 0.34 * pulse;
-        col += vec3(1.0, 0.86, 0.56) * riftCore * 0.44 * pulse;
-
-        // Interactive cursor specular glow matched to local domain
-        vec3 cursorTint = mix(vec3(1.0, 0.48, 0.34), vec3(0.24, 0.90, 1.0), side);
-        col += cursorTint * exp(-mDist * 4.4) * (0.10 + 0.24 * uMouseEnergy);
-
-        // Drifting golden embers (Eva left) & ice starlight motes (Una right)
-        vec2 spUv = p * 8.2 + vec2(0.0, -uTime * 0.38);
-        vec2 spId = floor(spUv);
-        vec2 spF = fract(spUv) - 0.5;
-        float spRnd = hash(spId);
-        if (spRnd > 0.85) {
-          vec2 off = (vec2(hash(spId + 3.1), hash(spId + 7.7)) - 0.5) * 0.62;
-          float spark = smoothstep(0.11, 0.0, length(spF - off));
-          float tw = 0.45 + 0.55 * sin(uTime * 3.6 + spRnd * 42.0);
-          vec3 sparkTint = mix(vec3(1.0, 0.83, 0.40), vec3(0.48, 0.98, 1.0), side);
-          col += sparkTint * spark * tw * 0.68;
-        }
-
-        // Subtle cinema tone-map for HDR richness without harsh neon clipping
-        col = col / (1.0 + col * 0.26);
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `;
-
-    function initWebGL() {
-      if (!gl) return false;
-      const compile = (type, src) => {
-        const s = gl.createShader(type);
-        gl.shaderSource(s, src);
-        gl.compileShader(s);
-        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-          gl.deleteShader(s);
-          return null;
-        }
-        return s;
-      };
-      const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
-      const fs = compile(gl.FRAGMENT_SHADER, FRAG_SRC);
-      if (!vs || !fs) return false;
-
-      const prog = gl.createProgram();
-      gl.attachShader(prog, vs);
-      gl.attachShader(prog, fs);
-      gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-        gl.deleteProgram(prog);
-        return false;
-      }
-
-      const buf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(
-        gl.ARRAY_BUFFER,
-        new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
-        gl.STATIC_DRAW
-      );
-
-      gl.useProgram(prog);
-      const locPos = gl.getAttribLocation(prog, "aPos");
-      gl.enableVertexAttribArray(locPos);
-      gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, 0, 0);
-
-      glState = {
-        prog,
-        uRes: gl.getUniformLocation(prog, "uRes"),
-        uTime: gl.getUniformLocation(prog, "uTime"),
-        uMouse: gl.getUniformLocation(prog, "uMouse"),
-        uMouseEnergy: gl.getUniformLocation(prog, "uMouseEnergy"),
-        uSoulBias: gl.getUniformLocation(prog, "uSoulBias"),
-        uHoverBias: gl.getUniformLocation(prog, "uHoverBias"),
-        uScroll: gl.getUniformLocation(prog, "uScroll"),
-      };
-      return true;
-    }
-
-    const useWebGL = initWebGL();
-    if (!useWebGL) {
-      ctx2d = canvas.getContext("2d");
-    }
-
-    function resize() {
-      const mobile = window.innerWidth <= 768;
-      const maxDpr = mobile ? 0.72 : 1.25;
-      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
-      const w = Math.max(2, Math.floor(window.innerWidth * dpr));
-      const h = Math.max(2, Math.floor(window.innerHeight * dpr));
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-      }
-      if (useWebGL && gl) {
-        gl.viewport(0, 0, w, h);
-      }
-      drawFrame();
-    }
-
-    function drawCanvas2DFallback() {
-      if (!ctx2d) return;
-      const w = canvas.width;
-      const h = canvas.height;
-      const shift = (currentSoulBias * 0.72 + currentHoverBias * 0.42) * w;
-      const seamX = w * 0.5 - shift;
-
-      ctx2d.clearRect(0, 0, w, h);
-      const base = ctx2d.createLinearGradient(0, 0, w, h);
-      base.addColorStop(0, "#2B0511");
-      base.addColorStop(Math.max(0.05, Math.min(0.95, seamX / w)), "#16070F");
-      base.addColorStop(1, "#041E39");
-      ctx2d.fillStyle = base;
-      ctx2d.fillRect(0, 0, w, h);
-
-      const t = elapsed * 0.45;
-      const gEva = ctx2d.createRadialGradient(
-        seamX - w * 0.25 + Math.sin(t) * w * 0.05,
-        h * 0.36 + Math.cos(t * 0.8) * h * 0.07,
-        10,
-        seamX - w * 0.2,
-        h * 0.4,
-        w * 0.65
-      );
-      gEva.addColorStop(0, "rgba(255, 30, 86, 0.78)");
-      gEva.addColorStop(0.45, "rgba(255, 209, 102, 0.22)");
-      gEva.addColorStop(1, "rgba(40, 4, 14, 0)");
-      ctx2d.fillStyle = gEva;
-      ctx2d.fillRect(0, 0, w, h);
-
-      const gUna = ctx2d.createRadialGradient(
-        seamX + w * 0.25 + Math.cos(t * 0.9) * w * 0.05,
-        h * 0.42 + Math.sin(t * 0.7) * h * 0.07,
-        10,
-        seamX + w * 0.2,
-        h * 0.45,
-        w * 0.65
-      );
-      gUna.addColorStop(0, "rgba(0, 180, 255, 0.78)");
-      gUna.addColorStop(0.45, "rgba(56, 246, 255, 0.22)");
-      gUna.addColorStop(1, "rgba(4, 24, 48, 0)");
-      ctx2d.fillStyle = gUna;
-      ctx2d.fillRect(0, 0, w, h);
-
-      // Diagonal luminous gold-white-cyan rift
-      ctx2d.save();
-      ctx2d.beginPath();
-      ctx2d.moveTo(seamX + w * 0.06, 0);
-      ctx2d.lineTo(seamX - w * 0.06, h);
-      ctx2d.strokeStyle = "rgba(255, 224, 130, 0.62)";
-      ctx2d.lineWidth = Math.max(2, w * 0.004);
-      ctx2d.shadowColor = "#FFD166";
-      ctx2d.shadowBlur = 24;
-      ctx2d.stroke();
-      ctx2d.restore();
-    }
-
-    function drawFrame() {
-      if (useWebGL && gl && glState) {
-        gl.useProgram(glState.prog);
-        gl.uniform2f(glState.uRes, canvas.width, canvas.height);
-        gl.uniform1f(glState.uTime, elapsed);
-        gl.uniform2f(glState.uMouse, mouseX, 1.0 - mouseY);
-        gl.uniform1f(glState.uMouseEnergy, mouseEnergy);
-        gl.uniform1f(glState.uSoulBias, currentSoulBias);
-        gl.uniform1f(glState.uHoverBias, currentHoverBias);
-        gl.uniform1f(glState.uScroll, scrollNorm);
-        gl.drawArrays(gl.TRIANGLES, 0, 6);
-      } else {
-        drawCanvas2DFallback();
-      }
-    }
-
-    function tick(ts) {
-      if (paused) {
-        rafId = null;
-        return;
-      }
-      if (!lastTs) lastTs = ts;
-      const dt = Math.min(0.05, (ts - lastTs) / 1000);
-      lastTs = ts;
-
-      elapsed += dt;
-      currentSoulBias += (targetSoulBias - currentSoulBias) * Math.min(1, dt * 4.2);
-      currentHoverBias += (targetHoverBias - currentHoverBias) * Math.min(1, dt * 5.0);
-      mouseX += (targetMouseX - mouseX) * Math.min(1, dt * 6.0);
-      mouseY += (targetMouseY - mouseY) * Math.min(1, dt * 6.0);
-      mouseEnergy *= Math.pow(0.08, dt);
-
-      drawFrame();
-      rafId = requestAnimationFrame(tick);
-    }
-
-    function startLoop() {
-      if (paused || rafId !== null) return;
-      lastTs = 0;
-      rafId = requestAnimationFrame(tick);
-    }
-
-    function stopLoop() {
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-      }
-    }
-
-    window.addEventListener("resize", resize, { passive: true });
-    window.addEventListener(
-      "pointermove",
-      (e) => {
-        const nx = e.clientX / Math.max(1, window.innerWidth);
-        const ny = e.clientY / Math.max(1, window.innerHeight);
-        const dx = nx - targetMouseX;
-        const dy = ny - targetMouseY;
-        const speed = Math.hypot(dx, dy);
-        targetMouseX = nx;
-        targetMouseY = ny;
-        mouseEnergy = Math.min(1.0, mouseEnergy + speed * 4.5);
-      },
-      { passive: true }
-    );
-    window.addEventListener(
-      "scroll",
-      () => {
-        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        scrollNorm = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-        if (paused) drawFrame();
-      },
-      { passive: true }
-    );
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) {
-        stopLoop();
-      } else if (!paused) {
-        startLoop();
-      }
-    });
-
-    resize();
-    if (!paused) {
-      startLoop();
-    }
-
-    return {
-      setSoulBias(val) {
-        targetSoulBias = val;
-        if (paused) {
-          currentSoulBias = val;
-          drawFrame();
-        }
-      },
-      setHoverBias(val) {
-        targetHoverBias = val;
-        if (paused) {
-          currentHoverBias = val;
-          drawFrame();
-        }
-      },
-      togglePause() {
-        paused = !paused;
-        if (paused) {
-          stopLoop();
-          drawFrame();
-        } else {
-          startLoop();
-        }
-        return paused;
-      },
-      isPaused() {
-        return paused;
-      },
-    };
-  }
-
-  /* ========================================================================
-     Pointer-Tracked Specular Glass Border Highlight (Desktop Fine Pointer)
-     ======================================================================== */
-  function bindSpecularGlassTracking() {
-    if (window.matchMedia && !window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-      return;
-    }
-    let activeCard = null;
-    document.addEventListener(
-      "pointermove",
-      (e) => {
-        const card = e.target && e.target.closest ? e.target.closest(".glass-card") : null;
-        if (activeCard && activeCard !== card) {
-          activeCard.classList.remove("is-pointer-active");
-        }
-        activeCard = card;
-        if (!card) return;
-        const rect = card.getBoundingClientRect();
-        card.style.setProperty("--mx", `${(e.clientX - rect.left).toFixed(1)}px`);
-        card.style.setProperty("--my", `${(e.clientY - rect.top).toFixed(1)}px`);
-        card.classList.add("is-pointer-active");
-      },
-      { passive: true }
-    );
-  }
-
   // State
   let currentLang = "en";
   let currentSoul = "clash";
   let catSoul = "eva";
   let catIndex = 0;
   let catDraws = 1;
+  let isFlicking = false;
   let debateTopicIndex = 0;
   let debateLogItems = [];
   let debateStep = 0;
   let debateFinished = false;
+  let debateBalance = 34;
   let diaryView = "eva-peeks-una";
   let toastTimer = null;
-  let fluidEngine = null;
 
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const prefersReduced =
+    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function t() {
     return I18N[currentLang] || I18N.en;
@@ -1342,16 +996,197 @@ python bot.py`,
     toastTimer = setTimeout(() => el.classList.remove("is-visible"), 2400);
   }
 
-  function syncMotionButton() {
-    const btn = $("#btnMotionToggle");
-    const label = $("#motionToggleLabel");
-    if (!btn || !label || !fluidEngine) return;
-    const isPaused = fluidEngine.isPaused();
-    btn.setAttribute("aria-pressed", String(isPaused));
-    label.textContent = isPaused ? t().motion_resume : t().motion_pause;
+  /* ========================================================================
+     1. Dual-Layer Reality Curtain & 1px Leica Precision Vernier Engine
+     ======================================================================== */
+  const curtain = (() => {
+    const stage = $("#curtainStage");
+    const vernier = $("#curtainVernier");
+    const readout = $("#vernierReadout");
+    const isMobileLayout = () => window.innerWidth <= 820;
+    const defaultRest = () => (isMobileLayout() ? 50 : 76);
+
+    let current = defaultRest();
+    let target = current;
+    let lastWasMobile = isMobileLayout();
+    let rafId = null;
+    let dragging = false;
+
+    function applySplit(val) {
+      if (!stage) return;
+      const pct = clamp(val, 0, 100);
+      stage.style.setProperty("--split", `${pct.toFixed(2)}%`);
+      stage.setAttribute("data-mobile-side", pct >= 50 ? "eva" : "una");
+      const evaPct = Math.round(pct);
+      const unaPct = 100 - evaPct;
+      if (readout) readout.textContent = `EVA ${String(evaPct).padStart(2, "0")} · ${String(unaPct).padStart(2, "0")} UNA`;
+      if (vernier) vernier.setAttribute("aria-valuenow", String(evaPct));
+    }
+
+    function step() {
+      const diff = target - current;
+      if (Math.abs(diff) < 0.08 || prefersReduced) {
+        current = target;
+        applySplit(current);
+        rafId = null;
+        return;
+      }
+      current += diff * 0.18;
+      applySplit(current);
+      rafId = requestAnimationFrame(step);
+    }
+
+    function setTarget(val, immediate = false) {
+      target = clamp(val, 0, 100);
+      if (immediate || prefersReduced) {
+        current = target;
+        applySplit(current);
+        return;
+      }
+      if (rafId === null) rafId = requestAnimationFrame(step);
+    }
+
+    function pctFromClientX(clientX) {
+      if (!stage) return defaultRest();
+      const rect = stage.getBoundingClientRect();
+      return clamp(((clientX - rect.left) / Math.max(1, rect.width)) * 100, 0, 100);
+    }
+
+    function markInteracted() {
+      if (stage) stage.classList.add("has-interacted");
+    }
+
+    function init() {
+      if (!stage) return;
+      applySplit(current);
+
+      // Smooth pointer hover sweep on desktop when in Dual Vernier mode
+      stage.addEventListener(
+        "pointermove",
+        (e) => {
+          if (dragging) {
+            markInteracted();
+            setTarget(pctFromClientX(e.clientX), true);
+            return;
+          }
+          if (e.pointerType === "mouse" && !isMobileLayout() && currentSoul === "clash") {
+            markInteracted();
+            setTarget(clamp(pctFromClientX(e.clientX), 2, 98), false);
+          }
+        },
+        { passive: true }
+      );
+
+      // Direct pointer drag on vernier dial or anywhere on touch stage
+      const beginDrag = (e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        dragging = true;
+        markInteracted();
+        stage.classList.add("is-dragging");
+        if (currentSoul !== "clash") {
+          setSoul("clash", { skipWipe: true, keepSplit: true });
+        }
+        setTarget(pctFromClientX(e.clientX), true);
+        if (stage.setPointerCapture) {
+          try { stage.setPointerCapture(e.pointerId); } catch {}
+        }
+      };
+
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        stage.classList.remove("is-dragging");
+      };
+
+      if (vernier) {
+        vernier.addEventListener("pointerdown", beginDrag);
+        vernier.addEventListener("keydown", (e) => {
+          let next = null;
+          if (e.key === "ArrowLeft") next = target - 6;
+          else if (e.key === "ArrowRight") next = target + 6;
+          else if (e.key === "Home") next = 0;
+          else if (e.key === "End") next = 100;
+          if (next !== null) {
+            e.preventDefault();
+            markInteracted();
+            if (currentSoul !== "clash") setSoul("clash", { skipWipe: true, keepSplit: true });
+            setTarget(next);
+          }
+        });
+      }
+
+      stage.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("a, button")) return;
+        beginDrag(e);
+      });
+      window.addEventListener("pointerup", endDrag);
+      window.addEventListener("pointercancel", endDrag);
+      window.addEventListener("resize", () => {
+        const nowMobile = isMobileLayout();
+        if (nowMobile !== lastWasMobile) {
+          lastWasMobile = nowMobile;
+          if (currentSoul === "clash") {
+            setTarget(defaultRest(), true);
+          }
+        }
+      });
+    }
+
+    function setLocked(locked) {
+      if (stage) stage.classList.toggle("is-locked", Boolean(locked));
+    }
+
+    return { init, setTarget, setLocked, defaultRest };
+  })();
+
+  /* ========================================================================
+     2. Click-Origin Optical Circular Shockwave Wipe
+     ======================================================================== */
+  let activeWipeAnim = null;
+  function triggerOpticalWipe(mode, clientX, clientY) {
+    const el = $("#opticalWipe");
+    if (!el || prefersReduced || !el.animate) return;
+    const x = Number.isFinite(clientX) ? clientX : window.innerWidth * 0.5;
+    const y = Number.isFinite(clientY) ? clientY : window.innerHeight * 0.4;
+    if (activeWipeAnim) activeWipeAnim.cancel();
+    el.setAttribute("data-wipe", mode);
+    el.style.setProperty("--wx", `${x}px`);
+    el.style.setProperty("--wy", `${y}px`);
+    activeWipeAnim = el.animate(
+      [
+        { clipPath: `circle(0px at ${x}px ${y}px)`, opacity: 0.92 },
+        { clipPath: `circle(110vmax at ${x}px ${y}px)`, opacity: 0.55, offset: 0.65 },
+        { clipPath: `circle(165vmax at ${x}px ${y}px)`, opacity: 0 },
+      ],
+      { duration: 600, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
+    );
   }
 
-  function setSoul(mode) {
+  /* ========================================================================
+     3. 1px Pointer Edge Trace on Matte Carbon Panels
+     ======================================================================== */
+  function bindEdgeTracking() {
+    if (window.matchMedia && !window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      return;
+    }
+    let activePanel = null;
+    document.addEventListener(
+      "pointermove",
+      (e) => {
+        const panel = e.target && e.target.closest ? e.target.closest(".edge-panel") : null;
+        if (activePanel && activePanel !== panel) activePanel.classList.remove("is-edge-active");
+        activePanel = panel;
+        if (!panel) return;
+        const rect = panel.getBoundingClientRect();
+        panel.style.setProperty("--mx", `${(e.clientX - rect.left).toFixed(1)}px`);
+        panel.style.setProperty("--my", `${(e.clientY - rect.top).toFixed(1)}px`);
+        panel.classList.add("is-edge-active");
+      },
+      { passive: true }
+    );
+  }
+
+  function setSoul(mode, opts = {}) {
     currentSoul = mode === "eva" || mode === "una" ? mode : "clash";
     document.documentElement.setAttribute("data-soul", currentSoul);
     $$("[data-set-soul].soul-pill").forEach((btn) => {
@@ -1360,16 +1195,21 @@ python bot.py`,
       btn.setAttribute("aria-pressed", String(active));
     });
 
-    if (fluidEngine) {
-      const bias = currentSoul === "eva" ? -1.0 : currentSoul === "una" ? 1.0 : 0.0;
-      fluidEngine.setSoulBias(bias);
+    if (!opts.skipWipe) {
+      triggerOpticalWipe(currentSoul, opts.x, opts.y);
     }
 
-    // Sync Cyber-Cat voice smoothly when focusing a specific soul
+    curtain.setLocked(currentSoul !== "clash");
+    if (!opts.keepSplit) {
+      if (currentSoul === "eva") curtain.setTarget(100);
+      else if (currentSoul === "una") curtain.setTarget(0);
+      else curtain.setTarget(curtain.defaultRest());
+    }
+
     if (currentSoul === "eva" || currentSoul === "una") {
       catSoul = currentSoul;
       syncCatSoulButtons();
-      renderCatCard();
+      renderCatDeck();
     }
   }
 
@@ -1379,11 +1219,11 @@ python bot.py`,
     });
   }
 
-  function renderCatCard() {
+  /* ========================================================================
+     4. Physical 3D Draggable & Flickable Cyber-Cat Card Deck (/cat)
+     ======================================================================== */
+  function buildCatCardHtml(item, stackPos) {
     const pack = t();
-    const item = pack.cat_pool[catIndex % pack.cat_pool.length];
-    const stage = $("#catStage");
-    if (!stage) return;
     const isEva = catSoul === "eva";
     const comment = isEva ? item.eva : item.una;
     const soulLabel = isEva ? "EVA · TELEGRAM" : "UNA · QQ C2C";
@@ -1391,8 +1231,9 @@ python bot.py`,
       ? `<div class="cat-link-row">${escapeHtml(item.url)}</div>`
       : `<div class="cat-link-row is-zero-url">${escapeHtml(pack.cat_zero_url_note)}</div>`;
 
-    stage.innerHTML = `
-      <div class="cat-card ${isEva ? "is-eva" : "is-una"}">
+    return `
+      <div class="cat-deck-card ${isEva ? "is-eva" : "is-una"}" data-stack-pos="${stackPos}">
+        ${stackPos === 0 ? `<span class="flick-stamp" id="flickStamp">${escapeHtml(pack.flick_stamp)}</span>` : ""}
         <div class="cat-card-meta">
           <span class="cat-source-badge">${escapeHtml(item.source)}</span>
           <span class="cat-soul-tag">${soulLabel}</span>
@@ -1402,9 +1243,118 @@ python bot.py`,
         ${linkHtml}
       </div>
     `;
+  }
+
+  function advanceCatDeck(direction = 1) {
+    if (isFlicking) return;
+    const topCard = document.querySelector('.cat-deck-card[data-stack-pos="0"]');
+    const commitNext = () => {
+      catIndex = (catIndex + 1) % t().cat_pool.length;
+      catDraws += 1;
+      isFlicking = false;
+      renderCatDeck();
+    };
+    if (!topCard || prefersReduced) {
+      commitNext();
+      return;
+    }
+    isFlicking = true;
+    topCard.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease";
+    topCard.style.transform = `translate3d(${direction * 520}px, -28px, 0) rotateZ(${direction * 18}deg)`;
+    topCard.style.opacity = "0";
+    setTimeout(commitNext, 230);
+  }
+
+  function bindTopCardDrag(card) {
+    let startX = 0;
+    let startY = 0;
+    let dx = 0;
+    let dy = 0;
+    let active = false;
+    const stamp = card.querySelector("#flickStamp");
+
+    card.addEventListener("pointerdown", (e) => {
+      if (isFlicking || (e.pointerType === "mouse" && e.button !== 0)) return;
+      active = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      dx = 0;
+      dy = 0;
+      card.classList.add("is-dragging");
+      if (card.setPointerCapture) {
+        try { card.setPointerCapture(e.pointerId); } catch {}
+      }
+    });
+
+    card.addEventListener("pointermove", (e) => {
+      if (!active) return;
+      dx = e.clientX - startX;
+      dy = e.clientY - startY;
+      const rotZ = clamp(dx * 0.045, -15, 15);
+      const rotY = clamp(dx * 0.07, -14, 14);
+      card.style.transform = `translate3d(${dx}px, ${dy * 0.2}px, 0) rotateZ(${rotZ}deg) rotateY(${rotY}deg)`;
+      if (stamp) {
+        stamp.textContent = dx < 0 ? t().flick_stamp_left : t().flick_stamp;
+        stamp.style.opacity = String(clamp((Math.abs(dx) - 18) / 72, 0, 1));
+      }
+    });
+
+    const release = () => {
+      if (!active) return;
+      active = false;
+      card.classList.remove("is-dragging");
+      if (Math.abs(dx) >= 88) {
+        advanceCatDeck(dx >= 0 ? 1 : -1);
+      } else {
+        card.style.transition = "transform 0.34s cubic-bezier(0.22, 1, 0.36, 1)";
+        card.style.transform = "translate3d(0, 0, 0)";
+        if (stamp) stamp.style.opacity = "0";
+      }
+    };
+
+    card.addEventListener("pointerup", release);
+    card.addEventListener("pointercancel", release);
+  }
+
+  function renderCatDeck() {
+    const pack = t();
+    const stage = $("#catStage");
+    if (!stage) return;
+    const len = pack.cat_pool.length;
+    const cards = [0, 1, 2].map((pos) => buildCatCardHtml(pack.cat_pool[(catIndex + pos) % len], pos));
+    stage.innerHTML = cards.join("");
+
+    const topCard = stage.querySelector('.cat-deck-card[data-stack-pos="0"]');
+    if (topCard) bindTopCardDrag(topCard);
+
     const counter = $("#catDrawCount");
-    if (counter) {
-      counter.textContent = pack.cat_draw_tpl.replace("{n}", String(catDraws));
+    if (counter) counter.textContent = pack.cat_draw_tpl.replace("{n}", String(catDraws));
+  }
+
+  /* ========================================================================
+     5. 3-Round Echo-Chamber Duel + Live Logic Balance Scale + Scanline Verdict
+     ======================================================================== */
+  function updateLogicScale(scoreOverride = null) {
+    const pack = t();
+    const fill = $("#logicScaleFill");
+    const needle = $("#logicScaleNeedle");
+    const status = $("#logicScaleStatus");
+    const pct = clamp(scoreOverride !== null ? scoreOverride : debateBalance, 10, 96);
+
+    if (fill) fill.style.width = `${pct}%`;
+    if (needle) needle.style.left = `${pct}%`;
+    if (status) {
+      if (scoreOverride !== null) {
+        status.textContent = pack.scale_verdict.replace("{s}", String(scoreOverride));
+      } else if (debateStep === 0 && debateLogItems.length <= 1) {
+        status.textContent = pack.scale_init;
+      } else if (pct < 42) {
+        status.textContent = pack.scale_eva_lead;
+      } else if (pct < 62) {
+        status.textContent = pack.scale_balanced;
+      } else {
+        status.textContent = pack.scale_user_lead;
+      }
     }
   }
 
@@ -1414,6 +1364,7 @@ python bot.py`,
     const scenario = pack.debates[debateTopicIndex];
     debateStep = 0;
     debateFinished = false;
+    debateBalance = 34;
     debateLogItems = [{ type: "eva", text: scenario.opening }];
     renderDebate();
   }
@@ -1444,9 +1395,10 @@ python bot.py`,
         ? pack.verdict_done_badge
         : pack.round_tpl.replace("{r}", String(Math.min(3, debateStep + 1)));
     }
-    if (stopBtn) {
-      stopBtn.disabled = debateFinished;
-    }
+    if (stopBtn) stopBtn.disabled = debateFinished;
+
+    const lastVerdict = debateLogItems.find((e) => e.type === "verdict");
+    updateLogicScale(lastVerdict ? lastVerdict.verdict.score : null);
 
     if (logEl) {
       logEl.innerHTML = debateLogItems
@@ -1498,6 +1450,7 @@ python bot.py`,
     if (debateFinished) return;
     const scenario = t().debates[debateTopicIndex];
     const choice = scenario.rounds[debateStep].choices[choiceIdx];
+    debateBalance = choice.balance || debateBalance;
     debateLogItems.push({ type: "user", text: choice.label });
     if (choice.verdict) {
       debateLogItems.push({ type: "verdict", verdict: choice.verdict });
@@ -1518,6 +1471,9 @@ python bot.py`,
     renderDebate();
   }
 
+  /* ========================================================================
+     6. Sister Diary Peek — Darkroom Read-Only X-Ray Lens
+     ======================================================================== */
   function renderDiary() {
     const pack = t();
     const data = pack.diary_views[diaryView] || pack.diary_views["eva-peeks-una"];
@@ -1526,7 +1482,14 @@ python bot.py`,
     grid.innerHTML = `
       <div class="diary-pane pane-vault">
         <span class="pane-kicker">${escapeHtml(data.vault_kicker)}</span>
-        <div class="vault-record">${escapeHtml(data.record).replace(/\n/g, "<br/>")}</div>
+        <div class="vault-record">${escapeHtml(data.record)}</div>
+        <div class="darkroom-strip" id="darkroomStrip" role="button" tabindex="0" aria-label="${escapeHtml(pack.darkroom_prompt)}">
+          <div class="darkroom-veil">
+            <span>${escapeHtml(pack.darkroom_prompt)}</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </div>
+          <div class="darkroom-secret">${escapeHtml(data.secret)}</div>
+        </div>
         <span class="readonly-flag">${escapeHtml(pack.readonly_tag)}</span>
       </div>
       <div class="diary-pane ${data.reaction_tone === "eva" ? "pane-reaction-eva" : "pane-reaction-una"}">
@@ -1534,6 +1497,28 @@ python bot.py`,
         <p class="reaction-text">${escapeHtml(data.reaction)}</p>
       </div>
     `;
+
+    const strip = $("#darkroomStrip");
+    if (strip) {
+      strip.addEventListener("pointermove", (e) => {
+        if (strip.classList.contains("is-revealed")) return;
+        const rect = strip.getBoundingClientRect();
+        strip.style.setProperty("--lx", `${(e.clientX - rect.left).toFixed(1)}px`);
+        strip.style.setProperty("--ly", `${(e.clientY - rect.top).toFixed(1)}px`);
+        strip.classList.add("is-probing");
+      });
+      strip.addEventListener("pointerleave", () => {
+        strip.classList.remove("is-probing");
+      });
+      const toggleReveal = () => strip.classList.toggle("is-revealed");
+      strip.addEventListener("click", toggleReveal);
+      strip.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleReveal();
+        }
+      });
+    }
   }
 
   function renderCommands() {
@@ -1541,8 +1526,8 @@ python bot.py`,
     if (!grid) return;
     grid.innerHTML = t()
       .commands.map(
-        (c) => `
-        <article class="cmd-card glass-card ${c.hero ? "is-hero-cmd" : ""}" data-specular="${c.hero ? "gold" : "clash"}">
+        (c, idx) => `
+        <article class="cmd-card edge-panel ${c.hero ? "is-hero-cmd" : ""}" data-edge="${idx === 0 ? "eva" : idx === 1 ? "una" : "neutral"}">
           <div class="cmd-top">
             <code class="cmd-code">${escapeHtml(c.cmd)}</code>
             <span class="cmd-badge">${escapeHtml(c.badge)}</span>
@@ -1572,8 +1557,7 @@ python bot.py`,
       if (pack[k] !== undefined) el.innerHTML = pack[k];
     });
 
-    syncMotionButton();
-    renderCatCard();
+    renderCatDeck();
     resetDebate(debateTopicIndex);
     renderDiary();
     renderCommands();
@@ -1588,51 +1572,31 @@ python bot.py`,
   }
 
   function bindEvents() {
-    // Language switcher
     $$(".lang-btn").forEach((btn) => {
       btn.addEventListener("click", () => applyLang(btn.dataset.lang));
     });
 
-    // Full-page Soul switcher (pills, hero art hotspots, soul cards)
     $$("[data-set-soul]").forEach((el) => {
       el.addEventListener("click", (e) => {
         e.stopPropagation();
-        setSoul(el.dataset.setSoul);
-      });
-    });
-
-    // Hero cinema artwork hover steers live WebGL fluid bias
-    $$("[data-hover-soul]").forEach((wing) => {
-      wing.addEventListener("pointerenter", () => {
-        if (!fluidEngine) return;
-        fluidEngine.setHoverBias(wing.dataset.hoverSoul === "eva" ? -0.24 : 0.24);
-      });
-      wing.addEventListener("pointerleave", () => {
-        if (fluidEngine) fluidEngine.setHoverBias(0);
+        setSoul(el.dataset.setSoul, { x: e.clientX, y: e.clientY });
       });
     });
 
     $$("[data-card-soul]").forEach((card) => {
-      card.addEventListener("click", () => setSoul(card.dataset.cardSoul));
+      card.addEventListener("click", (e) => {
+        setSoul(card.dataset.cardSoul, { x: e.clientX, y: e.clientY });
+      });
       card.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          setSoul(card.dataset.cardSoul);
+          const rect = card.getBoundingClientRect();
+          setSoul(card.dataset.cardSoul, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
         }
       });
     });
 
-    // Motion pause/resume button
-    const motionBtn = $("#btnMotionToggle");
-    if (motionBtn) {
-      motionBtn.addEventListener("click", () => {
-        if (!fluidEngine) return;
-        fluidEngine.togglePause();
-        syncMotionButton();
-      });
-    }
-
-    // Keyboard shortcut 'S' to cycle Clash -> Eva -> Una
+    // Keyboard shortcut 'S' cycles Dual Vernier -> Eva -> Una with optical wipe
     document.addEventListener("keydown", (e) => {
       if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
       if (e.key.toLowerCase() === "s" && !e.metaKey && !e.ctrlKey && !e.altKey) {
@@ -1658,29 +1622,23 @@ python bot.py`,
       });
     });
 
-    // Cyber-Cat controls
+    // Cyber-Cat Deck controls
     $$("[data-cat-soul]").forEach((btn) => {
       btn.addEventListener("click", () => {
         catSoul = btn.dataset.catSoul;
         syncCatSoulButtons();
-        renderCatCard();
+        renderCatDeck();
       });
     });
 
     const btnForage = $("#btnForageDraw");
     if (btnForage) {
-      btnForage.addEventListener("click", () => {
-        catIndex = (catIndex + 1) % t().cat_pool.length;
-        catDraws += 1;
-        renderCatCard();
-      });
+      btnForage.addEventListener("click", () => advanceCatDeck(1));
     }
 
     // Debate /stop
     const btnStop = $("#btnDebateStop");
-    if (btnStop) {
-      btnStop.addEventListener("click", stopDebateEarly);
-    }
+    if (btnStop) btnStop.addEventListener("click", stopDebateEarly);
 
     // Sister Diary toggle
     $$("[data-diary-view]").forEach((btn) => {
@@ -1720,10 +1678,10 @@ python bot.py`,
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    fluidEngine = createClashFluidEngine($("#clashCanvas"));
-    bindSpecularGlassTracking();
+    curtain.init();
+    bindEdgeTracking();
     bindEvents();
-    setSoul("clash");
+    setSoul("clash", { skipWipe: true });
     applyLang("en");
   });
 })();
