@@ -285,7 +285,7 @@ async def maybe_run_cat_tick(
     drop_prob: float = 0.65,
 ) -> bool:
     """散养真猫调度：每天白天（10:30-21:30）摇一次确定性随机计划，~65% 概率偷溜出门叼回 1 件奇珍"""
-    if not owner_uid:
+    if not owner_uid or (hasattr(agent, "is_in_interview") and agent.is_in_interview(owner_uid)):
         return False
     today = now_dt.strftime("%Y-%m-%d")
     plan = agent.state.get("cat_plan")
@@ -387,6 +387,8 @@ async def _excavate_target_and_query(agent, user_id: str, explicit_topic: str) -
 
 async def start_debate(agent, user_id: str, explicit_topic: str = "", *, ambush: bool = False) -> str:
     """发起一场 3 回合反算法回音室爆破对线（含联网检索真实反方论据）"""
+    if isinstance(agent.state.get("active_interview"), dict):
+        agent.state["active_interview"].pop(user_id, None)
     belief, search_query, src = await _excavate_target_and_query(agent, user_id, explicit_topic)
     evidence = ""
     try:
@@ -537,7 +539,11 @@ async def maybe_run_debate_ambush_tick(
     now_dt: datetime.datetime,
 ) -> bool:
     """每周随机低频突袭（默认 1 次/周，傍晚 18:30-21:30；按周持久化防重复）"""
-    if not owner_uid or get_active_debate(agent, owner_uid) is not None:
+    if (
+        not owner_uid
+        or get_active_debate(agent, owner_uid) is not None
+        or (hasattr(agent, "is_in_interview") and agent.is_in_interview(owner_uid))
+    ):
         return False
     iso_year, iso_week, _ = now_dt.isocalendar()
     week_key = f"{iso_year}-W{iso_week:02d}"

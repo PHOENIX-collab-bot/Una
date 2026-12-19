@@ -17,6 +17,8 @@ VALID_MEMORY_CATEGORIES = {
     "其他",
 }
 
+INTERNAL_SOURCES: tuple[str, ...] = ("interview_weakness",)
+
 QUERY_STOPWORDS = {
     "今天", "明天", "昨天", "刚才", "现在", "以后", "以前", "时候", "时间",
     "一个", "一下", "一点", "一些", "这个", "那个", "这些", "那些", "这里", "那里",
@@ -308,12 +310,18 @@ class MemoryRAGStore:
 
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT id, content, importance, feeling, tags, pinned FROM memories "
+                "SELECT id, content, importance, feeling, tags, pinned, source FROM memories "
                 "WHERE user_id = ? ORDER BY updated_at DESC LIMIT 300",
                 (user_id,),
             ).fetchall()
             matched = None
+            new_is_internal = source in INTERNAL_SOURCES
             for r in rows:
+                old_src = str(r["source"] or "autonomous")
+                if new_is_internal != (old_src in INTERNAL_SOURCES):
+                    continue
+                if new_is_internal and old_src != source:
+                    continue
                 norm_old = normalize_mem_text(r["content"])
                 if not norm_old:
                     continue
@@ -398,44 +406,90 @@ class MemoryRAGStore:
                 "pinned": bool(pinned),
             }
 
-    def count_memories(self, user_id: str) -> int:
+    @staticmethod
+    def _excl_clause(
+        exclude_sources: set[str] | tuple[str, ...] | list[str] | None,
+        col: str = "source",
+    ) -> tuple[str, list[str]]:
+        if not exclude_sources:
+            return "", []
+        srcs = [str(s).strip() for s in exclude_sources if str(s).strip()]
+        if not srcs:
+            return "", []
+        placeholders = ",".join("?" for _ in srcs)
+        return f" AND {col} NOT IN ({placeholders})", srcs
+
+    def count_memories(
+        self,
+        user_id: str,
+        exclude_sources: set[str] | tuple[str, ...] | None = INTERNAL_SOURCES,
+    ) -> int:
+        clause, extra = self._excl_clause(exclude_sources)
         with self._connect() as conn:
-            row = conn.execute("SELECT COUNT(*) AS c FROM memories WHERE user_id = ?", (user_id,)).fetchone()
+            row = conn.execute(
+                f"SELECT COUNT(*) AS c FROM memories WHERE user_id = ?{clause}",
+                [user_id, *extra],
+            ).fetchone()
             return int(row["c"]) if row else 0
 
-    def count_all_memories(self) -> int:
+    def count_all_memories(
+        self,
+        exclude_sources: set[str] | tuple[str, ...] | None = INTERNAL_SOURCES,
+    ) -> int:
+        clause, extra = self._excl_clause(exclude_sources)
+        where = f" WHERE 1=1{clause}" if clause else ""
         with self._connect() as conn:
-            row = conn.execute("SELECT COUNT(*) AS c FROM memories").fetchone()
+            row = conn.execute(f"SELECT COUNT(*) AS c FROM memories{where}", extra).fetchone()
             return int(row["c"]) if row else 0
 
-    def latest_user_id(self) -> str:
+    def latest_user_id(
+        self,
+        exclude_sources: set[str] | tuple[str, ...] | None = INTERNAL_SOURCES,
+    ) -> str:
+        clause, extra = self._excl_clause(exclude_sources)
+        where = f" WHERE 1=1{clause}" if clause else ""
         with self._connect() as conn:
-            row = conn.execute("SELECT user_id FROM memories ORDER BY updated_at DESC LIMIT 1").fetchone()
+            row = conn.execute(
+                f"SELECT user_id FROM memories{where} ORDER BY updated_at DESC LIMIT 1",
+                extra,
+            ).fetchone()
             return str(row["user_id"]) if row and row["user_id"] else ""
 
-    def get_resident_memories(self, user_id: str, limit: int = 12) -> list[dict]:
+    def get_resident_memories(
+        self,
+        user_id: str,
+        limit: int = 12,
+        exclude_sources: set[str] | tuple[str, ...] | None = INTERNAL_SOURCES,
+    ) -> list[dict]:
+        clause, extra = self._excl_clause(exclude_sources)
         with self._connect() as conn:
             pinned_rows = conn.execute(
-                "SELECT * FROM memories WHERE user_id = ? AND pinned = 1 "
+                f"SELECT * FROM memories WHERE user_id = ? AND pinned = 1{clause} "
                 "ORDER BY importance DESC, updated_at DESC LIMIT 16",
-                (user_id,),
+                [user_id, *extra],
             ).fetchall()
             resident = [self._row_to_dict(r) for r in pinned_rows]
             remain = max(0, limit - len(resident))
             if remain > 0:
                 other_rows = conn.execute(
-                    "SELECT * FROM memories WHERE user_id = ? AND pinned = 0 "
+                    f"SELECT * FROM memories WHERE user_id = ? AND pinned = 0{clause} "
                     "ORDER BY importance DESC, updated_at DESC LIMIT ?",
-                    (user_id, remain),
+                    [user_id, *extra, remain],
                 ).fetchall()
                 resident.extend(self._row_to_dict(r) for r in other_rows)
             return resident
 
-    def get_recent_memories(self, user_id: str, limit: int = 8) -> list[dict]:
+    def get_recent_memories(
+        self,
+        user_id: str,
+        limit: int = 8,
+        exclude_sources: set[str] | tuple[str, ...] | None = INTERNAL_SOURCES,
+    ) -> list[dict]:
+        clause, extra = self._excl_clause(exclude_sources)
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT * FROM memories WHERE user_id = ? ORDER BY updated_at DESC LIMIT ?",
-                (user_id, limit),
+                f"SELECT * FROM memories WHERE user_id = ?{clause} ORDER BY updated_at DESC LIMIT ?",
+                [user_id, *extra, limit],
             ).fetchall()
             return [self._row_to_dict(r) for r in rows]
 
@@ -447,6 +501,21 @@ class MemoryRAGStore:
                 (user_id, source, limit),
             ).fetchall()
             return [self._row_to_dict(r) for r in rows]
+
+    def delete_memories_by_source(self, user_id: str, source: str) -> int:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT id FROM memories WHERE user_id = ? AND source = ?",
+                (user_id, source),
+            ).fetchall()
+            if not rows:
+                return 0
+            ids = [int(r["id"]) for r in rows]
+            placeholders = ",".join("?" for _ in ids)
+            conn.execute(f"DELETE FROM memories WHERE id IN ({placeholders})", ids)
+            if self.fts_enabled:
+                conn.execute(f"DELETE FROM memories_fts WHERE memory_id IN ({placeholders})", ids)
+            return len(ids)
 
     def _score_candidate(
         self,
@@ -484,20 +553,23 @@ class MemoryRAGStore:
         category: str = "",
         strict_gate: bool = True,
         touch_recall: bool = False,
+        exclude_sources: set[str] | tuple[str, ...] | None = INTERNAL_SOURCES,
     ) -> list[dict]:
         exclude_ids = exclude_ids or set()
         query = (query or "").strip()
         query_lower = query.lower()
         category = category.strip() if category in VALID_MEMORY_CATEGORIES else ""
         q_tokens = extract_query_tokens(query, self.extra_stopwords)
+        excl_plain, excl_vals = self._excl_clause(exclude_sources, col="source")
+        excl_alias, _ = self._excl_clause(exclude_sources, col="m.source")
 
         if not q_tokens:
             if category and not strict_gate:
                 with self._connect() as conn:
                     rows = conn.execute(
-                        "SELECT * FROM memories WHERE user_id = ? AND category = ? "
+                        f"SELECT * FROM memories WHERE user_id = ? AND category = ?{excl_plain} "
                         "ORDER BY pinned DESC, importance DESC, updated_at DESC LIMIT ?",
-                        (user_id, category, limit),
+                        [user_id, category, *excl_vals, limit],
                     ).fetchall()
                 res = [self._row_to_dict(r) for r in rows if int(r["id"]) not in exclude_ids]
                 if touch_recall and res:
@@ -515,9 +587,9 @@ class MemoryRAGStore:
                     sql = (
                         "SELECT m.*, bm25(memories_fts, 0.0, 0.0, 1.0, 2.2, 0.5, 0.8) AS rank_val "
                         "FROM memories_fts JOIN memories m ON m.id = memories_fts.memory_id "
-                        "WHERE memories_fts MATCH ? AND m.user_id = ?"
+                        f"WHERE memories_fts MATCH ? AND m.user_id = ?{excl_alias}"
                     )
-                    params: list = [match_expr, user_id]
+                    params: list = [match_expr, user_id, *excl_vals]
                     if category:
                         sql += " AND m.category = ?"
                         params.append(category)
@@ -531,8 +603,8 @@ class MemoryRAGStore:
                         pass
 
             if not candidates:
-                sql = "SELECT * FROM memories WHERE user_id = ?"
-                params = [user_id]
+                sql = f"SELECT * FROM memories WHERE user_id = ?{excl_plain}"
+                params = [user_id, *excl_vals]
                 if category:
                     sql += " AND category = ?"
                     params.append(category)

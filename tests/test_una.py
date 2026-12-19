@@ -63,6 +63,7 @@ from memory_rag import MemoryRAGStore  # noqa: E402
 from telegram_adapter import (  # noqa: E402
     TELEGRAM_BOT_COMMANDS,
     TelegramBotAdapter,
+    _markdown_to_telegram_html,
     extract_forwarded_context,
     normalize_telegram_command,
     sanitize_for_telegram,
@@ -342,6 +343,99 @@ class TestTelegramAdapter(unittest.TestCase):
 
         asyncio.run(_run())
 
+    def test_html_rendering_400_fallback_long_md_attachment_and_debounce(self):
+        # AC 9a: 代码块、行内代码与尖括号 HTML 安全转义
+        rendered = _markdown_to_telegram_html(
+            "**重点结论**：用 `SELECT *` 时注意\n```python\nif a < 1 and b > 2:\n    pass\n```",
+            core.strip_dsml,
+        )
+        self.assertIn("<b>重点结论</b>", rendered)
+        self.assertIn("<code>SELECT *</code>", rendered)
+        self.assertIn("<pre><code>if a &lt; 1 and b &gt; 2:\n    pass</code></pre>", rendered)
+
+        async def _run():
+            posts: list[tuple[str, dict]] = []
+            multiparts: list[tuple[str, dict, dict]] = []
+            in_iv = True
+
+            dummy_agent = types.SimpleNamespace(
+                name="Eva",
+                is_in_interview=lambda uid: in_iv,
+                handle_message=AsyncMock(return_value="收到合并作答：`ok`"),
+            )
+            adapter = TelegramBotAdapter(
+                bot_token="123456:FAKE_TOKEN_FOR_TEST_ONLY",
+                allowed_user_ids={42},
+                push_chat_id=42,
+                agent=dummy_agent,
+                stream_download_bytes=AsyncMock(return_value=None),
+                detect_image_mime=lambda b: None,
+                detect_asr_audio_format=lambda b: None,
+                transcribe_audio_deepseek=AsyncMock(return_value=""),
+                strip_dsml=core.strip_dsml,
+                debounce_seconds=0.06,
+            )
+
+            fail_html_once = {"flag": False}
+
+            async def _fake_post(method: str, payload: dict):
+                if method == "sendMessage" and payload.get("parse_mode") == "HTML" and fail_html_once["flag"]:
+                    fail_html_once["flag"] = False
+                    raise RuntimeError("400 Bad Request: can't parse entities")
+                posts.append((method, payload))
+                return {"ok": True, "result": True}
+
+            async def _fake_multipart(method: str, data: dict, files: dict):
+                multiparts.append((method, data, files))
+                return {"ok": True, "result": True}
+
+            adapter.api_post = _fake_post  # type: ignore
+            adapter.api_post_multipart = _fake_multipart  # type: ignore
+
+            # AC 9b: HTML 400 解析异常自动降级纯文本重发，绝不丢消息
+            fail_html_once["flag"] = True
+            self.assertTrue(await adapter.send_text(42, "**加粗** `code`", use_html=True))
+            sent_msgs = [p for m, p in posts if m == "sendMessage"]
+            self.assertEqual(len(sent_msgs), 1)
+            self.assertNotIn("parse_mode", sent_msgs[0])
+            self.assertIn("加粗 code", sent_msgs[0]["text"])
+
+            # AC 9c: 面试活跃期连续 2 条纯文本在防抖窗口内合并为 1 次 handle_message 调用
+            posts.clear()
+            await adapter.handle_update({"message": {"chat": {"id": 42, "type": "private"}, "from": {"id": 42}, "text": "第一段思路：本地缓存"}})
+            await asyncio.sleep(0.015)
+            await adapter.handle_update({"message": {"chat": {"id": 42, "type": "private"}, "from": {"id": 42}, "text": "第二段补充：singleflight 防击穿"}})
+            dummy_agent.handle_message.assert_not_awaited()
+            await asyncio.sleep(0.09)
+            dummy_agent.handle_message.assert_awaited_once()
+            merged_arg = dummy_agent.handle_message.await_args.args[1]
+            self.assertEqual(merged_arg, "第一段思路：本地缓存\n第二段补充：singleflight 防击穿")
+            html_sent = [p for m, p in posts if m == "sendMessage"]
+            self.assertEqual(html_sent[-1].get("parse_mode"), "HTML")
+            self.assertIn("<code>ok</code>", html_sent[-1]["text"])
+
+            # AC 9d: 防抖窗口内紧跟 /stop -> 立即穿透执行且通过 flushed_draft 保留刚打的回答，超长报告自动发 .md 附件
+            dummy_agent.handle_message.reset_mock()
+            long_report = "【Una Hiring Bar 终审报告】\n**总评：Hire (82/100)**\n\n" + ("逐题拆解与示范改写细节段落。\n\n" * 260)
+
+            async def _on_stop(*args, **kwargs):
+                nonlocal in_iv
+                in_iv = False
+                return long_report
+
+            dummy_agent.handle_message.side_effect = _on_stop
+            await adapter.handle_update({"message": {"chat": {"id": 42, "type": "private"}, "from": {"id": 42}, "text": "补充最后一点幂等方案"}})
+            await adapter.handle_update({"message": {"chat": {"id": 42, "type": "private"}, "from": {"id": 42}, "text": "/stop"}})
+            dummy_agent.handle_message.assert_awaited_once()
+            self.assertEqual(dummy_agent.handle_message.await_args.args[1], "/stop")
+            self.assertEqual(dummy_agent.handle_message.await_args.kwargs.get("flushed_draft"), "补充最后一点幂等方案")
+            self.assertEqual(len(multiparts), 1)
+            self.assertEqual(multiparts[0][0], "sendDocument")
+            doc_tuple = multiparts[0][2]["document"]
+            self.assertTrue(doc_tuple[0].startswith("interview_report_") and doc_tuple[0].endswith(".md"))
+
+        asyncio.run(_run())
+
 
 class TestWildModes(unittest.TestCase):
     def test_cyber_cat_forage_and_stray_scheduler(self):
@@ -584,165 +678,238 @@ class TestInterviewMode(unittest.TestCase):
             _, missing_err = interview_mode.extract_document_text(b"%PDF-1.4 no-lib", "cv.pdf", "application/pdf")
         self.assertIn("pypdf", missing_err)
 
-    def test_interview_full_lifecycle_red_flags_voice_hint_drill_pivot_and_weakness_loop(self):
+    def test_pii_scrub_three_tier_json_safety_and_prompt_isolation(self):
+        # AC 1: PII 脱敏（手机号、邮箱、身份证号、微信号 100% 脱敏且技术指标无损）
+        raw_cv = (
+            "候选人：李雷 | 手机：13812345678 | 邮箱：lilei.dev@techcorp.cn\n"
+            "身份证：11010119980512345X | 微信：LiLei_Backend99\n"
+            "核心项目：主导 Redis Cluster 16384 槽迁移与 Raft WAL Fsync Batching，P99 降至 4.2ms（Python 3.11）。"
+        )
+        clean_cv, kinds = interview_mode._scrub_pii(raw_cv)
+        self.assertNotIn("13812345678", clean_cv)
+        self.assertNotIn("lilei.dev@techcorp.cn", clean_cv)
+        self.assertNotIn("11010119980512345X", clean_cv)
+        self.assertNotIn("LiLei_Backend99", clean_cv)
+        for expected_kind in ("证件号", "手机号", "邮箱", "微信号"):
+            self.assertIn(expected_kind, kinds)
+        self.assertIn("Redis Cluster 16384", clean_cv)
+        self.assertIn("P99 降至 4.2ms", clean_cv)
+
+        # 移除单字 "过" 误触跳题
+        self.assertFalse(interview_mode.is_interview_next_text("过"))
+        self.assertTrue(interview_mode.is_interview_next_text("跳过这题"))
+
+        # AC 6: 三级安全 JSON 解析兜底（正常 JSON -> 截断 JSON 提取 reply -> 严重损坏暗盒熔断防泄露）
+        p1, r1 = interview_mode._extract_safe_json_and_reply(
+            '{"user_intent": "answer", "action": "drill", "reply": "请说明 fencing token 的存储层校验方式"}',
+            "兜底提问",
+        )
+        self.assertEqual(p1["action"], "drill")
+        self.assertIn("fencing token", r1)
+
+        p2, r2 = interview_mode._extract_safe_json_and_reply(
+            '{"user_intent": "answer", "action": "drill", "dimension": "并发控制", "reply": "CAS 自旋重试风暴怎么压制',
+            "兜底提问",
+        )
+        self.assertEqual(p2.get("action"), "drill")
+        self.assertEqual(r2, "CAS 自旋重试风暴怎么压制")
+
+        _, r3 = interview_mode._extract_safe_json_and_reply(
+            '{"user_intent": "answer", "spotted_flaw": "候选人完全在胡编乱造", "answer_quality": "wrong", BROKEN_NO_REPLY',
+            "安全兜底追问：请补充你方案的降级边界。",
+        )
+        self.assertEqual(r3, "安全兜底追问：请补充你方案的降级边界。")
+        self.assertNotIn("spotted_flaw", r3)
+        self.assertNotIn("胡编乱造", r3)
+
+        # AC 8.2: Prompt 严格隔离自检（interview_mode.py 0 处调用 build_system_prompt，且 hard/easy 实质差异化）
+        iv_src = (ROOT / "interview_mode.py").read_text(encoding="utf-8")
+        self.assertNotIn("build_system_prompt(", iv_src)
+        dummy_sess = {"interviewer": "Eva", "focus": "后端", "domain": "技术", "open_weaknesses": [], "scratchpad": {}}
+        dummy_prof = {
+            "resume_clean": "前段简介 " + ("工程背景填充 " * 70) + " 关键深层细节：自研 Raft WAL Fsync 批处理压至 3.8ms",
+            "attack_vectors": [{"project": "KV引擎", "claim": "吞吐翻倍", "probe_angle": "写放大与崩溃一致性"}],
+        }
+        hard_sys = interview_mode.build_interview_system_prompt("hard", dummy_sess, dummy_prof)
+        easy_sys = interview_mode.build_interview_system_prompt("easy", {**dummy_sess, "interviewer": "Una"}, dummy_prof)
+        self.assertIn("Raft WAL Fsync 批处理压至 3.8ms", hard_sys)
+        self.assertIn("不主动提供答案提示", hard_sys)
+        self.assertIn("自动三级阶梯提示", easy_sys)
+        for banned in ("蠢货", "纯纯小丑", "本小姐"):
+            self.assertNotIn(banned, hard_sys)
+            self.assertNotIn(banned, easy_sys)
+
+        # AC 3b: V1 老存档（仅有 resume_raw / red_flags）向下兼容测试
+        legacy_prof = {"resume_raw": "V1旧存档：独立实现 RocksDB Compaction 限流器，手机 13987654321", "red_flags": ["缺少尾延迟对比数据"]}
+        legacy_sys = interview_mode.build_interview_system_prompt("hard", dummy_sess, legacy_prof)
+        self.assertIn("RocksDB Compaction 限流器", legacy_sys)
+        self.assertIn("缺少尾延迟对比数据", legacy_sys)
+        self.assertNotIn("13987654321", legacy_sys)
+
+    def test_v2_dual_modes_clarify_4_stages_memory_isolation_wipe_and_mutual_exclusion(self):
         async def _run():
             with tempfile.TemporaryDirectory() as td:
                 td_path = Path(td)
                 una_rag = MemoryRAGStore(td_path / "memories.db", bot_name="Una", user_nickname="测试者")
                 eva_rag = MemoryRAGStore(td_path / "eva_memories.db", bot_name="Eva", user_nickname="测试者")
 
-                # 预置一条历史未攻克弱点，用于验证复查与攻克后自动消号
+                # 写入 1 条日常记忆 + 1 条面试错题，验证 AC 7 全链路隔离
+                eva_rag.save_memory("tg:42", "日常偏好：每天早上喝手冲咖啡", importance=4, category="偏好与习惯", tags=["咖啡"])
                 old_w = eva_rag.save_memory(
                     "tg:42",
-                    "面试弱点：分布式锁续期与时钟漂移边界讲不清",
+                    "面试弱点：分布式锁看门狗续期与 GC STW 边界没讲清",
                     importance=4,
                     category="目标与计划",
-                    tags=["面试弱点", "错题本"],
+                    tags=["面试弱点", "分布式锁"],
                     source=interview_mode.WEAKNESS_SOURCE,
                 )
                 old_wid = int(old_w["id"])
 
+                # AC 7: get_resident / get_recent / search / count / 偷看日记 / 辩论挖靶 均彻底屏蔽 interview_weakness
+                self.assertEqual(eva_rag.count_memories("tg:42"), 1)
+                self.assertTrue(all(m["source"] != interview_mode.WEAKNESS_SOURCE for m in eva_rag.get_resident_memories("tg:42")))
+                self.assertTrue(all(m["source"] != interview_mode.WEAKNESS_SOURCE for m in eva_rag.get_recent_memories("tg:42")))
+                self.assertEqual(eva_rag.search_memories("tg:42", "分布式锁看门狗", strict_gate=False), [])
+                self.assertEqual(len(eva_rag.get_memories_by_source("tg:42", interview_mode.WEAKNESS_SOURCE)), 1)
+                peeked = core.peek_sister_diary(eva_rag, "una:qq1", "Eva", "分布式锁", force_prob=1.0)
+                self.assertTrue(all("分布式锁" not in m["content"] for m in peeked))
+
                 llm_mock = AsyncMock(
                     side_effect=[
-                        # 1. 上传 resume.docx 自动建档 + 红旗预审
+                        # 1. 上传含 PII 的长简历 .docx 自动脱敏建档
                         _fake_llm_resp(
                             json.dumps(
                                 {
-                                    "resume_card": "AI 后端工程师，主导双魂伴侣引擎与高并发检索服务",
-                                    "red_flags": ["只写 QPS 提升 3 倍未写压测基线", "未说明容灾降级策略"],
-                                    "eva_roast": "啧，简历里居然敢写 QPS 翻三倍还不给基线和机器规格？面试官第一刀就劈死你。赶紧发 /interview 开烤。",
+                                    "resume_card": "高级 AI 后端工程师，负责高并发检索网关与分布式任务引擎",
+                                    "tech_stack": ["Python", "Redis", "PostgreSQL", "RAG"],
+                                    "attack_vectors": [
+                                        {"project": "检索网关", "claim": "QPS 提升 3 倍", "probe_angle": "压测基线与缓存一致性"}
+                                    ],
+                                    "review": "简历项目主线清晰，但 `QPS 提升 3 倍` 缺少压测并发度与 P99 基线说明。",
                                 },
                                 ensure_ascii=False,
                             )
                         ),
-                        # 2. /interview jd 抓取链接入档
+                        # 2. /interview hard AI后端 4 -> R1 PROJECT_DEEP_DIVE 开场提问
                         _fake_llm_resp(
                             json.dumps(
                                 {
-                                    "jd_card": "高级 AI Agent 后端，重系统稳定性、延迟优化与线上排障",
-                                    "eva_comment": "这 JD 写一堆花活，核心就卡你高并发稳态和真实线上排障深度。发 /interview 开考。",
-                                },
-                                ensure_ascii=False,
-                            )
-                        ),
-                        # 3. 第 1 轮开考（直击历史弱点）
-                        _fake_llm_resp(
-                            json.dumps(
-                                {
+                                    "action": "pivot",
                                     "domain": "AI后端工程",
-                                    "dimension": "旧弱点复查",
-                                    "target_weakness_id": old_wid,
-                                    "question": "上次问你分布式锁续期就支支吾吾。今天直接讲：看门狗续期期间发生 GC STW 导致锁提前过期，你怎么防双写脏数据？",
+                                    "dimension": "旧弱点与锁机制",
+                                    "next_weakness_id": old_wid,
+                                    "reply": "直接看你检索网关里的分布式锁：客户端发生长时间 GC STW 导致锁过期后，如何防止旧节点恢复后写入脏数据？",
                                 },
                                 ensure_ascii=False,
                             )
                         ),
-                        # 4. 第 2 轮（收到语音口述 -> 原地深挖 drill_streak=1）
+                        # 3. 候选人第 1 次反问澄清 -> 免扣轮次 (clarify 1/2)
                         _fake_llm_resp(
                             json.dumps(
                                 {
-                                    "action": "drill",
-                                    "dimension": "旧弱点复查",
-                                    "spotted_flaw": "只提了 fencing token 没说下游存储如何校验",
-                                    "strong_point": "知道引入单调递增令牌",
-                                    "voice_note": "开头铺垫略长，建议先给结论再展开",
-                                    "conquered_weakness_id": None,
-                                    "next_weakness_id": None,
-                                    "reply": "少拿名词糊弄本小姐！光发 fencing token 有屁用，下游 DB 如果不支持条件 CAS 写入你怎么挡住延迟到达的旧写请求？",
+                                    "user_intent": "clarify",
+                                    "answer_quality": "na",
+                                    "action": "clarify_reply",
+                                    "dimension": "旧弱点与锁机制",
+                                    "reply": "下游是主从 PostgreSQL，写峰值约 `3000 TPS`，要求强一致绝不允许旧写覆盖新写。请给出你的方案。",
                                 },
                                 ensure_ascii=False,
                             )
                         ),
-                        # 5. /hint -> Una 场边悄悄递小纸条（不消耗轮数）
-                        _fake_llm_resp("Una 悄悄提醒你：Eva 在卡的是存储层原子校验闭环。可以从乐观锁版本号和幂等唯一键两个落地点切入哦。"),
-                        # 6. 第 3 轮（第 2 次原地深挖 drill_streak=2，且判定旧弱点已答透攻克）
+                        # 4. 候选人第 2 次反问澄清 -> 免扣轮次 (clarify 2/2)
                         _fake_llm_resp(
                             json.dumps(
                                 {
+                                    "user_intent": "clarify",
+                                    "answer_quality": "na",
+                                    "action": "clarify_reply",
+                                    "dimension": "旧弱点与锁机制",
+                                    "reply": "允许修改表结构增加版本字段。现在请正面作答。",
+                                },
+                                ensure_ascii=False,
+                            )
+                        ),
+                        # 5. 候选人同一题第 3 次仍试图澄清 -> 超出 2 次免费上限，强制推进到 R2 PROJECT_DEEP_DIVE！
+                        _fake_llm_resp(
+                            json.dumps(
+                                {
+                                    "user_intent": "clarify",
+                                    "answer_quality": "acceptable",
                                     "action": "drill",
-                                    "dimension": "旧弱点复查",
-                                    "spotted_flaw": "",
-                                    "strong_point": "完整闭环了 fencing token + DB 乐观锁版本校验",
-                                    "voice_note": "",
+                                    "dimension": "锁令牌校验",
                                     "conquered_weakness_id": old_wid,
-                                    "next_weakness_id": None,
-                                    "reply": "行吧，勉强把存储层闭环圆上了。那追问最后一层：如果下游是第三方无版本接口，你又怎么保证幂等？",
+                                    "strong_point": "给出了 fencing token + PG version 条件更新闭环",
+                                    "reply": "这块闭环了。那如果更新 PG 成功后同步失效 Redis 缓存失败，高并发读写下怎么避免长期脏缓存？",
                                 },
                                 ensure_ascii=False,
                             )
                         ),
-                        # 7. 第 4 轮（模型就算想继续 drill，状态机因 drill_streak>=2 强制切维 pivot！）
+                        # 6. R2 答完 -> 跨阶段进入 R3 TECH_SCENARIO（强制切维）
                         _fake_llm_resp(
                             json.dumps(
                                 {
-                                    "action": "drill",
-                                    "dimension": "简历红旗深挖",
-                                    "spotted_flaw": "压测基线描述模糊",
-                                    "strong_point": "",
-                                    "voice_note": "",
-                                    "conquered_weakness_id": None,
-                                    "next_weakness_id": None,
-                                    "reply": "切到你简历里那个 QPS 提升 3 倍的项目：优化前后的 P99、并发连接数和瓶颈火焰图分别是什么？",
-                                },
-                                ensure_ascii=False,
-                            )
-                        ),
-                        # 8. /next 跳过 -> 第 5 轮切新维度
-                        _fake_llm_resp(
-                            json.dumps(
-                                {
+                                    "user_intent": "answer",
+                                    "answer_quality": "vague",
                                     "action": "pivot",
-                                    "dimension": "RAG延迟优化",
-                                    "spotted_flaw": "简历数据题直接弃权",
-                                    "strong_point": "",
-                                    "voice_note": "",
-                                    "conquered_weakness_id": None,
-                                    "next_weakness_id": None,
-                                    "reply": "简历自己写的数据都敢跳过？记你一笔。换题：RAG 召回首字延迟超过 3 秒怎么拆解定位和压到 1 秒内？",
+                                    "dimension": "RAG延迟排障",
+                                    "spotted_flaw": "延迟双删休眠时长拍脑袋未结合主从延迟指标",
+                                    "voice_note": "语音开头略绕，建议先抛核心架构结论",
+                                    "reply": "进入实战排障场景：线上 RAG 接口 P99 突然从 `1.1s` 飙到 `6.5s`，你会按什么优先级排查并快速止血？",
                                 },
                                 ensure_ascii=False,
                             )
                         ),
-                        # 9. 第 6 轮最终追问
+                        # 7. R3 答完 -> 进入最后第 4/4 轮 REVERSE_QA（候选人反问环节）
                         _fake_llm_resp(
                             json.dumps(
                                 {
-                                    "action": "pivot",
-                                    "dimension": "STAR行为面",
-                                    "spotted_flaw": "",
-                                    "strong_point": "拆解了检索并行与流式输出",
-                                    "voice_note": "",
-                                    "conquered_weakness_id": None,
-                                    "next_weakness_id": None,
-                                    "reply": "最后一题：讲一次你和团队架构意见严重冲突并最终推动落地的真实经历，不许讲假大空套话。",
+                                    "user_intent": "answer",
+                                    "answer_quality": "strong",
+                                    "action": "to_reverse_qa",
+                                    "dimension": "候选人反问",
+                                    "strong_point": "分检索耗时与首 Token 耗时分段止血清晰",
+                                    "reply": "排障链路很清楚。技术问题我们先聊到这里，最后几分钟，你对我们的业务场景、团队技术栈或者这个岗位有什么想问我的吗？",
                                 },
                                 ensure_ascii=False,
                             )
                         ),
-                        # 10. 第 6 轮答完 -> Una 冷血 Hiring Bar 终审（消号旧弱点 + 写入新弱点）
+                        # 8. R4 候选人提出反问 -> 主考官 wrap_up 简短回应
+                        _fake_llm_resp(
+                            json.dumps(
+                                {
+                                    "user_intent": "answer",
+                                    "answer_quality": "strong",
+                                    "action": "wrap_up",
+                                    "dimension": "候选人反问",
+                                    "strong_point": "反问聚焦 Agent 线上评测闭环，工程视野很好",
+                                    "reply": "问得很准，我们目前最大的挑战正是多步工具调用的线上回归评测与成本平衡。",
+                                },
+                                ensure_ascii=False,
+                            )
+                        ),
+                        # 9. 自动触发 DEBRIEF 终审报告（消号旧弱点 + 写入新弱点）
                         _fake_llm_resp(
                             json.dumps(
                                 {
                                     "verdict_text": (
-                                        "Hiring Bar 评级：Lean Hire（76/100：专业深度 21/25、量化证据 14/25、结构表达 20/25、抗压真实度 21/25）。\n"
-                                        "口述表达体检：第 1 轮语音回答开场铺垫偏长，建议坚持结论先行。\n"
-                                        "致命失分点：简历里的 QPS 3 倍提升竟然直接跳过，真实面试中这属于一票否决级红旗。\n"
-                                        "高分话术改写范例：优化前单机 200 QPS、P99 480ms，通过定位 JSON 序列化与索引瓶颈，压测稳定在 620 QPS、P99 110ms。"
+                                        "**总评与 Hiring Bar**：`Hire`（83/100：技术深度 22/25、工程权衡与证据 19/25、沟通结构 20/25、真实度与抗压 22/25）。\n"
+                                        "**反问环节简评**：聚焦 Agent 线上评测痛点，体现了良好的工程视野。\n"
+                                        "**逐题关键信号与失分拆解**：缓存失效边界处对主从复制延迟估算偏主观。\n"
+                                        "**高分示范改写**：建议优先订阅 `binlog` 异步重试失效，并以 `version` 兜底。"
                                     ),
-                                    "new_weaknesses": ["简历核心项目的压测基线与量化指标必须脱口而出"],
+                                    "new_weaknesses": ["缓存与数据库一致性中主从延迟边界需补充量化依据"],
                                     "conquered_weakness_ids": [old_wid],
                                 },
                                 ensure_ascii=False,
                             )
                         ),
-                        # 11. 再次开考 + 答一轮 + 提前 /stop 交卷
+                        # 10. 开启 /interview easy 默认 8 轮 + 卡壳自动触发三级阶梯提示
                         _fake_llm_resp(
                             json.dumps(
                                 {
-                                    "domain": "技术面",
-                                    "dimension": "系统设计",
-                                    "target_weakness_id": None,
-                                    "question": "设计一个秒杀库存扣减服务，怎么防超卖又防 Redis 热点打挂？",
+                                    "action": "pivot",
+                                    "dimension": "连接池调优",
+                                    "reply": "我们温和梳理一下数据库连接池：当突发流量打满连接池时，除了调大 `max_connections` 还能怎么保护数据库？",
                                 },
                                 ensure_ascii=False,
                             )
@@ -750,24 +917,13 @@ class TestInterviewMode(unittest.TestCase):
                         _fake_llm_resp(
                             json.dumps(
                                 {
-                                    "action": "drill",
-                                    "dimension": "系统设计",
-                                    "spotted_flaw": "没提热点 key 分片与异步落库失败补偿",
-                                    "strong_point": "",
-                                    "voice_note": "",
-                                    "conquered_weakness_id": None,
-                                    "next_weakness_id": None,
-                                    "reply": "单 key Lua 碰到十万并发热点照样把单分片打满，异步落库失败丢单怎么赔？",
-                                },
-                                ensure_ascii=False,
-                            )
-                        ),
-                        _fake_llm_resp(
-                            json.dumps(
-                                {
-                                    "verdict_text": "Hiring Bar 评级：Lean No Hire（58/100）。提前交卷，未展开分片库存设计。",
-                                    "new_weaknesses": [],
-                                    "conquered_weakness_ids": [],
+                                    "user_intent": "stuck",
+                                    "answer_quality": "honest_unknown",
+                                    "action": "hint_and_guide",
+                                    "hint_level": 1,
+                                    "dimension": "连接池调优",
+                                    "honest_unknown": "连接池排队快速失败与舱壁隔离",
+                                    "reply": "没关系，先提示一个方向（Level 1）：如果所有非核心慢查询和核心交易共用同一个池子会发生什么？顺着隔离思路想想。",
                                 },
                                 ensure_ascii=False,
                             )
@@ -791,18 +947,167 @@ class TestInterviewMode(unittest.TestCase):
                     ai_news_feeds=[],
                     deal_rss_feeds=[],
                     deal_keywords=[],
+                    cat_enabled=True,
+                    debate_ambush_enabled=True,
                 )
-                una = core.SoulAgent(
-                    soul_kind="una",
-                    name="Una",
-                    sister_name="Eva",
+
+                # AC 2a: 裸 /interview 与未写模式的 /interview AI后端 均只返回双模式引导，不强开会话
+                guide1 = await eva.handle_message("tg:42", "/interview")
+                self.assertIn("/interview hard", guide1)
+                self.assertIn("/interview easy", guide1)
+                self.assertFalse(eva.is_in_interview("tg:42"))
+
+                guide2 = await eva.handle_message("tg:42", "/interview AI后端")
+                self.assertIn("/interview hard AI后端", guide2)
+                self.assertIn("/interview easy AI后端", guide2)
+                self.assertFalse(eva.is_in_interview("tg:42"))
+
+                # AC 1 & AC 3a: 上传含手机号邮箱的长简历 .docx，自动脱敏并保留深层技术正文
+                long_detail = "核心深层细节：自研混合检索网关支持 singleflight 并发合并与熔断降级"
+                docx_bytes = self._make_sample_docx(
+                    [f"手机 13800138000 邮箱 test@abc.com | " + ("项目经历描述 " * 40) + long_detail]
+                )
+                ingest_msg = await eva.handle_message(
+                    "tg:42",
+                    "",
+                    documents=[("resume.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", docx_bytes)],
+                )
+                self.assertIn("已自动脱敏", ingest_msg)
+                stored_prof = eva.state["interview_profiles"]["tg:42"]
+                self.assertNotIn("13800138000", stored_prof["resume_clean"])
+                self.assertNotIn("test@abc.com", stored_prof["resume_clean"])
+                self.assertIn(long_detail, stored_prof["resume_clean"])
+
+                # AC 2b: /interview hard AI后端 4 -> mode="hard", max_rounds=4, max_drill_streak=3, 会话不重复拷贝简历正文
+                q1 = await eva.handle_message("tg:42", "/interview hard AI后端 4")
+                self.assertIn("Eva 压力面 · 第 1/4 轮", q1)
+                sess = interview_mode.get_active_interview(eva, "tg:42")
+                self.assertIsNotNone(sess)
+                self.assertEqual(sess["mode"], "hard")
+                self.assertEqual(sess["max_rounds"], 4)
+                self.assertEqual(sess["max_drill_streak"], 3)
+                self.assertEqual(sess["stage"], interview_mode.STAGE_PROJECT)
+                self.assertNotIn("profile_brief", sess)
+
+                # 防误触保护：面试中途再发 /interview easy 不会覆盖当前进度
+                guard_msg = await eva.handle_message("tg:42", "/interview easy")
+                self.assertIn("正在进行的面试", guard_msg)
+                self.assertEqual(interview_mode.get_active_interview(eva, "tg:42")["mode"], "hard")
+
+                # AC 8: 面试活跃期间，散养猫与回音室辩论突袭均自动避让不打断
+                now_t = datetime.datetime(2026, 12, 19, 20, 0, tzinfo=datetime.timezone(datetime.timedelta(hours=8)))
+                eva.state["cat_plan"] = {"date": "2026-12-19", "will_drop": True, "minute_of_day": 12 * 60, "done": False}
+                iso_y, iso_w, _ = now_t.isocalendar()
+                eva.state["ambush_plan"] = {
+                    "week": f"{iso_y}-W{iso_w:02d}",
+                    "weekday": now_t.weekday(),
+                    "minute_of_day": 19 * 60,
+                    "done": False,
+                }
+                self.assertFalse(await wild_modes.maybe_run_cat_tick(eva, "tg:42", AsyncMock(return_value=True), now_t))
+                self.assertFalse(await wild_modes.maybe_run_debate_ambush_tick(eva, "tg:42", AsyncMock(return_value=True), now_t))
+
+                # AC 4: 连续 2 次反问澄清均不消耗轮次，第 3 次超出免费额度正常推进到第 2 轮
+                c1 = await eva.handle_message("tg:42", "请问下游存储是什么？峰值写入 TPS 大概多少？")
+                self.assertIn("第 1/4 轮 · 约束澄清 (1/2，不扣轮次)", c1)
+                self.assertEqual(interview_mode.get_active_interview(eva, "tg:42")["round"], 1)
+                self.assertEqual(interview_mode.get_active_interview(eva, "tg:42")["drill_streak"], 0)
+
+                c2 = await eva.handle_message("tg:42", "允许在表结构上加 version 版本列吗？")
+                self.assertIn("第 1/4 轮 · 约束澄清 (2/2，不扣轮次)", c2)
+                self.assertEqual(interview_mode.get_active_interview(eva, "tg:42")["round"], 1)
+
+                # 验证多轮 messages 结构（含 system + assistant + user 多条真实轮次，且 System Prompt 含完整脱敏简历细节）
+                sent_messages = llm_mock.await_args.kwargs["messages"]
+                self.assertGreaterEqual(len(sent_messages), 4)
+                self.assertEqual(sent_messages[0]["role"], "system")
+                self.assertIn(long_detail, sent_messages[0]["content"])
+
+                r2 = await eva.handle_message("tg:42", "我用单调递增 fencing token 配合 PG version 条件更新，顺便再问一个细节？")
+                self.assertIn("第 2/4 轮", r2)
+                self.assertEqual(interview_mode.get_active_interview(eva, "tg:42")["round"], 2)
+
+                # AC 5: R2 语音作答 -> R3 TECH_SCENARIO -> R4 REVERSE_QA -> DEBRIEF 终审闭环
+                r3 = await eva.handle_message("tg:42", "", voice_transcripts=["先写数据库再删缓存，配合延迟双删兜底"])
+                self.assertIn("第 3/4 轮", r3)
+                self.assertEqual(interview_mode.get_active_interview(eva, "tg:42")["stage"], interview_mode.STAGE_SCENARIO)
+
+                r4 = await eva.handle_message("tg:42", "先看检索召回与 LLM 首字耗时分位数，开启语义缓存降级止血")
+                self.assertIn("第 4/4 轮 · 候选人反问环节", r4)
+                self.assertEqual(interview_mode.get_active_interview(eva, "tg:42")["stage"], interview_mode.STAGE_REVERSE_QA)
+
+                debrief = await eva.handle_message("tg:42", "团队目前在 Agent 线上评测与回归上最大的工程挑战是什么？")
+                self.assertIn("Eva 回应反问", debrief)
+                self.assertIn("Una Hiring Bar 终审报告", debrief)
+                self.assertIn("已攻克并从错题本消号", debrief)
+                self.assertIn("已记入面试弱点错题本", debrief)
+                self.assertFalse(eva.is_in_interview("tg:42"))
+
+                # 旧弱点已消号，新弱点已入错题本且依然不污染日常记忆
+                weak_after = eva_rag.get_memories_by_source("tg:42", interview_mode.WEAKNESS_SOURCE)
+                self.assertEqual(len(weak_after), 1)
+                self.assertIn("主从延迟", weak_after[0]["content"])
+                self.assertEqual(eva_rag.count_memories("tg:42"), 1)
+
+                # AC 2c: /interview easy 默认 8 轮、max_drill_streak=2 + 自动阶梯提示
+                ez1 = await eva.handle_message("tg:42", "/interview easy")
+                self.assertIn("Una 引导面 · 第 1/8 轮", ez1)
+                ez_sess = interview_mode.get_active_interview(eva, "tg:42")
+                self.assertEqual(ez_sess["mode"], "easy")
+                self.assertEqual(ez_sess["max_rounds"], 8)
+                self.assertEqual(ez_sess["max_drill_streak"], 2)
+
+                ez2 = await eva.handle_message("tg:42", "这块我没实际调优过，有点卡壳")
+                self.assertIn("阶梯引导 L1", ez2)
+                self.assertEqual(interview_mode.get_active_interview(eva, "tg:42")["scratchpad"]["auto_hints_given"], 1)
+
+                # AC 7b: /interview wipe 彻底清空简历、JD、活跃会话及所有 interview_weakness，但保留日常记忆
+                wipe_msg = await eva.handle_message("tg:42", "/interview wipe")
+                self.assertIn("销毁了 1 条", wipe_msg)
+                self.assertFalse(eva.is_in_interview("tg:42"))
+                self.assertNotIn("tg:42", eva.state["interview_profiles"])
+                self.assertEqual(eva_rag.get_memories_by_source("tg:42", interview_mode.WEAKNESS_SOURCE), [])
+                self.assertEqual(eva_rag.count_memories("tg:42"), 1)
+
+        asyncio.run(_run())
+
+    def test_resume_doc_two_step_reject_image_and_chat_empty_retry(self):
+        async def _run():
+            with tempfile.TemporaryDirectory() as td:
+                td_path = Path(td)
+                eva_rag = MemoryRAGStore(td_path / "eva_memories.db", bot_name="Eva", user_nickname="测试者")
+                fake_img = ["data:image/png;base64,iVBORw0KGgo="]
+
+                llm_mock = AsyncMock(
+                    side_effect=[
+                        # 1. /interview resume 后紧跟发 .docx 简历 -> 脱敏入档
+                        _fake_llm_resp(
+                            json.dumps(
+                                {
+                                    "resume_card": "后端工程师，主导分布式日志采集引擎",
+                                    "tech_stack": ["Go", "Kafka"],
+                                    "attack_vectors": [{"project": "日志引擎", "claim": "50MB/s", "probe_angle": "反压与磁盘刷盘"}],
+                                    "review": "日志采集引擎吞吐指标不错，需补充反压丢数策略。",
+                                },
+                                ensure_ascii=False,
+                            )
+                        ),
+                        # 2. /interview 后直接普通闲聊 -> 退出 auto_media 并进入 chat；首轮 DSML 空回复自动无 tools 重试
+                        _fake_llm_resp("<｜DSML｜function_calls></｜DSML｜function_calls>"),
+                        _fake_llm_resp("今晚吃拉面吧，别磨叽了。"),
+                    ]
+                )
+                eva = core.SoulAgent(
+                    soul_kind="eva",
+                    name="Eva",
+                    sister_name="Una",
                     user_nickname="测试者",
                     extra_persona="",
-                    rag=una_rag,
-                    sister_rag=eva_rag,
-                    state_file=td_path / "una_state.json",
+                    rag=eva_rag,
+                    sister_rag=None,
+                    state_file=td_path / "eva_state.json",
                     llm_model="deepseek-flash",
-                    safe_chat_completion=AsyncMock(),
+                    safe_chat_completion=llm_mock,
                     api_guard=core.ApiSafetyGuard(),
                     tavily_key="",
                     ai_news_feeds=[],
@@ -810,90 +1115,32 @@ class TestInterviewMode(unittest.TestCase):
                     deal_keywords=[],
                 )
 
-                # QQ 端 Una 不承载面试拷打，给出温柔引导
-                una_msg = await una.handle_message("qq:1", "/interview")
-                self.assertIn("Telegram", una_msg)
+                # /interview + 图片 或 /interview resume 后发纯图 -> 明确拒绝图片识图，引导改发文档/文字，不消耗 LLM
+                img_reject1 = await eva.handle_message("tg:42", "/interview", image_data_urls=fake_img)
+                self.assertIn("暂不支持图片识别", img_reject1)
+                await eva.handle_message("tg:42", "/interview resume")
+                img_reject2 = await eva.handle_message("tg:42", "", image_data_urls=fake_img)
+                self.assertIn("暂不支持图片识别", img_reject2)
+                llm_mock.assert_not_awaited()
 
-                # 1. 直接发 .docx 简历文档（无文字）自动触发简历建档 + Eva 红旗预审
-                docx_bytes = self._make_sample_docx(["个人简历：主导 AI 后端服务，QPS 提升 3 倍"])
-                roast = await eva.handle_message(
-                    "tg:42", "", documents=[("my_resume.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", docx_bytes)]
+                # 分步发文档：先发 /interview，再紧跟发 .docx 简历 -> 自动脱敏建档
+                await eva.handle_message("tg:42", "/interview")
+                docx_bytes = self._make_sample_docx(["王五 手机 13711112222，主导分布式日志采集引擎，吞吐 50MB/s"])
+                res1 = await eva.handle_message(
+                    "tg:42",
+                    "",
+                    documents=[("profile_v1.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", docx_bytes)],
                 )
-                self.assertIn("红旗雷区预审", roast)
-                self.assertEqual(len(eva.state["interview_profiles"]["tg:42"]["red_flags"]), 2)
+                self.assertIn("简历已入档", res1)
+                self.assertIn("已自动脱敏", res1)
+                self.assertNotIn("13711112222", eva.state["interview_profiles"]["tg:42"]["resume_clean"])
+                self.assertIn("分布式日志采集引擎", eva.state["interview_profiles"]["tg:42"]["resume_clean"])
 
-                # 2. /interview jd 贴链接自动抓取
-                with patch.object(core, "read_url", AsyncMock(return_value="【网页正文】招聘高级 AI Agent 后端工程师")):
-                    jd_reply = await eva.handle_message("tg:42", "/interview jd https://example.com/jd/1")
-                self.assertIn("目标 JD 已入档", jd_reply)
-
-                # 查看档案包含红旗与旧弱点
-                prof_txt = await eva.handle_message("tg:42", "/interview profile")
-                self.assertIn("QPS 提升 3 倍", prof_txt)
-                self.assertIn("分布式锁续期", prof_txt)
-
-                # 3. 启动 6 轮面试
-                q1 = await eva.handle_message("tg:42", "/interview")
-                self.assertIn("第 1/6 轮", q1)
-                self.assertIsNotNone(interview_mode.get_active_interview(eva, "tg:42"))
-
-                # 第 1 轮直接用语音口述作答（验证不被绕过到 chat()！）
-                q2 = await eva.handle_message("tg:42", "", voice_transcripts=["呃这个我觉得可以加一个 fencing token 吧"])
-                self.assertIn("第 2/6 轮 · 原地深挖", q2)
-                self.assertEqual(interview_mode.get_active_interview(eva, "tg:42")["voice_rounds"], 1)
-
-                # 中途找 Una 递小纸条（不消耗轮数）
-                hint_txt = await eva.handle_message("tg:42", "/hint")
-                self.assertIn("小纸条", hint_txt)
-                self.assertEqual(interview_mode.get_active_interview(eva, "tg:42")["round"], 2)
-                self.assertEqual(interview_mode.get_active_interview(eva, "tg:42")["scratchpad"]["hints_used"], 1)
-
-                # 第 2 轮文字回答 -> 第 3 轮原地深挖
-                q3 = await eva.handle_message("tg:42", "数据库用 version 乐观锁原子校验 token 递增")
-                self.assertIn("第 3/6 轮 · 原地深挖", q3)
-
-                # 第 3 轮答完 -> drill_streak 已达 2，强制切维 pivot！
-                q4 = await eva.handle_message("tg:42", "外部无版本接口通过本地幂等事务表+唯一请求号去重")
-                self.assertIn("第 4/6 轮 · 切维追击", q4)
-                self.assertEqual(interview_mode.get_active_interview(eva, "tg:42")["drill_streak"], 0)
-
-                # 第 4 轮 /next 跳过 -> 第 5 轮
-                q5 = await eva.handle_message("tg:42", "/next")
-                self.assertIn("第 5/6 轮", q5)
-                self.assertEqual(interview_mode.get_active_interview(eva, "tg:42")["scratchpad"]["skips_used"], 1)
-
-                # 第 5 轮作答 -> 第 6 轮
-                q6 = await eva.handle_message("tg:42", "并行召回+重排裁剪+流式首字输出把延迟压到 900ms")
-                self.assertIn("第 6/6 轮", q6)
-
-                # 第 6 轮作答 -> 自动触发 Una Hiring Bar 终审 + 弱点闭环
-                verdict = await eva.handle_message("tg:42", "在存储选型上我用压测数据说服团队放弃过度分布式方案")
-                self.assertIn("Una Hiring Bar 终审报告", verdict)
-                self.assertIn("Lean Hire", verdict)
-                self.assertIn("已攻克并从错题本消号", verdict)
-                self.assertIn("已记入面试弱点错题本", verdict)
-                self.assertIsNone(interview_mode.get_active_interview(eva, "tg:42"))
-
-                # 验证 SQLite 弱点库：旧弱点已删、新弱点已存
-                rem_w = eva_rag.get_memories_by_source("tg:42", interview_mode.WEAKNESS_SOURCE)
-                self.assertEqual(len(rem_w), 1)
-                self.assertIn("压测基线", rem_w[0]["content"])
-
-                # 提前 /stop 交卷 & TTL 过期自动释放
-                await eva.handle_message("tg:42", "/interview 秒杀系统")
-                await eva.handle_message("tg:42", "先用 Redis Lua 原子扣减再异步落库")
-                early = await eva.handle_message("tg:42", "/stop")
-                self.assertIn("Una Hiring Bar 终审报告", early)
-                self.assertIsNone(interview_mode.get_active_interview(eva, "tg:42"))
-
-                eva.state["active_interview"]["tg:42"] = {"focus": "stale", "round": 1, "updated_at": 1.0}
-                self.assertIsNone(interview_mode.get_active_interview(eva, "tg:42"))
-
-                # /interview reset 只清档案不动错题本
-                reset_msg = await eva.handle_message("tg:42", "/interview reset")
-                self.assertIn("撕干净", reset_msg)
-                self.assertNotIn("tg:42", eva.state["interview_profiles"])
-                self.assertEqual(len(eva_rag.get_memories_by_source("tg:42", interview_mode.WEAKNESS_SOURCE)), 1)
+                # /interview 后发普通闲聊文字 -> 不拦截，且 chat() 遇 DSML 空回复时自动无 tools 重试不返回“走神了”
+                await eva.handle_message("tg:42", "/interview")
+                chat_res = await eva.handle_message("tg:42", "今晚吃什么好")
+                self.assertIn("拉面", chat_res)
+                self.assertNotIn("走神", chat_res)
 
         asyncio.run(_run())
 

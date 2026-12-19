@@ -21,9 +21,11 @@ import httpx
 from interview_mode import (
     WEAKNESS_SOURCE,
     clear_active_interview,
+    clear_pending_interview_upload,
     continue_interview,
     extract_document_text,
     get_active_interview,
+    get_pending_interview_upload,
     handle_interview_command,
     infer_document_interview_intent,
     ingest_interview_material,
@@ -593,6 +595,9 @@ class SoulAgent:
     def clean_reply(self, text: str) -> str:
         return strip_dsml(text)
 
+    def is_in_interview(self, user_id: str) -> bool:
+        return bool(self.is_eva and get_active_interview(self, user_id) is not None)
+
     async def run_web_search(self, query: str) -> str:
         return await web_search(query, tavily_key=self.tavily_key)
 
@@ -896,6 +901,24 @@ class SoulAgent:
             reply = strip_dsml(resp.choices[0].message.content or "")
 
         if not reply:
+            raw_preview = ""
+            try:
+                raw_preview = repr((resp.choices[0].message.content or "")[:120])
+            except Exception:
+                pass
+            print(
+                f"[CHAT EMPTY:{self.soul_kind}] imgs={len(image_data_urls or [])} voice={is_voice} "
+                f"raw={raw_preview} -> 无 tools 兜底重试"
+            )
+            try:
+                retry_resp = await self.safe_chat_completion(
+                    model=self.llm_model, messages=messages, temperature=0.72
+                )
+                reply = strip_dsml(retry_resp.choices[0].message.content or "")
+            except Exception as e:
+                print(f"[CHAT RETRY ERR:{self.soul_kind}] {e}")
+
+        if not reply:
             reply = "啧，刚走神了，再说一遍。" if self.is_eva else f"{self.name}刚刚稍微走了下神，可以再说一遍吗？"
         stored_user = (
             f"[发送了 {len(image_data_urls)} 张图片] {user_text}".strip()
@@ -947,7 +970,7 @@ class SoulAgent:
 
     def format_help(self) -> str:
         interview_line = (
-            "/interview [岗位/主题] - 开启 Eva 高压面试拷打（支持 /interview resume|jd|profile，直接传 PDF/Word/MD/TXT/截图建档与语音口述答题，考中可用 /hint /next /stop）\n"
+            "/interview - 双模式技术面试助手（/interview hard 压力面 | /interview easy 引导面 | 支持传 PDF/Word/MD/TXT 建档与语音答题，考中可用 /hint /next /stop）\n"
             if self.is_eva
             else ""
         )
@@ -976,8 +999,8 @@ class SoulAgent:
         if self.is_eva:
             prof = (self.state.get("interview_profiles") or {}).get(user_id) or {}
             w_cnt = len(self.rag.get_memories_by_source(user_id, WEAKNESS_SOURCE, limit=50))
-            r_mark = "已建档" if prof.get("resume_card") else "未录入"
-            j_mark = "已建档" if prof.get("jd_card") else "未录入"
+            r_mark = "已建档" if (prof.get("resume_card") or prof.get("resume_clean") or prof.get("resume_raw")) else "未录入"
+            j_mark = "已建档" if (prof.get("jd_card") or prof.get("jd_clean") or prof.get("jd_raw")) else "未录入"
             interview_line = f"- 面试档案：简历{r_mark} · JD{j_mark} | 弱点错题本：{w_cnt} 条\n"
         return (
             f"{self.name} 运行状态：\n"
@@ -1013,6 +1036,7 @@ class SoulAgent:
         failed_voices: int = 0,
         documents: list[tuple[str, str, bytes]] | None = None,
         failed_documents: int = 0,
+        flushed_draft: str = "",
     ) -> str:
         async with self.locks[user_id]:
             text = (text or "").strip()
@@ -1052,6 +1076,7 @@ class SoulAgent:
                 self.state["history"].pop(user_id, None)
                 self.state.setdefault("active_debate", {}).pop(user_id, None)
                 clear_active_interview(self, user_id)
+                clear_pending_interview_upload(self, user_id)
                 self.save_state()
                 return "行，刚那段对话清掉了，账本里的旧账和面试档案可一条没删。" if self.is_eva else f"嗯，{self.name}把刚才这段对话先轻轻合上啦，长期记忆一点都不会忘的。"
             if cmd == "/memory":
@@ -1064,43 +1089,76 @@ class SoulAgent:
                 return await run_cat_forage(self, user_id, autonomous=False)
             if cmd == "/interview":
                 arg = effective_text[len(cmd) :].strip()
-                if doc_errors and not doc_texts and not images and arg.lower() in ("", "resume", "cv", "简历", "jd", "岗位", "职位"):
+                if doc_errors and not doc_texts and arg.lower() in ("", "resume", "cv", "简历", "jd", "岗位", "职位"):
                     return "\n".join(doc_errors)
-                return await handle_interview_command(
-                    self, user_id, arg, image_data_urls=images, doc_texts=doc_texts
-                )
+                if images and not doc_texts and arg.lower() in ("", "resume", "cv", "简历", "jd", "岗位", "职位"):
+                    return "面试建档暂不支持图片识别（截图压缩噪音多），请直接发送 `.pdf` / `.docx` / `.md` / `.txt` 原文件，或粘贴文字/链接。"
+                return await handle_interview_command(self, user_id, arg, doc_texts=doc_texts)
             if cmd == "/debate":
                 clear_active_interview(self, user_id)
+                clear_pending_interview_upload(self, user_id)
                 topic = effective_text[len(cmd) :].strip()
                 return await start_debate(self, user_id, topic, ambush=False)
             if cmd == "/stop":
-                if self.is_eva and get_active_interview(self, user_id) is not None:
-                    return await continue_interview(self, user_id, "/stop")
+                if self.is_in_interview(user_id):
+                    return await continue_interview(self, user_id, "/stop", flushed_draft=flushed_draft)
                 if get_active_debate(self, user_id) is not None:
                     return await continue_debate(self, user_id, "/stop")
                 return "当前没有进行中的面试或爆破辩论。" if self.is_eva else f"眼下没有正在进行的辩论呢，想试的话发 /debate 就好。"
             if cmd == "/hint":
-                if self.is_eva and get_active_interview(self, user_id) is not None:
-                    return await continue_interview(self, user_id, "/hint")
-                return "现在又没在面试，找 Una 递什么纸条？先发 /interview 开考。" if self.is_eva else f"/hint 小纸条是在 Telegram 面试拷打里用的哦。"
+                if self.is_in_interview(user_id):
+                    return await continue_interview(self, user_id, "/hint", flushed_draft=flushed_draft)
+                return "当前没有进行中的技术面试，请先发 /interview 选择模式开考。" if self.is_eva else f"/hint 提示功能是在 Telegram 模拟面试里使用的哦。"
             if cmd == "/next":
-                if self.is_eva and get_active_interview(self, user_id) is not None:
+                if self.is_in_interview(user_id):
                     return await continue_interview(self, user_id, "/next")
                 return "当前没有进行中的面试题可跳过。" if self.is_eva else f"当前没有需要跳过的面试题呢。"
 
-            if self.is_eva and doc_texts:
-                doc_intent = infer_document_interview_intent(doc_texts[0][0], effective_text)
-                if doc_intent in ("resume", "jd"):
+            if self.is_eva and not self.is_in_interview(user_id):
+                pending_kind = get_pending_interview_upload(self, user_id)
+                if pending_kind in ("resume", "jd"):
+                    if images and not doc_texts and not effective_text:
+                        clear_pending_interview_upload(self, user_id)
+                        return "面试建档暂不支持图片识别（截图压缩噪音多），请改发 `.pdf` / `.docx` / `.md` / `.txt` 原文件，或直接粘贴正文/链接。"
                     return await ingest_interview_material(
-                        self, user_id, doc_intent, text=effective_text, image_data_urls=images, doc_texts=doc_texts
+                        self,
+                        user_id,
+                        pending_kind,
+                        text=effective_text,
+                        doc_texts=doc_texts,
                     )
+                if pending_kind == "auto_media":
+                    if doc_texts:
+                        inferred = infer_document_interview_intent(doc_texts[0][0], effective_text)
+                        target_kind = "jd" if inferred == "jd" else "resume"
+                        return await ingest_interview_material(
+                            self,
+                            user_id,
+                            target_kind,
+                            text=effective_text,
+                            doc_texts=doc_texts,
+                        )
+                    clear_pending_interview_upload(self, user_id)
 
-            if self.is_eva and get_active_interview(self, user_id) is not None:
+                if doc_texts:
+                    doc_intent = infer_document_interview_intent(doc_texts[0][0], effective_text)
+                    if doc_intent in ("resume", "jd"):
+                        return await ingest_interview_material(
+                            self, user_id, doc_intent, text=effective_text, doc_texts=doc_texts
+                        )
+
+            if self.is_in_interview(user_id):
+                if images and not effective_text and not doc_texts:
+                    return "当前面试模式暂不解析图片，请使用文字或语音口述继续作答（或发 `/stop` 交卷）。"
                 if doc_texts:
                     doc_block = "\n\n".join(f"【附件：{fn}】\n{dt[:2500]}" for fn, dt in doc_texts)
                     effective_text = f"{effective_text}\n\n{doc_block}".strip()
                 return await continue_interview(
-                    self, user_id, effective_text, is_voice=is_voice, image_data_urls=images
+                    self,
+                    user_id,
+                    effective_text,
+                    is_voice=is_voice,
+                    flushed_draft=flushed_draft,
                 )
 
             if get_active_debate(self, user_id) is not None and effective_text:
@@ -1144,10 +1202,11 @@ class SoulAgent:
                     t = now_cst()
                     if self.news_time_str:
                         await self.run_daily_news_tick(uid, push_fn)
-                    if self.cat_enabled:
-                        await maybe_run_cat_tick(self, uid, push_fn, t)
-                    if self.debate_ambush_enabled:
-                        await maybe_run_debate_ambush_tick(self, uid, push_fn, t)
+                    if not self.is_in_interview(uid):
+                        if self.cat_enabled:
+                            await maybe_run_cat_tick(self, uid, push_fn, t)
+                        if self.debate_ambush_enabled:
+                            await maybe_run_debate_ambush_tick(self, uid, push_fn, t)
             except asyncio.CancelledError:
                 raise
             except Exception as e:

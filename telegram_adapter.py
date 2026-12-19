@@ -1,16 +1,27 @@
 import asyncio
 import base64
+import datetime
+import html
 import re
 from pathlib import Path
 from typing import Awaitable, Callable
 
 import httpx
 
-from interview_mode import MAX_DOC_BYTES, is_supported_document
+from interview_mode import (
+    MAX_DOC_BYTES,
+    is_interview_hint_text,
+    is_interview_next_text,
+    is_interview_stop_text,
+    is_supported_document,
+)
 
 _URL_RE = re.compile(r"https?://[^\s<>)\]]+")
 _BOT_TOKEN_IN_URL_RE = re.compile(r"(bot)\d+:[A-Za-z0-9_-]{20,}")
 _TG_CMD_MENTION_RE = re.compile(r"^(/[^\s@]+)@([A-Za-z0-9_]{3,})(?=\s|$)")
+
+INTERVIEW_DEBOUNCE_SECONDS = 3.5
+LONG_REPORT_THRESHOLD = 3800
 
 # 启动时自动注册到 Telegram 左下角 "/" 菜单（9 个精简可点击选项）
 TELEGRAM_BOT_COMMANDS = [
@@ -18,7 +29,7 @@ TELEGRAM_BOT_COMMANDS = [
     {"command": "deals", "description": "按需拉取一次社区羊毛与优惠"},
     {"command": "cat", "description": "派赛博流浪猫去冷门角落拾荒"},
     {"command": "debate", "description": "反算法回音室 3 回合爆破对线"},
-    {"command": "interview", "description": "Eva 高压面试拷打（传简历/JD与语音口述）"},
+    {"command": "interview", "description": "双模式技术面试助手（压力面/引导面/传简历与语音）"},
     {"command": "memory", "description": "查看 Eva 的独立记忆本"},
     {"command": "clear", "description": "清空当前短期对话（记忆不丢）"},
     {"command": "status", "description": "查看运行状态与今日调用额度"},
@@ -40,7 +51,7 @@ def normalize_telegram_command(text: str, bot_username: str = "") -> str:
 
 
 def sanitize_for_telegram(text: str, strip_dsml_fn: Callable[[str], str] | None = None) -> str:
-    """清除 DSML 与生硬 Markdown 符号，同时完整保留可点击裸链接"""
+    """清除 DSML 与生硬 Markdown 符号，同时完整保留可点击裸链接（供日常闲聊与降级兜底）"""
     cleaned = (strip_dsml_fn(text) if strip_dsml_fn else (text or "")).replace("\r\n", "\n")
     cleaned = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r"\1 \2", cleaned)
 
@@ -59,6 +70,41 @@ def sanitize_for_telegram(text: str, strip_dsml_fn: Callable[[str], str] | None 
 
     for idx, url in enumerate(urls):
         cleaned = cleaned.replace(f"\x00URL{idx}\x00", url)
+    return re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+
+
+def _markdown_to_telegram_html(text: str, strip_dsml_fn: Callable[[str], str] | None = None) -> str:
+    """将技术面试中的代码块、行内代码与加粗安全转换为 Telegram HTML（其余文本严格 html.escape）"""
+    cleaned = (strip_dsml_fn(text) if strip_dsml_fn else (text or "")).replace("\r\n", "\n")
+
+    pre_blocks: list[str] = []
+
+    def _hold_pre(m: re.Match) -> str:
+        body = html.escape(m.group(2).strip("\n"))
+        pre_blocks.append(f"<pre><code>{body}</code></pre>")
+        return f"\x00PRE{len(pre_blocks) - 1}\x00"
+
+    cleaned = re.sub(r"```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```", _hold_pre, cleaned)
+
+    code_blocks: list[str] = []
+
+    def _hold_code(m: re.Match) -> str:
+        code_blocks.append(f"<code>{html.escape(m.group(1))}</code>")
+        return f"\x00CODE{len(code_blocks) - 1}\x00"
+
+    cleaned = re.sub(r"`([^`\n]+)`", _hold_code, cleaned)
+
+    cleaned = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r"\1 \2", cleaned)
+    cleaned = html.escape(cleaned, quote=False)
+
+    cleaned = re.sub(r"(?m)^\s*#{1,6}\s+(.+)$", r"<b>\1</b>", cleaned)
+    cleaned = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", cleaned, flags=re.S)
+    cleaned = re.sub(r"(?m)^\s*[*+]\s+", "- ", cleaned)
+
+    for idx, c_html in enumerate(code_blocks):
+        cleaned = cleaned.replace(f"\x00CODE{idx}\x00", c_html)
+    for idx, p_html in enumerate(pre_blocks):
+        cleaned = cleaned.replace(f"\x00PRE{idx}\x00", p_html)
     return re.sub(r"\n{3,}", "\n\n", cleaned).strip()
 
 
@@ -110,8 +156,16 @@ def extract_forwarded_context(msg: dict) -> str:
     return "\n".join(parts)
 
 
+def _is_telegram_400_error(err: Exception) -> bool:
+    resp = getattr(err, "response", None)
+    if getattr(resp, "status_code", None) == 400:
+        return True
+    low = str(err).lower()
+    return "400" in low or "bad request" in low or "can't parse entities" in low
+
+
 class TelegramBotAdapter:
-    """零重型依赖（纯 httpx）Telegram 私聊适配器：白名单私聊 + 防拉群自退 + 菜单注册 + 每日早报调度"""
+    """零重型依赖（纯 httpx）Telegram 私聊适配器：白名单私聊 + 防拉群自退 + HTML 代码块渲染 + 面试输入防抖"""
 
     def __init__(
         self,
@@ -128,6 +182,7 @@ class TelegramBotAdapter:
         max_image_bytes: int = 8 * 1024 * 1024,
         max_audio_bytes: int = 8 * 1024 * 1024,
         max_doc_bytes: int = MAX_DOC_BYTES,
+        debounce_seconds: float = INTERVIEW_DEBOUNCE_SECONDS,
     ):
         self.bot_token = bot_token.strip()
         self.api_base = f"https://api.telegram.org/bot{self.bot_token}"
@@ -144,11 +199,14 @@ class TelegramBotAdapter:
         self.max_image_bytes = max_image_bytes
         self.max_audio_bytes = max_audio_bytes
         self.max_doc_bytes = max_doc_bytes
+        self.debounce_seconds = max(0.0, float(debounce_seconds))
 
         self._offset = 0
         self._client: httpx.AsyncClient | None = None
         self._bot_username = ""
         self._inflight: set[asyncio.Task] = set()
+        self._debounce_buf: dict[int, list[str]] = {}
+        self._debounce_tasks: dict[int, asyncio.Task] = {}
 
     def _redact(self, err: object) -> str:
         msg = str(err)
@@ -161,8 +219,17 @@ class TelegramBotAdapter:
             self._client = httpx.AsyncClient(timeout=45)
         return self._client
 
+    def _agent_in_interview(self, uid: str) -> bool:
+        fn = getattr(self.agent, "is_in_interview", None)
+        return bool(fn(uid)) if callable(fn) else False
+
     async def api_post(self, method: str, payload: dict) -> dict:
         r = await self._get_client().post(f"{self.api_base}/{method}", json=payload)
+        r.raise_for_status()
+        return r.json()
+
+    async def api_post_multipart(self, method: str, data: dict, files: dict) -> dict:
+        r = await self._get_client().post(f"{self.api_base}/{method}", data=data, files=files)
         r.raise_for_status()
         return r.json()
 
@@ -175,11 +242,74 @@ class TelegramBotAdapter:
             print(f"[TG INIT WARN] setMyCommands 失败：{self._redact(e)}")
             return False
 
-    async def send_text(self, chat_id: int, text: str) -> bool:
-        chunks = split_telegram_chunks(sanitize_for_telegram(text, self._strip_dsml), limit=4000)
-        for chunk in chunks:
-            await self.api_post("sendMessage", {"chat_id": chat_id, "text": chunk, "disable_web_page_preview": False})
-        return bool(chunks)
+    async def send_text(self, chat_id: int, text: str, *, use_html: bool = False) -> bool:
+        if not use_html:
+            chunks = split_telegram_chunks(sanitize_for_telegram(text, self._strip_dsml), limit=4000)
+            for chunk in chunks:
+                await self.api_post("sendMessage", {"chat_id": chat_id, "text": chunk, "disable_web_page_preview": False})
+            return bool(chunks)
+
+        raw_chunks = split_telegram_chunks((text or "").strip(), limit=3400)
+        if not raw_chunks:
+            return False
+        for raw_chunk in raw_chunks:
+            html_chunk = _markdown_to_telegram_html(raw_chunk, self._strip_dsml)
+            if not html_chunk:
+                continue
+            try:
+                await self.api_post(
+                    "sendMessage",
+                    {
+                        "chat_id": chat_id,
+                        "text": html_chunk,
+                        "parse_mode": "HTML",
+                        "disable_web_page_preview": False,
+                    },
+                )
+            except Exception as e:
+                if not _is_telegram_400_error(e):
+                    raise
+                print(f"[TG HTML FALLBACK] HTML 解析被拒，已自动降级纯文本重发：{self._redact(e)}")
+                plain_chunk = sanitize_for_telegram(raw_chunk, self._strip_dsml)
+                if plain_chunk:
+                    await self.api_post(
+                        "sendMessage",
+                        {"chat_id": chat_id, "text": plain_chunk, "disable_web_page_preview": False},
+                    )
+        return True
+
+    async def send_document(self, chat_id: int, filename: str, content_bytes: bytes, caption: str = "") -> bool:
+        if not content_bytes:
+            return False
+        data: dict[str, str] = {"chat_id": str(chat_id)}
+        if caption:
+            data["caption"] = caption[:900]
+        files = {"document": (filename, content_bytes, "text/markdown; charset=utf-8")}
+        try:
+            await self.api_post_multipart("sendDocument", data=data, files=files)
+            return True
+        except Exception as e:
+            print(f"[TG DOC SEND ERR] {self._redact(e)}")
+            return False
+
+    async def _send_reply_smart(self, chat_id: int, reply: str, *, use_html: bool) -> bool:
+        text = (reply or "").strip()
+        if not text:
+            return False
+        if use_html and len(text) > LONG_REPORT_THRESHOLD:
+            cut = text.rfind("\n\n", 0, 1400)
+            if cut < 400:
+                cut = text.rfind("\n", 0, 1400)
+            if cut < 400:
+                cut = 1200
+            preview = text[:cut].rstrip() + "\n\n…（完整逐题复盘与高分示范改写篇幅较长，已生成下方 `.md` 报告附件）"
+            await self.send_text(chat_id, preview, use_html=True)
+            date_tag = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=8)).strftime("%Y%m%d")
+            fname = f"interview_report_{date_tag}.md"
+            if await self.send_document(chat_id, fname, text.encode("utf-8"), caption="完整技术面试终审与改写报告"):
+                return True
+            return await self.send_text(chat_id, text[cut:].lstrip(), use_html=True)
+        return await self.send_text(chat_id, text, use_html=use_html)
 
     async def push_to_owner(self, text: str) -> bool:
         if self.push_chat_id is None:
@@ -212,6 +342,10 @@ class TelegramBotAdapter:
         except Exception as e:
             print(f"[TG FILE ERR] {self._redact(e)}")
             return None, ""
+
+    @staticmethod
+    def _has_any_media(msg: dict) -> bool:
+        return bool(msg.get("photo") or msg.get("document") or msg.get("voice") or msg.get("audio"))
 
     async def _extract_media(self, msg: dict) -> tuple[list[str], int, list[str], int, list[tuple[str, str, bytes]], int]:
         image_urls: list[str] = []
@@ -269,6 +403,79 @@ class TelegramBotAdapter:
 
         return image_urls, failed_images, voice_texts, failed_voices, documents, failed_docs
 
+    def _pop_pending_debounce(self, sender_int: int) -> str:
+        task = self._debounce_tasks.pop(sender_int, None)
+        if task is not None and not task.done():
+            task.cancel()
+        parts = self._debounce_buf.pop(sender_int, [])
+        return "\n".join(p for p in parts if p).strip()
+
+    async def _flush_debounced_after(self, sender_int: int, chat_int: int):
+        try:
+            await asyncio.sleep(self.debounce_seconds)
+        except asyncio.CancelledError:
+            return
+        self._debounce_tasks.pop(sender_int, None)
+        parts = self._debounce_buf.pop(sender_int, [])
+        merged = "\n".join(p for p in parts if p).strip()
+        if not merged:
+            return
+        await self._dispatch_to_agent(sender_int, chat_int, merged, merged, msg=None)
+
+    async def _dispatch_to_agent(
+        self,
+        sender_int: int,
+        chat_int: int,
+        raw_text: str,
+        full_text: str,
+        *,
+        msg: dict | None,
+        flushed_draft: str = "",
+    ):
+        uid = f"tg:{sender_int}"
+        was_interview = self._agent_in_interview(uid)
+        use_html = bool(was_interview or (raw_text or "").strip().lower().startswith("/interview"))
+
+        stop_typing = asyncio.Event()
+        typing_task = asyncio.create_task(self._keep_typing(chat_int, stop_typing))
+        try:
+            if msg is not None:
+                img_urls, failed_imgs, voice_texts, failed_voices, docs, failed_docs = await self._extract_media(msg)
+            else:
+                img_urls, failed_imgs, voice_texts, failed_voices, docs, failed_docs = [], 0, [], 0, [], 0
+
+            extra_kw = {"flushed_draft": flushed_draft} if flushed_draft else {}
+            reply = await self.agent.handle_message(
+                uid,
+                full_text,
+                image_data_urls=img_urls,
+                failed_images=failed_imgs,
+                voice_transcripts=voice_texts,
+                failed_voices=failed_voices,
+                documents=docs,
+                failed_documents=failed_docs,
+                **extra_kw,
+            )
+            if self._agent_in_interview(uid) or reply.startswith(
+                ("【简历已入档", "【目标 JD 已入档", "【技术面试助手", "【面试档案")
+            ):
+                use_html = True
+        except Exception as e:
+            use_html = False
+            if e.__class__.__name__ == "ApiGuardBlocked":
+                reply = f"啧，触发防空转安全阀了（{e}），歇两分钟再发。"
+            else:
+                print(f"[TG CHAT ERR] {type(e).__name__}: {self._redact(e)}")
+                reply = f"接口刚遇到临时异常（{type(e).__name__}），稍后再试。"
+        finally:
+            stop_typing.set()
+            typing_task.cancel()
+
+        try:
+            await self._send_reply_smart(chat_int, reply, use_html=use_html)
+        except Exception as e:
+            print(f"[TG SEND ERR] {self._redact(e)}")
+
     async def handle_update(self, update: dict):
         mcm = update.get("my_chat_member")
         if isinstance(mcm, dict):
@@ -317,36 +524,66 @@ class TelegramBotAdapter:
         if self.push_chat_id is None:
             self.push_chat_id = chat_int
 
+        uid = f"tg:{sender_int}"
         fwd_ctx = extract_forwarded_context(msg)
         full_text = f"{fwd_ctx}\n{raw_text}".strip() if fwd_ctx else raw_text
-        stop_typing = asyncio.Event()
-        typing_task = asyncio.create_task(self._keep_typing(chat_int, stop_typing))
-        try:
-            img_urls, failed_imgs, voice_texts, failed_voices, docs, failed_docs = await self._extract_media(msg)
-            reply = await self.agent.handle_message(
-                f"tg:{sender_int}",
-                full_text,
-                image_data_urls=img_urls,
-                failed_images=failed_imgs,
-                voice_transcripts=voice_texts,
-                failed_voices=failed_voices,
-                documents=docs,
-                failed_documents=failed_docs,
-            )
-        except Exception as e:
-            if e.__class__.__name__ == "ApiGuardBlocked":
-                reply = f"啧，触发防空转安全阀了（{e}），歇两分钟再发。"
-            else:
-                print(f"[TG CHAT ERR] {type(e).__name__}: {self._redact(e)}")
-                reply = f"操，接口刚抽风报错了（{type(e).__name__}），稍后再试。"
-        finally:
-            stop_typing.set()
-            typing_task.cancel()
+        has_media = self._has_any_media(msg)
+        in_interview = self._agent_in_interview(uid)
 
-        try:
-            await self.send_text(chat_int, reply)
-        except Exception as e:
-            print(f"[TG SEND ERR] {self._redact(e)}")
+        is_ctrl_phrase = (
+            is_interview_stop_text(raw_text)
+            or is_interview_next_text(raw_text)
+            or is_interview_hint_text(raw_text)
+        )
+
+        # 面试活跃期纯文本非指令回答 -> 锁外 3.5 秒聚合防抖
+        if (
+            self.debounce_seconds > 0
+            and in_interview
+            and not has_media
+            and bool(raw_text)
+            and not raw_text.startswith("/")
+            and not is_ctrl_phrase
+        ):
+            self._debounce_buf.setdefault(sender_int, []).append(full_text)
+            prev_task = self._debounce_tasks.pop(sender_int, None)
+            if prev_task is not None and not prev_task.done():
+                prev_task.cancel()
+            task = asyncio.create_task(self._flush_debounced_after(sender_int, chat_int))
+            self._debounce_tasks[sender_int] = task
+            self._inflight.add(task)
+            task.add_done_callback(self._inflight.discard)
+            return
+
+        # 收到指令或附件时，按智能冲刷规则处理防抖缓冲（/stop /hint 保留草稿不吞字，/next /clear 丢弃）
+        buffered = self._pop_pending_debounce(sender_int)
+        flushed_draft = ""
+        if buffered:
+            low_raw = (raw_text or "").strip().lower()
+            cmd_head = low_raw.split()[0] if low_raw.startswith("/") else ""
+            is_discard = (
+                cmd_head in ("/next", "/clear")
+                or is_interview_next_text(raw_text)
+                or low_raw.startswith(("/interview reset", "/interview wipe"))
+            )
+            if not is_discard:
+                if (
+                    cmd_head in ("/stop", "/hint")
+                    or is_interview_stop_text(raw_text)
+                    or is_interview_hint_text(raw_text)
+                ):
+                    flushed_draft = buffered
+                else:
+                    full_text = f"{buffered}\n{full_text}".strip() if full_text else buffered
+
+        await self._dispatch_to_agent(
+            sender_int,
+            chat_int,
+            raw_text,
+            full_text,
+            msg=msg,
+            flushed_draft=flushed_draft,
+        )
 
     async def run_forever(self):
         try:
@@ -385,6 +622,9 @@ class TelegramBotAdapter:
                     backoff = min(30, backoff * 2)
         finally:
             scheduler_task.cancel()
+            for dtask in list(self._debounce_tasks.values()):
+                dtask.cancel()
+            self._debounce_tasks.clear()
             if self._client is not None:
                 await self._client.aclose()
                 self._client = None
