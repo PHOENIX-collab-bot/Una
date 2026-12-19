@@ -13,7 +13,7 @@ DEFAULT_CAT_HEADERS = {
     "User-Agent": "UnaCyberCat/2.0 (https://github.com/PHOENIX-collab-bot/Una)"
 }
 
-# === #13 赛博流浪猫：双魂偏食词库（专避主流热榜，只钻算法死角） ===
+# === 赛博流浪猫：双魂偏食词库（专避主流热榜，只钻算法死角） ===
 _EVA_GH_QUERIES = (
     "esolang", "brainfuck", "weird", "retro-computing", "ascii-art",
     "cellular-automata", "glitch-art", "quine", "tiny-os", "terminal-game",
@@ -27,7 +27,7 @@ _UNA_GH_QUERIES = (
 _EVA_ARXIV_CATS = ("physics.soc-ph", "cs.CY", "cs.GT", "q-bio.NC", "physics.pop-ph")
 _UNA_ARXIV_CATS = ("astro-ph.EP", "cs.HC", "physics.hist-ph", "cs.SD", "q-bio.PE")
 
-# === #18 回音室爆破：当记忆库尚空时的兜底硬核思辨池 ===
+# === 回音室爆破：当记忆库尚空时的兜底硬核思辨池 ===
 _FALLBACK_DEBATE_BELIEFS = (
     "信息越多、刷得越勤，人就会越清醒、越不容易被带节奏",
     "熬夜把工作做完比按时睡觉更负责、更高效",
@@ -314,7 +314,7 @@ async def maybe_run_cat_tick(
 
 
 # =====================================================================
-# === #18 反算法回音室爆破器（双入口找靶 + 真实反证 + 3 回合死斗 + Una 逻辑裁判）
+# === 反算法回音室爆破器（双入口找靶 + 真实反证 + 3 回合死斗 + Una 逻辑裁判）
 # =====================================================================
 def is_debate_stop_text(text: str) -> bool:
     s = (text or "").strip().lower()

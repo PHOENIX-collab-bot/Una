@@ -43,6 +43,7 @@ dependencies = [
     "openai>=1.0.0",
     "httpx>=0.25.0",
     "python-dotenv>=1.0.0",
+    "pypdf>=4.0.0",
 ]
 
 [project.optional-dependencies]
@@ -60,4 +61,4 @@ Issues = "https://github.com/PHOENIX-collab-bot/Una/issues"
 Documentation = "https://github.com/PHOENIX-collab-bot/Una/blob/main/docs/DEPLOYMENT.md"
 
 [tool.setuptools]
-py-modules = ["bot", "core", "memory_rag", "news_digest", "telegram_adapter", "wild_modes"]
+py-modules = ["bot", "core", "interview_mode", "memory_rag", "news_digest", "telegram_adapter", "wild_modes"]

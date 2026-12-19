@@ -6,16 +6,19 @@ from typing import Awaitable, Callable
 
 import httpx
 
+from interview_mode import MAX_DOC_BYTES, is_supported_document
+
 _URL_RE = re.compile(r"https?://[^\s<>)\]]+")
 _BOT_TOKEN_IN_URL_RE = re.compile(r"(bot)\d+:[A-Za-z0-9_-]{20,}")
 _TG_CMD_MENTION_RE = re.compile(r"^(/[^\s@]+)@([A-Za-z0-9_]{3,})(?=\s|$)")
 
-# 启动时自动注册到 Telegram 左下角 "/" 菜单（8 个精简可点击选项）
+# 启动时自动注册到 Telegram 左下角 "/" 菜单（9 个精简可点击选项）
 TELEGRAM_BOT_COMMANDS = [
     {"command": "news", "description": "立即生成今日 AI 科技早报"},
     {"command": "deals", "description": "按需拉取一次社区羊毛与优惠"},
     {"command": "cat", "description": "派赛博流浪猫去冷门角落拾荒"},
     {"command": "debate", "description": "反算法回音室 3 回合爆破对线"},
+    {"command": "interview", "description": "Eva 高压面试拷打（传简历/JD与语音口述）"},
     {"command": "memory", "description": "查看 Eva 的独立记忆本"},
     {"command": "clear", "description": "清空当前短期对话（记忆不丢）"},
     {"command": "status", "description": "查看运行状态与今日调用额度"},
@@ -124,6 +127,7 @@ class TelegramBotAdapter:
         strip_dsml: Callable[[str], str],
         max_image_bytes: int = 8 * 1024 * 1024,
         max_audio_bytes: int = 8 * 1024 * 1024,
+        max_doc_bytes: int = MAX_DOC_BYTES,
     ):
         self.bot_token = bot_token.strip()
         self.api_base = f"https://api.telegram.org/bot{self.bot_token}"
@@ -139,6 +143,7 @@ class TelegramBotAdapter:
         self._strip_dsml = strip_dsml
         self.max_image_bytes = max_image_bytes
         self.max_audio_bytes = max_audio_bytes
+        self.max_doc_bytes = max_doc_bytes
 
         self._offset = 0
         self._client: httpx.AsyncClient | None = None
@@ -162,7 +167,7 @@ class TelegramBotAdapter:
         return r.json()
 
     async def register_bot_commands(self) -> bool:
-        """向 Telegram 注册精简 6 命令菜单（让 /deals 羊毛与 /news 早报变成可点选项）"""
+        """向 Telegram 注册精简命令菜单（让高频功能变成左下角可点选项）"""
         try:
             await self.api_post("setMyCommands", {"commands": TELEGRAM_BOT_COMMANDS})
             return True
@@ -208,18 +213,24 @@ class TelegramBotAdapter:
             print(f"[TG FILE ERR] {self._redact(e)}")
             return None, ""
 
-    async def _extract_media(self, msg: dict) -> tuple[list[str], int, list[str], int]:
+    async def _extract_media(self, msg: dict) -> tuple[list[str], int, list[str], int, list[tuple[str, str, bytes]], int]:
         image_urls: list[str] = []
         failed_images = 0
         voice_texts: list[str] = []
         failed_voices = 0
+        documents: list[tuple[str, str, bytes]] = []
+        failed_docs = 0
 
         img_file_id = ""
         photos = msg.get("photo")
+        doc_obj = msg.get("document") if isinstance(msg.get("document"), dict) else None
+        doc_mime = str((doc_obj or {}).get("mime_type") or "").lower()
+        doc_name = str((doc_obj or {}).get("file_name") or "").strip()
+
         if isinstance(photos, list) and photos:
             img_file_id = str((photos[-1] or {}).get("file_id") or "")
-        elif isinstance(msg.get("document"), dict) and str(msg["document"].get("mime_type") or "").lower().startswith("image/"):
-            img_file_id = str(msg["document"].get("file_id") or "")
+        elif doc_obj is not None and doc_mime.startswith("image/"):
+            img_file_id = str(doc_obj.get("file_id") or "")
 
         if img_file_id:
             img_bytes, _ = await self._download_tg_file(img_file_id, self.max_image_bytes)
@@ -228,6 +239,16 @@ class TelegramBotAdapter:
                 image_urls.append(f"data:{mime};base64,{base64.b64encode(img_bytes).decode('ascii')}")
             else:
                 failed_images += 1
+
+        if doc_obj is not None and not doc_mime.startswith("image/") and doc_obj.get("file_id"):
+            if is_supported_document(doc_name, doc_mime):
+                raw_bytes, dl_name = await self._download_tg_file(str(doc_obj["file_id"]), self.max_doc_bytes)
+                if raw_bytes:
+                    documents.append((doc_name or dl_name or "document", doc_mime, raw_bytes))
+                else:
+                    failed_docs += 1
+            else:
+                documents.append((doc_name or "unknown", doc_mime, b"unsupported"))
 
         voice_obj = msg.get("voice") or msg.get("audio")
         if isinstance(voice_obj, dict) and voice_obj.get("file_id"):
@@ -246,7 +267,7 @@ class TelegramBotAdapter:
             else:
                 failed_voices += 1
 
-        return image_urls, failed_images, voice_texts, failed_voices
+        return image_urls, failed_images, voice_texts, failed_voices, documents, failed_docs
 
     async def handle_update(self, update: dict):
         mcm = update.get("my_chat_member")
@@ -301,7 +322,7 @@ class TelegramBotAdapter:
         stop_typing = asyncio.Event()
         typing_task = asyncio.create_task(self._keep_typing(chat_int, stop_typing))
         try:
-            img_urls, failed_imgs, voice_texts, failed_voices = await self._extract_media(msg)
+            img_urls, failed_imgs, voice_texts, failed_voices, docs, failed_docs = await self._extract_media(msg)
             reply = await self.agent.handle_message(
                 f"tg:{sender_int}",
                 full_text,
@@ -309,6 +330,8 @@ class TelegramBotAdapter:
                 failed_images=failed_imgs,
                 voice_transcripts=voice_texts,
                 failed_voices=failed_voices,
+                documents=docs,
+                failed_documents=failed_docs,
             )
         except Exception as e:
             if e.__class__.__name__ == "ApiGuardBlocked":

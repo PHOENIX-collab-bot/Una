@@ -439,6 +439,15 @@ class MemoryRAGStore:
             ).fetchall()
             return [self._row_to_dict(r) for r in rows]
 
+    def get_memories_by_source(self, user_id: str, source: str, limit: int = 12) -> list[dict]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM memories WHERE user_id = ? AND source = ? "
+                "ORDER BY importance DESC, updated_at DESC LIMIT ?",
+                (user_id, source, limit),
+            ).fetchall()
+            return [self._row_to_dict(r) for r in rows]
+
     def _score_candidate(
         self,
         item: dict,

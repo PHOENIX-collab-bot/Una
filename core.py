@@ -18,6 +18,16 @@ from urllib.parse import urlparse
 
 import httpx
 
+from interview_mode import (
+    WEAKNESS_SOURCE,
+    clear_active_interview,
+    continue_interview,
+    extract_document_text,
+    get_active_interview,
+    handle_interview_command,
+    infer_document_interview_intent,
+    ingest_interview_material,
+)
 from memory_rag import MemoryRAGStore
 from news_digest import collect_daily_ai_news, collect_deals
 from wild_modes import (
@@ -523,7 +533,7 @@ def _build_eva_prompt(
 
 
 class SoulAgent:
-    """统一双魂核心引擎：Una（QQ）与 Eva（Telegram）共用一套极简对话、记忆、工具与 6 命令内核"""
+    """统一双魂核心引擎：Una（QQ）与 Eva（Telegram）共用一套极简对话、记忆、工具与指令内核"""
 
     def __init__(
         self,
@@ -585,6 +595,9 @@ class SoulAgent:
 
     async def run_web_search(self, query: str) -> str:
         return await web_search(query, tavily_key=self.tavily_key)
+
+    async def run_read_url(self, url: str) -> str:
+        return await read_url(url, tavily_key=self.tavily_key)
 
     def _tools_schema(self) -> list[dict]:
         return [
@@ -933,12 +946,18 @@ class SoulAgent:
         return strip_dsml(resp.choices[0].message.content or "")
 
     def format_help(self) -> str:
+        interview_line = (
+            "/interview [岗位/主题] - 开启 Eva 高压面试拷打（支持 /interview resume|jd|profile，直接传 PDF/Word/MD/TXT/截图建档与语音口述答题，考中可用 /hint /next /stop）\n"
+            if self.is_eva
+            else ""
+        )
         return (
             f"{self.name} 极简指南（聊天、看图、语音、记事、忘事、搜资料、读链接直接说话即可）：\n"
             f"/news - 立即获取今日 AI 科技早报\n"
             f"/deals - 手动拉取一次社区羊毛（按需触发）\n"
             f"/cat - 派赛博流浪猫去冷门深海叼 1 件奇珍回家\n"
             f"/debate [观点] - 开启反算法回音室 3 回合爆破对线（留空自动挖记忆靶子，对线中 /stop 提前请裁判结案）\n"
+            f"{interview_line}"
             f"/memory - 翻看 {self.name} 的长期记忆本\n"
             f"/clear - 清空当前短期对话（长期记忆不丢）\n"
             f"/status - 查看运行状态与今日调用额度\n"
@@ -953,12 +972,20 @@ class SoulAgent:
         news_cfg = f"每日 {self.news_time_str}" if (self.is_eva and self.news_time_str) else "仅按需 /news"
         cat_cfg = "散养随机空降 + /cat" if self.cat_enabled else "仅按需 /cat"
         debate_cfg = "每周随机突袭 + /debate" if self.debate_ambush_enabled else "仅按需 /debate"
+        interview_line = ""
+        if self.is_eva:
+            prof = (self.state.get("interview_profiles") or {}).get(user_id) or {}
+            w_cnt = len(self.rag.get_memories_by_source(user_id, WEAKNESS_SOURCE, limit=50))
+            r_mark = "已建档" if prof.get("resume_card") else "未录入"
+            j_mark = "已建档" if prof.get("jd_card") else "未录入"
+            interview_line = f"- 面试档案：简历{r_mark} · JD{j_mark} | 弱点错题本：{w_cnt} 条\n"
         return (
             f"{self.name} 运行状态：\n"
             f"- 稳定在线：{d}天 {h}小时 {rem // 60}分 | 内存：{get_process_memory_mb()} MB\n"
             f"- {self.name} 长期记忆：{self.rag.count_memories(user_id)} 条 | {self.sister_name} 独立库：{sister_cnt} 条\n"
             f"- 早报：{news_cfg} | 羊毛：仅手动 /deals\n"
             f"- 流浪猫：{cat_cfg} | 回音室爆破：{debate_cfg}\n"
+            f"{interview_line}"
             f"- 今日 API 调用：{len(self.api_guard.day_calls)} / {self.api_guard.max_per_day} 次"
         )
 
@@ -984,32 +1011,49 @@ class SoulAgent:
         failed_images: int = 0,
         voice_transcripts: list[str] | None = None,
         failed_voices: int = 0,
+        documents: list[tuple[str, str, bytes]] | None = None,
+        failed_documents: int = 0,
     ) -> str:
         async with self.locks[user_id]:
             text = (text or "").strip()
             images = image_data_urls or []
             voices = [v.strip() for v in (voice_transcripts or []) if v.strip()]
+            raw_docs = documents or []
 
-            if voices:
-                combined = f"{text}\n" + "\n".join(voices) if text else "\n".join(voices)
-                return await self.chat(user_id, combined.strip(), image_data_urls=images, is_voice=True)
-            if images:
-                return await self.chat(user_id, text, image_data_urls=images)
-            if not text and failed_voices > 0:
-                return "语音没听清人声，重发一遍。" if self.is_eva else f"{self.name}没太听清刚才那段语音里的人声，可以再说一次吗？"
-            if not text and failed_images > 0:
-                return "图片加载失败或超限了，重发。" if self.is_eva else f"{self.name}刚才没能成功加载这张图片，可以再发一次吗？"
+            doc_texts: list[tuple[str, str]] = []
+            doc_errors: list[str] = []
+            for fname, mime, raw_bytes in raw_docs:
+                extracted, err = extract_document_text(raw_bytes, fname, mime)
+                if extracted:
+                    doc_texts.append((fname or "document", extracted))
+                elif err:
+                    doc_errors.append(err)
 
-            cmd = text.split()[0].lower() if text.startswith("/") else ""
-            if not text or cmd in ("/help", "/start"):
+            is_voice = bool(voices)
+            effective_text = (f"{text}\n" + "\n".join(voices)).strip() if voices else text
+
+            if not effective_text and not images and not doc_texts:
+                if doc_errors:
+                    return "\n".join(doc_errors)
+                if failed_documents > 0:
+                    return "文档下载失败或超过 10MB 上限了，精简后重发。" if self.is_eva else f"{self.name}没能成功读取这份文档，可以重发一次吗？"
+                if failed_voices > 0:
+                    return "语音没听清人声，重发一遍。" if self.is_eva else f"{self.name}没太听清刚才那段语音里的人声，可以再说一次吗？"
+                if failed_images > 0:
+                    return "图片加载失败或超限了，重发。" if self.is_eva else f"{self.name}刚才没能成功加载这张图片，可以再发一次吗？"
+                return self.format_help()
+
+            cmd = effective_text.split()[0].lower() if effective_text.startswith("/") else ""
+            if cmd in ("/help", "/start"):
                 return self.format_help()
             if cmd == "/status":
                 return self.format_status(user_id)
             if cmd == "/clear":
                 self.state["history"].pop(user_id, None)
                 self.state.setdefault("active_debate", {}).pop(user_id, None)
+                clear_active_interview(self, user_id)
                 self.save_state()
-                return "行，刚那段对话清掉了，账本里的旧账可一条没删。" if self.is_eva else f"嗯，{self.name}把刚才这段对话先轻轻合上啦，长期记忆一点都不会忘的。"
+                return "行，刚那段对话清掉了，账本里的旧账和面试档案可一条没删。" if self.is_eva else f"嗯，{self.name}把刚才这段对话先轻轻合上啦，长期记忆一点都不会忘的。"
             if cmd == "/memory":
                 return self.format_memory_overview(user_id)
             if cmd == "/news":
@@ -1018,18 +1062,56 @@ class SoulAgent:
                 return await self.build_deals_digest(user_id)
             if cmd == "/cat":
                 return await run_cat_forage(self, user_id, autonomous=False)
+            if cmd == "/interview":
+                arg = effective_text[len(cmd) :].strip()
+                if doc_errors and not doc_texts and not images and arg.lower() in ("", "resume", "cv", "简历", "jd", "岗位", "职位"):
+                    return "\n".join(doc_errors)
+                return await handle_interview_command(
+                    self, user_id, arg, image_data_urls=images, doc_texts=doc_texts
+                )
             if cmd == "/debate":
-                topic = text[len(cmd) :].strip()
+                clear_active_interview(self, user_id)
+                topic = effective_text[len(cmd) :].strip()
                 return await start_debate(self, user_id, topic, ambush=False)
             if cmd == "/stop":
+                if self.is_eva and get_active_interview(self, user_id) is not None:
+                    return await continue_interview(self, user_id, "/stop")
                 if get_active_debate(self, user_id) is not None:
                     return await continue_debate(self, user_id, "/stop")
-                return "当前没有进行中的爆破辩论。" if self.is_eva else f"眼下没有正在进行的辩论呢，想试的话发 /debate 就好。"
+                return "当前没有进行中的面试或爆破辩论。" if self.is_eva else f"眼下没有正在进行的辩论呢，想试的话发 /debate 就好。"
+            if cmd == "/hint":
+                if self.is_eva and get_active_interview(self, user_id) is not None:
+                    return await continue_interview(self, user_id, "/hint")
+                return "现在又没在面试，找 Una 递什么纸条？先发 /interview 开考。" if self.is_eva else f"/hint 小纸条是在 Telegram 面试拷打里用的哦。"
+            if cmd == "/next":
+                if self.is_eva and get_active_interview(self, user_id) is not None:
+                    return await continue_interview(self, user_id, "/next")
+                return "当前没有进行中的面试题可跳过。" if self.is_eva else f"当前没有需要跳过的面试题呢。"
 
-            if get_active_debate(self, user_id) is not None:
-                return await continue_debate(self, user_id, text)
+            if self.is_eva and doc_texts:
+                doc_intent = infer_document_interview_intent(doc_texts[0][0], effective_text)
+                if doc_intent in ("resume", "jd"):
+                    return await ingest_interview_material(
+                        self, user_id, doc_intent, text=effective_text, image_data_urls=images, doc_texts=doc_texts
+                    )
 
-            return await self.chat(user_id, text)
+            if self.is_eva and get_active_interview(self, user_id) is not None:
+                if doc_texts:
+                    doc_block = "\n\n".join(f"【附件：{fn}】\n{dt[:2500]}" for fn, dt in doc_texts)
+                    effective_text = f"{effective_text}\n\n{doc_block}".strip()
+                return await continue_interview(
+                    self, user_id, effective_text, is_voice=is_voice, image_data_urls=images
+                )
+
+            if get_active_debate(self, user_id) is not None and effective_text:
+                return await continue_debate(self, user_id, effective_text)
+
+            if doc_texts:
+                doc_block = "\n\n".join(f"【文档：{fn}】\n{dt[:5000]}" for fn, dt in doc_texts)
+                chat_input = f"{effective_text}\n\n{doc_block}".strip() if effective_text else f"请阅读以下文档内容并回应：\n\n{doc_block}"
+                return await self.chat(user_id, chat_input, image_data_urls=images, is_voice=is_voice)
+
+            return await self.chat(user_id, effective_text, image_data_urls=images, is_voice=is_voice)
 
     async def run_daily_news_tick(self, owner_uid: str, push_fn: Callable[[str], Awaitable[bool]]) -> bool:
         """每日固定时间推送 AI 科技早报（配置留空则关闭）"""
@@ -1071,6 +1153,3 @@ class SoulAgent:
             except Exception as e:
                 print(f"[SCHED ERR] {e}")
             await asyncio.sleep(60)
-
-    async def daily_news_scheduler_loop(self, owner_uid_getter: Callable[[], str], push_fn: Callable[[str], Awaitable[bool]]):
-        await self.scheduler_loop(owner_uid_getter, push_fn)

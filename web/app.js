@@ -179,7 +179,6 @@ python bot.py`,
         {
           id: "sleep",
           short: "All-nighters ship faster",
-          belief: "Pulling late-night coding marathons ships better software faster.",
           opening:
             "Excavated straight from your memory vault. Live research shows 18+ hours awake degrades bug-detection accuracy to legal intoxication levels while doubling next-day rework. You aren’t being productive at 2 AM — you’re mistaking adrenaline theater for net velocity. Refute me with facts, not vibes.",
           rounds: [
@@ -246,7 +245,6 @@ python bot.py`,
         {
           id: "oss",
           short: "Great code markets itself",
-          belief: "If an open-source repo is technically brilliant, stars come automatically.",
           opening:
             "Adorable fairy tale. Thousands of technically pristine repos sit at 4 stars forever because nobody understands what pain they solve in the first five seconds. GitHub is an attention-scarce frontier — clarity of narrative is part of engineering, not shameful marketing. Defend your purity.",
           rounds: [
@@ -493,7 +491,6 @@ python bot.py`,
         {
           id: "sleep",
           short: "熬夜写代码更高效",
-          belief: "深夜熬夜肝代码比白天按时作息交付更快、质量更高。",
           opening:
             "刚从你的记忆本里揪出来的老毛病。实证研究清清楚楚：连续清醒超过 18 小时后，缺陷识别率跌到等同轻度醉酒，隔天返工时间翻倍。你凌晨两点根本不是效率爆发，纯粹是拿肾上腺素剧场掩盖净产出下滑。拿事实反驳我，别拿感觉撒娇。",
           rounds: [
@@ -560,7 +557,6 @@ python bot.py`,
         {
           id: "oss",
           short: "好代码不需要包装",
-          belief: "只要开源项目代码写得够硬，Star 自然会涨，不需要花心思做展示。",
           opening:
             "天真得让人发笑。GitHub 上成千上万架构干净的仓库常年停在 4 颗星，不是代码烂，是别人前 5 秒根本看不懂它解决什么痛点。注意力极度稀缺的时代，清晰表达本身就是工程能力的一部分，别拿清高当偷懒的遮羞布。",
           rounds: [
@@ -807,7 +803,6 @@ python bot.py`,
         {
           id: "sleep",
           short: "徹夜開発は速い",
-          belief: "深夜の徹夜コーディングの方が集中できて速く仕上がる。",
           opening:
             "記憶庫から引きずり出したわよ。18 時間以上起き続けるとバグ検出力は軽度の飲酒並みに落ち、翌日の手戻りが倍増するデータが出てる。深夜 2 時に速い気がするのはアドレナリン錯覚よ。気分じゃなく事実で反論しなさい。",
           rounds: [
@@ -874,7 +869,6 @@ python bot.py`,
         {
           id: "oss",
           short: "良いコードは黙って伸びる",
-          belief: "技術力が高い OSS なら宣伝や展示を凝らなくても自然に Star は増える。",
           opening:
             "おとぎ話ね。設計が美しいのに 5 秒で価値が伝わらず 4★ で眠るリポジトリは星の数ほどあるわ。GitHub は極端な注目資源の奪い合い――伝わる構成は宣伝じゃなくエンジニアリングの一部よ。反論してごらんなさい。",
           rounds: [
