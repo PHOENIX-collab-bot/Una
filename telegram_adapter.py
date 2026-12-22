@@ -249,13 +249,19 @@ class TelegramBotAdapter:
                 await self.api_post("sendMessage", {"chat_id": chat_id, "text": chunk, "disable_web_page_preview": False})
             return bool(chunks)
 
-        raw_chunks = split_telegram_chunks((text or "").strip(), limit=3400)
+        raw_chunks = split_telegram_chunks((text or "").strip(), limit=LONG_REPORT_THRESHOLD)
         if not raw_chunks:
             return False
         for raw_chunk in raw_chunks:
             html_chunk = _markdown_to_telegram_html(raw_chunk, self._strip_dsml)
             if not html_chunk:
                 continue
+            if len(html_chunk) > 4090 and len(raw_chunk) > 2600:
+                sub_chunks = split_telegram_chunks(raw_chunk, limit=2600)
+                if len(sub_chunks) > 1:
+                    for sub in sub_chunks:
+                        await self.send_text(chat_id, sub, use_html=True)
+                    continue
             try:
                 await self.api_post(
                     "sendMessage",

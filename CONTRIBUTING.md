@@ -1,8 +1,8 @@
-# Contributing to Una
+# Contributing to Una × Eva
 
-欢迎任何形式的贡献（Issue、文档改进、人设/记忆调优或新功能 PR）！
+Contributions of all kinds are welcome — bug fixes, documentation improvements, persona/memory tuning, and new capabilities that keep the runtime featherweight.
 
-## 开发环境快速搭建
+## Quick Local Setup
 
 ```bash
 git clone https://github.com/PHOENIX-collab-bot/Una.git
@@ -13,28 +13,34 @@ pip install -e ".[all]"
 cp .env.example .env
 ```
 
-## 提交前检查清单
+## Pre-Commit Checklist
 
-1. **运行离线单元测试**（无需真实 API Key）：
+1. **Run the zero-dependency offline unit test suite** (no real API keys required):
    ```bash
-   python -m py_compile bot.py memory_rag.py tests/test_una.py
-   python -m unittest discover -s tests -v
+   python -m py_compile bot.py core.py interview_mode.py memory_rag.py news_digest.py telegram_adapter.py wild_modes.py tests/test_una.py
+   python -S -m unittest discover -s tests -v
    ```
-2. **脚本语法检查**（如修改了 `install.sh`）：
+2. **Validate shell scripts** (if `install.sh` was modified):
    ```bash
    bash -n install.sh
    ```
-3. **敏感信息红线**：
-   - 严禁提交 `.env`、真实 API Key、QQ `AppSecret`、QQ 邮箱授权码、服务器公网 IP 或 `data/memories.db`。
-4. **工程约束**：
-   - 保持轻量低内存定位（2 核 1G VPS 常驻内存控制在 100MB 以内，不引入重型本地模型或向量数据库）；
-   - `qq-botpy` 的 `C2CMessage` 为 `__slots__` 类，请勿直接往消息对象新增属性；
-   - 新增或修改任何外部付费模型调用时，务必统一走 `safe_chat_completion` / `api_guard` 安全网关。
+3. **Validate showcase frontend** (if `web/` was modified):
+   ```bash
+   node --check web/app.js
+   ```
+4. **Strict privacy & secret hygiene**:
+   - Never commit `.env`, API keys, Telegram `BOT_TOKEN`, QQ `AppSecret`, user IDs, server IPs, or SQLite vaults (`data/memories.db`, `data/eva_memories.db`).
+5. **Slim-core engineering invariants**:
+   - Keep the runtime featherweight and single-process — avoid heavy local ML models, vector databases, or unnecessary third-party SDKs.
+   - Maintain strict isolation between Eva (`data/eva_memories.db`) and Una (`data/memories.db`), and keep `INTERNAL_SOURCES` (such as `interview_weakness`) isolated from everyday chat, `/memory`, and `peek_sister_diary`.
+   - `qq-botpy`'s `C2CMessage` uses `__slots__` — never attach ad-hoc attributes directly to message instances.
+   - Route every paid LLM API call through `safe_chat_completion` / `ApiSafetyGuard`.
 
-## Commit 规范建议
-采用 [Conventional Commits](https://www.conventionalcommits.org/)：
-- `feat:` 新功能
-- `fix:` Bug 修复
-- `docs:` 文档与示意图更新
-- `refactor:` 重构优化
-- `test:` 单元测试补充
+## Commit Style
+
+Follow [Conventional Commits](https://www.conventionalcommits.org/):
+- `feat:` new feature or mode
+- `fix:` bug fix
+- `docs:` documentation and architecture diagram updates
+- `refactor:` code cleanup or restructuring
+- `test:` unit test coverage

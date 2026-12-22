@@ -1,4 +1,4 @@
-# Deployment Guide — Una × Eva v2.1
+# Deployment Guide — Una × Eva
 
 Una × Eva runs as a single lightweight Python process and supports three operating modes via `.env`:
 - **Telegram Only (`Eva`)** — recommended fastest start (requires only `TELEGRAM_BOT_TOKEN` + `LLM_API_KEY`)
@@ -77,5 +77,5 @@ python bot.py
 
 Run the zero-dependency unit test suite (requires only Python stdlib):
 ```bash
-python -m unittest discover -s tests -v
+python -S -m unittest discover -s tests -v
 ```

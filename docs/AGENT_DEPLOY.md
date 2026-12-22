@@ -1,11 +1,12 @@
-# Autonomous AI Agent Deployment Checklist (v2.1)
+# Autonomous AI Agent Deployment Checklist
 
 Use this runbook when delegating deployment of **Una × Eva** to an AI coding agent.
 
 ## 1. Verify Repository Layout
-Confirm all 6 core Python modules exist:
+Confirm all 7 core Python modules exist:
 - `bot.py`
 - `core.py`
+- `interview_mode.py`
 - `wild_modes.py`
 - `memory_rag.py`
 - `news_digest.py`
@@ -26,11 +27,11 @@ Ask the user for only what is needed:
 1. Start the service with `TELEGRAM_ALLOWED_USER_IDS=` left empty.
 2. Have the user DM `/id` to the Telegram bot to obtain their numeric ID.
 3. Write `TELEGRAM_ALLOWED_USER_IDS=<numeric_id>` into `.env` and restart.
-4. Confirm `[READY:TG]` appears in logs and Telegram's `/` menu displays all 8 commands (`/news`, `/deals`, `/cat`, `/debate`, `/memory`, `/clear`, `/status`, `/help`).
+4. Confirm `[READY:TG]` appears in logs and Telegram's `/` menu displays all 9 commands (`/news`, `/deals`, `/cat`, `/debate`, `/interview`, `/memory`, `/clear`, `/status`, `/help`).
 
 ## 5. Offline Verification
 Run before finishing:
 ```bash
-python -m py_compile bot.py core.py wild_modes.py memory_rag.py news_digest.py telegram_adapter.py tests/test_una.py
-python -m unittest discover -s tests -v
+python -m py_compile bot.py core.py interview_mode.py wild_modes.py memory_rag.py news_digest.py telegram_adapter.py tests/test_una.py
+python -S -m unittest discover -s tests -v
 ```

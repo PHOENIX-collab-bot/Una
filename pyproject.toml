@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "una-qq-bot"
 version = "2.1.0"
-description = "Featherweight twin-soul 24/7 AI companions & Anti-Algorithm Engine for Telegram (Eva) & QQ (Una) — isolated SQLite FTS5 RAG, Cyber-Cat off-algorithm foraging (/cat), 3-round Echo-Chamber Buster (/debate) with Una logic referee, vision/ASR, daily briefing, and on-demand deals."
+description = "Featherweight twin-soul 24/7 AI companions, Anti-Algorithm Engine & Dual-Mode Technical Interviewer for Telegram (Eva) & QQ (Una) — isolated SQLite FTS5 RAG, Cyber-Cat (/cat), Echo-Chamber Buster (/debate), Dual-Mode Interview (/interview), Vision/ASR, daily briefing, and on-demand deals."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"

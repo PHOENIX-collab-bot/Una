@@ -1,6 +1,26 @@
 # Changelog
 
-本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范与 [语义化版本](https://semver.org/lang/zh-CN/)。
+This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- **V2 Dual-Mode Technical Interviewer (`interview_mode.py`, Telegram-exclusive)**:
+  - Dual-track `/interview` engine supporting **Hard Mode (`/interview hard`, Eva)** for senior pressure grilling and **Easy Mode (`/interview easy`, Una)** with a 3-level progressive Hint Ladder.
+  - Pre-LLM local PII scrubbing (`[PHONE REDACTED]`, `[EMAIL REDACTED]`, `[ID REDACTED]`, `[WECHAT REDACTED]`) preserving up to `4,000` chars of technical details across `.pdf` (`pypdf`), `.docx` (stdlib XML), `.md`, `.txt`, text paste, URLs, and Telegram voice oral answers (no resume image OCR).
+  - Real multi-turn 4-stage flow (`Resume & Project` → `Scenario & Design` → `Candidate Reverse Q&A` → `Una Hiring Bar Debrief`), free clarification turns (max 2, zero rounds burned), `/hint` sideline whisper, `/next` manual stage jump, and `/stop` instant debrief.
+  - Strict SQLite memory isolation via `INTERNAL_SOURCES` (`interview_weakness` never leaks into everyday chat, `/memory`, or `peek_sister_diary`) plus `/clear` session & weakness wipe and mutual exclusion with `/debate`.
+- **Telegram Rendering & 9-Command Menu (`telegram_adapter.py`)**:
+  - Startup menu upgraded to 9 native commands (`/news`, `/deals`, `/cat`, `/debate`, `/interview`, `/memory`, `/clear`, `/status`, `/help`) plus on-demand `/hint`, `/next`, `/stop`, `/id`.
+  - Targeted HTML `<pre><code>` / `<b>` / `<i>` formatting for interview responses with automatic plain-text fallback on Telegram `400` entity errors, automatic `.md` report file export when `> 3,800` chars, and lock-free `3.5s` multi-message debounce during active interviews.
+- **4-in-1 Showcase Website & Full Doc Sync (`web/`, `README.md`, `README.zh-CN.md`, `docs/`)**:
+  - Upgraded the Haute-Couture Carbon Obsidian showcase (`web/`) with an interactive **Dual-Mode Technical Interview Simulator (`/interview`)**, symmetrical `3×3` 9-command grid, 7-module architecture strip, clipboard fallback, and EN / 中文 / 日本語 sync.
+  - Synced all GitHub Markdown docs, issue templates, `pyproject.toml`, and `docs/assets/architecture.svg` to the 7-module / 9-command architecture.
+
+### Fixed
+- Aligned `telegram_adapter.py` HTML chunk split threshold to `LONG_REPORT_THRESHOLD` (`3800`) with a recursion-safe subdivision guard for 4096-char Telegram limits.
+- Added no-tools empty-response retry fallback in `core.py` when a model emits DSML-only output, and cleanly guided photo uploads inside `/interview` toward `.pdf`/`.docx`/`.md`/`.txt`/text/URL with zero LLM cost.
+- Fixed mobile Hero Reality Curtain vertical grid spacing and 7th-module full-row span on narrow mobile screens in `web/styles.css`.
 
 ## [2.1.0] - 2026-12-13
 

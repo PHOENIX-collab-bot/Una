@@ -23,21 +23,21 @@ python bot.py`,
       html_lang: "en",
       skip_link: "Skip to content",
       nav_souls: "Twin Souls",
-      nav_engine: "Anti-Algorithm",
-      nav_commands: "8 Commands",
+      nav_engine: "Twin Lab",
+      nav_commands: "9 Commands",
       nav_deploy: "Deploy",
       hero_eva_kicker: "EVA · TELEGRAM PRIVATE · PRIMARY",
       hero_eva_title: 'Kill the Echo.<br />Keep the <span class="blade-eva">Edge.</span>',
       hero_eva_lead:
-        "One featherweight Python process runs rebellious crimson Eva on Telegram and steadfast cobalt Una on QQ — equipped with a stray Cyber-Cat Forager and a 3-round Echo-Chamber Buster.",
-      spec_eva_1: "8-Command TG Menu",
-      spec_eva_2: "Bare Clickable URLs",
+        "One featherweight Python process runs rebellious crimson Eva on Telegram and steadfast cobalt Una on QQ — uniting a Dual-Mode Technical Interviewer, stray Cyber-Cat Forager, and 3-round Echo-Chamber Buster.",
+      spec_eva_1: "9-Command TG Menu",
+      spec_eva_2: "HTML Code · .md Export",
       hero_una_kicker: "UNA · QQ OFFICIAL C2C · LOGIC REFEREE",
       hero_una_title: 'Stand Up.<br />Audit the <span class="blade-una">Truth.</span>',
       hero_una_lead:
-        "Steadfast cobalt confidante on QQ C2C with zero-URL compliance, Vision & DeepSeek ASR voice, natural-history /cat foraging, and cold-blooded /debate fallacy auditing.",
+        "Steadfast cobalt confidante on QQ C2C with zero-URL compliance, Vision & DeepSeek ASR voice — plus cold-blooded /debate referee, Easy-mode interview lead, and Hiring Bar debrief coach.",
       spec_una_1: "Zero-URL Compliant",
-      spec_una_2: "Vision · Voice ASR",
+      spec_una_2: "Logic & Hiring Coach",
       vernier_hint: "SWEEP / DRAG",
       mode_eva: "Eva · Telegram",
       mode_clash: "Dual Vernier",
@@ -55,18 +55,18 @@ python bot.py`,
       eva_epithet: "Ferrari Crimson × Champagne Gold · Rebellious Heiress",
       eva_quote:
         "“Stop feeding your brain algorithmic comfort slop. Give me your most stubborn belief — I’ll tear it apart with real evidence in three rounds.”",
-      eva_t1: "Zero-flattery, razor-sharp candor — strips Markdown while keeping bare clickable URLs",
+      eva_t1: "Hard-Mode Pressure Interviewer (/interview hard): PII-scrubbed PDF/DOCX deep-dive, 3-layer drill-down & free clarify",
       eva_t2: "Stray Cyber-Cat Forager: random daytime drops + /cat oddities from GitHub 3–80★ & Show HN",
-      eva_t3: "Echo-Chamber Attacker: excavates your twin vaults and hits 180° counter-arguments + weekly ambush",
-      eva_t4: "Zero-SDK httpx adapter: numeric whitelist, auto leaveChat on group invites, auto 8-command menu",
+      eva_t3: "Echo-Chamber Attacker: excavates daily vaults and hits 180° counter-arguments + weekly ambush",
+      eva_t4: "Zero-SDK httpx adapter: 9-command menu, HTML code blocks & .md report export, 3.5s debounce",
       eva_focus_btn: "Lock Eva Dimension",
       una_channel: "QQ Official C2C · Companion",
       una_epithet: "Klein Electric Cobalt × Ice Silver · Steadfast Confidante",
       una_quote:
         "“When you feel stuck, I will not let you give up — stand up, start from zero. And in a debate, I show zero favoritism when auditing your logic.”",
       una_t1: "Dual-mode Rem-inspired soul: gentle daily warmth plus unmistakable “Stand up!” wakeup mode",
-      una_t2: "Cold-Blooded Logic Referee: steps in after 3 rounds of /debate to call out fallacies on both sides",
-      una_t3: "Oddball Natural-History Forager: favors Wikipedia oddities, exoplanet papers & cozy curios via /cat",
+      una_t2: "Easy-Mode Interview Lead & Hiring Coach: 3-level Hint Ladder, /hint whispers, Hiring Bar rubric & code rewrites",
+      una_t3: "Cold-Blooded Logic Referee: audits fallacies on both sides after /debate + natural-history /cat foraging",
       una_t4: "Native QQ C2C compliance: zero-URL output, Vision image reading & SILK→WAV DeepSeek ASR voice",
       una_focus_btn: "Lock Una Dimension",
       manifesto_kicker: "THE ANTI-ALGORITHM PROTOCOL",
@@ -76,15 +76,20 @@ python bot.py`,
       tele_1_sub: "Wikipedia Random · GitHub 3–80★ · ArXiv · Show HN with 150-item dedup",
       tele_2_title: "Rounds + Cold Logic Referee",
       tele_2_sub: "Live web counter-evidence, fallacy audit, 0–100 score & insight saved to SQLite",
-      tele_3_title: "Cross-Vault Contamination",
-      tele_3_sub: "Two physical SQLite FTS5 vaults with read-only sister diary peeking",
-      engine_kicker: "02 · TACTILE INTERACTIVE LAB",
-      engine_title: "Test the Anti-Algorithm Twin Engine",
+      tele_3_title: "Interview Modes + Isolated Vault",
+      tele_3_sub: "Hard Pressure vs Easy Guided · Pre-LLM PII scrub · Zero chat contamination",
+      engine_kicker: "02 · 4-IN-1 TACTILE INTERACTIVE LAB",
+      engine_title: "Test the Twin Engine & Technical Interviewer",
       engine_desc:
-        "Flick through a physical 3D deck of off-algorithm curios, watch the logic balance scale tilt across 3 rounds against Eva until Una’s scanline verdict lands, or inspect the sisters’ darkroom read-only SQLite diaries.",
+        "Flick through a physical 3D deck of off-algorithm curios, switch between Hard Pressure and Easy Guided technical interviews with free clarification turns, spar 3 rounds in /debate, or inspect the sisters’ darkroom SQLite diaries.",
       tab_cat: "Cyber-Cat Deck (/cat)",
+      tab_interview: "Tech Interview (/interview)",
       tab_debate: "Echo-Chamber Duel (/debate)",
       tab_diary: "Darkroom Diary Peek",
+      iv_mode_hard: "/interview hard · Eva Pressure",
+      iv_mode_easy: "/interview easy · Una Guided",
+      iv_hint_btn: "/hint",
+      iv_stop_btn: "/stop · Debrief",
       deck_hint: "Drag & flick card left / right",
       flick_stamp: "NEXT CURIO →",
       flick_stamp_left: "← NEXT CURIO",
@@ -101,17 +106,18 @@ python bot.py`,
       diary_una_peeks: "Una peeks into Eva’s eva_memories.db",
       darkroom_prompt: "DARKROOM FILM · SWEEP OR TAP TO DEVELOP INNER NOTE",
       cmd_kicker: "03 · SLIM-CORE DISCIPLINE",
-      cmd_title: "8 Commands. 6 Modules. Zero Bloat.",
+      cmd_title: "9 Commands. 7 Modules. Zero Bloat.",
       cmd_desc:
-        "Telegram registers all 8 commands in the native / menu on startup. Everyday memory, forgetting, web search, URL reading, Vision & DeepSeek ASR happen naturally in chat — and deals never spam the background.",
+        "Telegram registers all 9 commands in the native / menu on startup (plus on-demand /hint, /next, /stop & /id). Everyday memory, forgetting, web search, URL reading, Vision & DeepSeek ASR happen naturally in chat — and deals never spam the background.",
       arch_badge: "UNIFIED SINGLE-PROCESS RUNTIME",
-      arch_note: "Featherweight footprint · Pure stdlib SQLite FTS5 · Zero-dep CI tests",
+      arch_note: "Featherweight footprint · Pure stdlib SQLite FTS5 · Zero-dep python -S CI",
       mod_bot: "Bootstrap & QQ C2C",
       mod_core: "Unified SoulAgent",
+      mod_interview: "Dual-Mode Interview",
       mod_wild: "/cat & /debate Engine",
       mod_mem: "SQLite FTS5 RAG",
       mod_news: "08:00 News & /deals",
-      mod_tg: "Zero-SDK TG Menu",
+      mod_tg: "Zero-SDK TG & HTML",
       deploy_kicker: "04 · SELF-HOSTED · ZERO LOCK-IN",
       deploy_title: "Live in 5 Minutes with One API Key",
       deploy_desc:
@@ -136,15 +142,106 @@ python bot.py`,
       eva_label: "EVA · 180° COUNTER-STRIKE",
       readonly_tag: "READ-ONLY PEEK · ZERO CROSS-WRITES",
       commands: [
+        { cmd: "/interview", badge: "V2 DUAL", hero: true, desc: "Telegram dual-mode tech interviewer: hard (Eva pressure) vs easy (Una guided), PII-scrubbed PDF/DOCX, free clarify & Hiring Bar debrief." },
         { cmd: "/cat", badge: "ANTI-ALGO", hero: true, desc: "Send the cyber stray cat into Wikipedia, GitHub 3–80★, ArXiv & Show HN for 1 deduplicated oddity." },
         { cmd: "/debate", badge: "ANTI-ALGO", hero: true, desc: "Start a 3-round Echo-Chamber duel (pass a belief or leave blank to excavate from memory) + Una referee." },
-        { cmd: "/stop", badge: "DUEL", hero: false, desc: "End an active debate immediately and summon Una’s fallacy breakdown & cognitive score." },
         { cmd: "/news", badge: "08:00", hero: false, desc: "Pull today’s curated AI briefing (Hacker News + Hugging Face Papers + high-signal RSS)." },
         { cmd: "/deals", badge: "ON-DEMAND", hero: false, desc: "Fetch community deals strictly on manual click — zero background polling, zero email spam." },
-        { cmd: "/memory", badge: "FTS5", hero: false, desc: "View resident long-term memories. Everyday remembering, recalling & forgetting work via natural chat." },
-        { cmd: "/clear", badge: "SESSION", hero: false, desc: "Reset short-term context window without touching a single record in SQLite long-term vaults." },
-        { cmd: "/status", badge: "SYSTEM", hero: false, desc: "Inspect uptime, process memory, twin vault sizes, stray-cat/ambush schedules & API safety guard." },
+        { cmd: "/memory", badge: "FTS5", hero: false, desc: "View resident daily memories (strictly isolated from interview_weakness). Natural chat handles save/recall/forget." },
+        { cmd: "/clear", badge: "SESSION", hero: false, desc: "Reset short-term context & active sessions without touching SQLite vaults or your resume profile." },
+        { cmd: "/status", badge: "SYSTEM", hero: false, desc: "Inspect uptime, process memory, twin vault sizes, interview archive, schedules & API safety guard." },
+        { cmd: "/help", badge: "GUIDE", hero: false, desc: "Show concise guide. In-session /hint, /next, /stop & first-boot /id work anytime on demand." },
       ],
+      interview: {
+        stages: ["01 PROJECT", "02 SCENARIO", "03 REVERSE QA", "04 DEBRIEF"],
+        pii_prefix: "PRE-LLM PII SCRUB · resume.docx:",
+        pii_chips: ["[PHONE REDACTED]", "[EMAIL REDACTED]", "4K tech details kept", "3.5s debounce"],
+        round_tpl: "Round {r} / 8",
+        clarify_tpl: "Clarify {c}/2 · 0 Rounds Burned",
+        debrief_badge: "DEBRIEF Complete",
+        replay_btn: "Replay This Interview Mode",
+        user_label: "CANDIDATE",
+        clarify_label: "CANDIDATE · SCOPE CLARIFICATION",
+        vault_footer: "Isolated SQLite (source='interview_weakness') · 0 leak to daily chat, /memory, or sister diary · >3800 chars exports .md",
+        modes: {
+          hard: {
+            interviewer_label: "EVA · HARD PRESSURE INTERVIEWER (MAX DRILL 3)",
+            hint_label: "UNA · SIDELINE WHISPER (/hint · LOGGED, 0 ROUNDS)",
+            hint_text: "Eva is probing your storage-layer atomic gate — connect fencing tokens to PostgreSQL optimistic version checks and idempotency keys.",
+            opening: "Skipping small talk. Your resume claims a Redis distributed lock protected payment writes. If a client hits a 15-second GC STW and the lock expires before its write reaches PostgreSQL, how do you guarantee zero stale overwrites?",
+            clarify_btn: "[Free Clarify] What is peak write TPS, and can we add a version column to PostgreSQL?",
+            clarify_user: "Before locking in a design: what's the peak write TPS, and can we add a fencing/version column to the PostgreSQL table?",
+            clarify_reply: "Good habit. Peak write load is 3,000 TPS, strict consistency required, and schema changes for a version column are allowed. Round counter stays at 1/8 — give me your concrete mechanism.",
+            step1_answer_btn: "Issue monotonic fencing tokens from the lock service & gate writes with atomic version CAS in PG",
+            step1_answer_user: "The lock service issues a monotonic fencing token per lease; PostgreSQL enforces an atomic conditional update `WHERE id = :id AND fence_token < :tok` so delayed GC writes are rejected at storage.",
+            step2_prompt: "Acceptable on the storage gate. Moving to Scenario: in production, your RAG endpoint P99 suddenly jumps from 1.1s to 6.4s while error rate stays 0%. Walk me through your first 5 minutes of triage.",
+            step2_choices: [
+              {
+                label: "Split latency spans (vector/BM25 recall vs reranker vs LLM TTFT), inspect queue saturation & enable cached fallback",
+                response_label: "Moving to Reverse QA (Final Round): solid telemetry breakdown. Technical portion ends here — what do you want to ask me about our architecture, reliability bar, or team?",
+              },
+              {
+                label: "Honest unknown: haven't tuned reranker GPU batching in prod, but I'd profile retrieval vs TTFT percentiles first",
+                response_label: "Noted as an honest unknown — appreciated over bluffing. Moving to Reverse QA (Final Round): what questions do you have for me about the team or engineering challenges?",
+              },
+            ],
+            reverse_btn: "Ask Reverse QA: What is your team's hardest engineering bottleneck in production Agent evals right now?",
+            reverse_user: "What is currently the hardest engineering bottleneck your team faces in production Agent evaluation and latency regression?",
+            wrap_up: "Sharp question. Right now it's deterministic regression testing across multi-step tool calls without blowing up p95 latency. Passing you to Una for the Hiring Committee debrief.",
+            debrief: {
+              title: "UNA · HIRING COMMITTEE DEBRIEF (HARD MODE)",
+              verdict: "HIRE · 84 / 100",
+              rubric: [
+                { k: "Tech Depth", v: "22 / 25" },
+                { k: "Trade-offs", v: "20 / 25" },
+                { k: "Structure", v: "21 / 25" },
+                { k: "Truthfulness", v: "21 / 25" },
+              ],
+              body: "Strong engineering instinct clarifying TPS & schema constraints before jumping into solutions. Storage-layer fencing closed the GC STW hole cleanly; reverse QA demonstrated real production ownership. Watch out for cache-invalidation lag under replication delay.",
+              code: "UPDATE ledger_orders\nSET status = :next_status, fence_token = :tok\nWHERE id = :order_id AND fence_token < :tok;\n-- rows_affected == 0 -> stale lease write rejected atomically",
+              weakness: "Quantify primary-replica lag bounds when pairing fencing writes with Redis invalidation.",
+            },
+          },
+          easy: {
+            interviewer_label: "UNA · EASY GUIDED TECH LEAD (3-LEVEL HINT LADDER)",
+            hint_label: "UNA · AUTO HINT LADDER (UPGRADED · 0 ROUNDS)",
+            hint_text: "Level 2 Clue: separate fast core checkout queries from slow analytics queries using bulkhead pools and a strict acquire timeout.",
+            opening: "Let's warm up with a practical reliability topic from your backend project: when a sudden traffic spike saturates your PostgreSQL connection pool, besides raising `max_connections`, how can we protect the database?",
+            clarify_btn: "[Free Clarify] Are read analytics queries sharing the same connection pool as core checkout writes?",
+            clarify_user: "Quick clarification: are slow analytics queries sharing the same pool as core checkout writes?",
+            clarify_reply: "Great catch! Yes — right now all endpoints share a single 50-connection pool. Notice Round stays at 1/8; how would you untangle that?",
+            step1_answer_btn: "I'm a bit stuck beyond adding a read replica — trigger Una's Level-1 Hint Ladder",
+            step1_answer_user: "I'm honestly a bit stuck beyond spinning up a read replica — what's the core failure mode inside the pool itself?",
+            step2_prompt: "No worries at all — Level 1 Hint: when one slow report query holds a connection for 10s, every healthy 5ms request queues behind it until timeouts cascade. Try proposing pool isolation + fast-fail bounds, then tell me how you'd verify it.",
+            step2_choices: [
+              {
+                label: "Split core vs analytics pools (bulkhead), cap wait timeout to 80ms for fast-fail & add load-test alerts on wait_queue",
+                response_label: "Nicely structured — you absorbed the bulkhead concept cleanly! Moving to Reverse QA (Final Round): anything you'd like to ask about our stack or onboarding?",
+              },
+              {
+                label: "Introduce PgBouncer transaction pooling + statement_timeout=2s so runaway queries can never starve core traffic",
+                response_label: "Spot-on engineering move! Moving to Reverse QA (Final Round): what would you like to ask me about the team or technical roadmap?",
+              },
+            ],
+            reverse_btn: "Ask Reverse QA: How does the team structure on-call runbooks and postmortems for new engineers?",
+            reverse_user: "How does your team structure on-call runbooks and blameless postmortems when new engineers ramp up?",
+            wrap_up: "We pair every new engineer with a shadow rotation and keep automated alert runbooks right beside each dashboard. Let's look at your guided debrief.",
+            debrief: {
+              title: "UNA · GUIDED INTERVIEW DEBRIEF (EASY MODE)",
+              verdict: "LEAN HIRE · Indep 78% / Guided 92%",
+              rubric: [
+                { k: "Tech Depth", v: "19 / 25" },
+                { k: "Trade-offs", v: "20 / 25" },
+                { k: "Structure", v: "21 / 25" },
+                { k: "Hint Uptake", v: "23 / 25" },
+              ],
+              body: "Independent Completion: 78% · Guided Absorption: 92%. You asked an excellent upfront pool-sharing question and turned the Level-1 Hint directly into a concrete bulkhead + timeout architecture. Next step: practice diagnosing queue-theory saturation without hints.",
+              code: "# PgBouncer + App Pool Guard\npool_mode = transaction\nstatement_timeout = 2000ms\nacquire_timeout = 80ms   # fail fast instead of cascading queue",
+              weakness: "Practice deriving connection-pool bulkhead sizing & fast-fail timeouts independently.",
+            },
+          },
+        },
+      },
       cat_pool: [
         {
           source: "GitHub 3–80★ Oddity (esolang)",
@@ -335,21 +432,21 @@ python bot.py`,
       html_lang: "zh-CN",
       skip_link: "跳至正文",
       nav_souls: "双生灵魂",
-      nav_engine: "反算法引擎",
-      nav_commands: "极简 8 命令",
+      nav_engine: "双魂实验舱",
+      nav_commands: "极简 9 命令",
       nav_deploy: "一键部署",
       hero_eva_kicker: "EVA · TELEGRAM 私聊 · 主推荐",
       hero_eva_title: '炸碎回音室，<br />保留你的<span class="blade-eva">锋芒。</span>',
       hero_eva_lead:
-        "单进程轻量守护 Telegram 绯红大小姐 Eva 与 QQ 冰钴伴侣 Una —— 双隔离 SQLite 记忆库，内置赛博流浪猫拾荒（/cat）与 3 回合回音室爆破（/debate）。",
-      spec_eva_1: "自动注册 8 命令菜单",
-      spec_eva_2: "保留可点击裸链",
-      hero_una_kicker: "UNA · QQ 官方单聊 · 逻辑终审裁判",
+        "单进程轻量守护 Telegram 绯红大小姐 Eva 与 QQ 冰钴伴侣 Una —— 集双模式技术面试官（/interview）、赛博流浪猫拾荒（/cat）与 3 回合回音室爆破（/debate）于一身。",
+      spec_eva_1: "自动注册 9 命令菜单",
+      spec_eva_2: "HTML 代码 · .md 导出",
+      hero_una_kicker: "UNA · QQ 官方单聊 · 逻辑与面试终审",
       hero_una_title: '站起来吧，<br />直面逻辑<span class="blade-una">真相。</span>',
       hero_una_lead:
-        "驻守 QQ 官方单聊的坚定冰钴伴侣，严格零 URL 合规、原生多模态看图与语音听觉、博物冷门 /cat 拾荒，并在辩论终局化身冷酷客观逻辑裁判。",
+        "驻守 QQ 官方单聊的坚定冰钴伴侣，严格零 URL 合规、原生看图与语音听觉——并在辩论与技术面中化身冷血逻辑裁判、引导面 Tech Lead 与 Hiring Bar 教练。",
       spec_una_1: "严格零 URL 合规",
-      spec_una_2: "Vision 看图 · 语音 ASR",
+      spec_una_2: "逻辑裁判 · 面试教练",
       vernier_hint: "横扫 / 拖动标尺",
       mode_eva: "Eva · Telegram",
       mode_clash: "双界游标",
@@ -367,18 +464,18 @@ python bot.py`,
       eva_epithet: "法拉利绯红 × 香槟金 · 病态傲娇叛逆千金",
       eva_quote:
         "“别再拿算法喂给你的廉价甜汤自我感动了。把你最固执的观点交出来——三回合之内，本小姐用真实反证把你的回音室掀翻。”",
-      eva_t1: "绝对不直球拍马屁、犀利言之有物——自动清洗 Markdown 同时完整保留可点击裸链",
+      eva_t1: "严格压力面主考官（/interview hard）：前置 PII 脱敏解析 PDF/DOCX、最多 3 层连环深挖与免费澄清",
       eva_t2: "散养赛博流浪猫：白天随机空降 + /cat 专捞 GitHub 3–80★ 怪仓库与 Show HN 独立作品",
-      eva_t3: "回音室爆破辩手：自动挖你双记忆库里的固执立场，联网找反证 180° 开火 + 每周低频突袭",
-      eva_t4: "零重型 SDK 纯 httpx：数字白名单私聊、被拉群自动退群、启动自动注册 8 命令菜单",
+      eva_t3: "回音室爆破辩手：自动挖你日常记忆里的固执立场，联网找反证 180° 开火 + 每周低频突袭",
+      eva_t4: "零重型 SDK 纯 httpx：自动注册 9 命令菜单、HTML 代码块与 .md 报告导出、3.5 秒面试输入防抖",
       eva_focus_btn: "锁定 Eva 维度",
       una_channel: "QQ 官方单聊 C2C · 温柔通道",
       una_epithet: "克莱因电蓝 × 冰银 · 温柔坚定的信赖者",
       una_quote:
-        "“当你陷入绝境想逃避时，Una 绝不顺着你放弃——好了，站起来吧。但在辩论终审时，Una 会化身绝对客观的逻辑裁判，绝不护短。”",
+        "“当你陷入绝境想逃避时，Una 绝不顺着你放弃——好了，站起来吧。但在辩论与面试终审时，Una 会化身绝对客观的裁判，绝不护短。”",
       una_t1: "双模式蕾姆内核：日常温柔有主见，深陷迷茫时瞬间切入「好了，站起来吧」唤醒模式",
-      una_t2: "冷酷逻辑终审裁判：/debate 三回合结束后出场，拆穿你和 Eva 双方谬误并打认知抗压分",
-      una_t3: "冷门博物拾荒者：/cat 偏爱 Wikipedia 奇异词条、系外行星论文与治愈小玩具",
+      una_t2: "引导面 Tech Lead & Hiring Bar 教练：三级阶梯提示、/hint 场边递纸条、四维打分与代码范例改写",
+      una_t3: "冷酷逻辑裁判与博物拾荒者：/debate 三回合终局拆解双方谬误 + /cat 冷门博物探索",
       una_t4: "QQ 官方原生合规：严格零 URL 输出、支持多模态看图（Vision）与 SILK→WAV 语音听觉",
       una_focus_btn: "锁定 Una 维度",
       manifesto_kicker: "反算法破茧协议",
@@ -388,15 +485,20 @@ python bot.py`,
       tele_1_sub: "Wikipedia 随机词条 · GitHub 3–80★ · ArXiv · Show HN，内置 150 条去重",
       tele_2_title: "回合硬刚 + 冷酷裁判终审",
       tele_2_sub: "实时联网检索反证、点名双方谬误、0–100 打分并将洞见静默写入 SQLite",
-      tele_3_title: "次跨库污染写入",
-      tele_3_sub: "两座物理隔离 SQLite FTS5 记忆本，仅支持只读姐妹日记偷瞥",
-      engine_kicker: "02 · 实体机械交互实验舱",
-      engine_title: "亲手试玩「反算法破茧双引擎」",
+      tele_3_title: "套面试模式 + 物理隔离错题本",
+      tele_3_sub: "Eva 压力面 / Una 引导面 · 前置 PII 脱敏 · 绝不污染日常聊天与记忆本",
+      engine_kicker: "02 · 4 合 1 实体机械交互实验舱",
+      engine_title: "亲手试玩「反算法引擎与双模式技术面试」",
       engine_desc:
-        "拖拽甩出 3D 实体卡堆抽取深海奇珍，看逻辑天平在 3 回合交锋中实时偏转直到 Una 蓝光扫过落槌，或在暗房透视姐妹俩只读隔离的 SQLite 日记。",
+        "拖拽甩出 3D 卡堆抽深海奇珍，切换体验 Eva 压力面 / Una 引导面（支持反问免扣轮与代码终审），在 3 回合 /debate 中看逻辑天平偏转，或在暗房透视姐妹只读日记。",
       tab_cat: "赛博猫 3D 卡堆 (/cat)",
+      tab_interview: "双模式技术面 (/interview)",
       tab_debate: "回音室 3 回合爆破 (/debate)",
       tab_diary: "暗房日记透视",
+      iv_mode_hard: "/interview hard · Eva 压力面",
+      iv_mode_easy: "/interview easy · Una 引导面",
+      iv_hint_btn: "/hint",
+      iv_stop_btn: "/stop · 交卷终审",
       deck_hint: "按住卡片向左右拖拽甩出",
       flick_stamp: "下一张奇珍 →",
       flick_stamp_left: "← 下一张奇珍",
@@ -413,17 +515,18 @@ python bot.py`,
       diary_una_peeks: "Una 瞥见 Eva 的 eva_memories.db",
       darkroom_prompt: "暗房封存底片 · 划过或轻点显影隐藏心声",
       cmd_kicker: "03 · SLIM-CORE 极简工程纪律",
-      cmd_title: "8 个命令，6 个模块，零臃肿废码",
+      cmd_title: "9 条命令，7 个模块，零臃肿废码",
       cmd_desc:
-        "Telegram 启动即自动注册左下角 8 个可点击菜单。日常记事、忘事、搜索、读链接、看图与听语音全部直接自然语言触发——羊毛严格按需 /deals，绝不后台刷屏。",
+        "Telegram 启动即自动注册左下角 9 个原生菜单（会话中按需支持 /hint、/next、/stop 与 /id）。日常记事、忘事、搜索、读链接、看图与听语音全部自然语言触发——羊毛严格按需 /deals，绝不后台刷屏。",
       arch_badge: "单进程统一引擎运行时",
-      arch_note: "极致轻量占用 · 纯标准库 SQLite FTS5 · 零第三方依赖 CI 单元测试",
+      arch_note: "极致轻量占用 · 纯标准库 SQLite FTS5 · 零第三方依赖 python -S 单测",
       mod_bot: "入口与 QQ C2C",
       mod_core: "统一 SoulAgent",
+      mod_interview: "双模式技术面试",
       mod_wild: "/cat 与 /debate 引擎",
       mod_mem: "SQLite FTS5 记忆",
       mod_news: "08:00 早报与 /deals",
-      mod_tg: "零 SDK TG 菜单",
+      mod_tg: "零 SDK TG & HTML",
       deploy_kicker: "04 · 完全自托管 · 数据自主",
       deploy_title: "一把 API Key，5 分钟双魂上线",
       deploy_desc:
@@ -448,15 +551,106 @@ python bot.py`,
       eva_label: "EVA · 180° 毒舌反杀",
       readonly_tag: "只读偷瞥 · 零跨库写入",
       commands: [
+        { cmd: "/interview", badge: "V2 双模式", hero: true, desc: "Telegram 双模式技术面试：hard（Eva 压力面）与 easy（Una 引导面），PII 脱敏建档、反问免扣轮与 Hiring Bar 终审。" },
         { cmd: "/cat", badge: "反算法", hero: true, desc: "派赛博流浪猫钻进 Wikipedia、GitHub 3–80★ 怪仓、ArXiv 与 Show HN 叼 1 件奇珍回家。" },
         { cmd: "/debate", badge: "反算法", hero: true, desc: "开启 3 回合回音室爆破（可带观点或留空自动挖记忆靶子），终局由 Una 裁判拆解谬误。" },
-        { cmd: "/stop", badge: "对线", hero: false, desc: "随时提前结束当前辩论，立刻召唤 Una 进行客观逻辑终审与打分。" },
         { cmd: "/news", badge: "08:00", hero: false, desc: "立即生成精简 AI 科技早报（Hacker News + Hugging Face Papers + 一手 RSS）。" },
         { cmd: "/deals", badge: "纯按需", hero: false, desc: "仅在你手动点击时拉取一次社区羊毛，彻底取消后台定时巡逻与邮件打扰。" },
-        { cmd: "/memory", badge: "FTS5", hero: false, desc: "查看常驻长期记忆；日常记事、回忆与精准遗忘全靠自然语言自动触发。" },
-        { cmd: "/clear", badge: "会话", hero: false, desc: "清空当前短期对话上下文，SQLite 长期记忆库里的记录一条不动。" },
-        { cmd: "/status", badge: "运行态", hero: false, desc: "查看在线时长、进程内存、双记忆库条数、流浪猫/突袭状态与 API 安全额度。" },
+        { cmd: "/memory", badge: "FTS5", hero: false, desc: "查看常驻日常长期记忆（已彻底隔离面试错题本）；日常记事与忘事均由自然语言触发。" },
+        { cmd: "/clear", badge: "会话", hero: false, desc: "清空当前短期对话与活跃会话，SQLite 长期记忆库与已建简历档案一条不动。" },
+        { cmd: "/status", badge: "运行态", hero: false, desc: "查看在线时长、进程内存、双记忆库条数、面试档案与错题数、调度及 API 安全额度。" },
+        { cmd: "/help", badge: "指南", hero: false, desc: "极简说明。面试/辩论中按需支持 /hint、/next、/stop，首次配置支持 /id 查白名单。" },
       ],
+      interview: {
+        stages: ["01 项目深挖", "02 技术场景", "03 反问环节", "04 终审复盘"],
+        pii_prefix: "前置 PII 自动脱敏 · resume.docx：",
+        pii_chips: ["[手机已脱敏]", "[邮箱已脱敏]", "保留 4000 字技术细节", "3.5 秒输入防抖"],
+        round_tpl: "第 {r} / 8 轮",
+        clarify_tpl: "约束澄清 {c}/2 · 不扣轮次",
+        debrief_badge: "终审已生成",
+        replay_btn: "重新体验当前模式",
+        user_label: "候选人回答",
+        clarify_label: "候选人 · 前提约束澄清",
+        vault_footer: "独立 SQLite 错题桶 (source='interview_weakness') · 零污染日常聊天/记忆本/偷看日记 · 超 3800 字自动发 .md 附件",
+        modes: {
+          hard: {
+            interviewer_label: "EVA · 严格压力面主考官（单点最多深挖 3 层）",
+            hint_label: "UNA · 场边破题纸条（/hint · 计入终审、不扣轮次）",
+            hint_text: "Eva 在卡的是存储层原子校验闭环：把单调递增 fencing token 和 PostgreSQL 乐观锁条件更新、幂等键串起来讲。",
+            opening: "跳过寒暄。你简历里写了用 Redis 分布式锁保护支付写库：如果客户端发生 15 秒 GC STW 导致锁提前过期，旧节点恢复后把延迟请求写进 PostgreSQL，你怎么保证零脏写覆盖？",
+            clarify_btn: "【免费澄清】请问下游写峰值 TPS 多大？表结构允许加 version 版本列吗？",
+            clarify_user: "先确认两个前提：PostgreSQL 写入峰值 TPS 大概多少？表结构允许增加 fencing/version 字段吗？",
+            clarify_reply: "工程习惯不错。写峰值约 3000 TPS、要求强一致，允许改表加版本字段。当前仍停留在第 1/8 轮（不扣轮次），请给出具体闭环方案。",
+            step1_answer_btn: "锁服务下发单调递增 fencing token，PostgreSQL 用原子条件 CAS 拒绝旧令牌写入",
+            step1_answer_user: "锁服务每次租约递增颁布 fencing token；PostgreSQL 写入端执行原子条件更新 `WHERE id = :id AND fence_token < :tok`，让 STW 醒来的旧写请求在存储层直接被拒。",
+            step2_prompt: "存储层闭环说通了。切入实战排障场景：线上 RAG 接口报错率为 0%，但 P99 突然从 1.1s 飙到 6.4s，你前 5 分钟怎么定界并快速止血？",
+            step2_choices: [
+              {
+                label: "拆检索/重排/LLM 首字三段耗时分位数，排查队列积压并开启语义缓存与重排降级止血",
+                response_label: "排障主线很清晰。进入最后第 8 轮「候选人反问环节」：你对我们团队的技术架构、线上痛点或岗位有什么想问我的吗？",
+              },
+              {
+                label: "坦诚说明：重排模型 GPU 批处理没在生产调过，但我会先按检索/重排/TTFT 分段定界定位瓶颈",
+                response_label: "坦诚盲区比强行硬编加分（已记录 honest_unknown）。进入最后「反问环节」：你有什么想问我的吗？",
+              },
+            ],
+            reverse_btn: "反问主考官：团队目前在生产环境 Agent 回归评测与延迟控制上最大的痛点是什么？",
+            reverse_user: "想了解一下，团队目前在生产环境多步 Agent 评测和尾延迟控制上最大的工程挑战是什么？",
+            wrap_up: "问得很切中要害，我们目前正重点打磨多步工具调用的确定性回归评测与 p95 成本平衡。下面交由 Una 输出 Hiring Committee 终审报告。",
+            debrief: {
+              title: "UNA · HIRING COMMITTEE 终审报告（HARD 压力面）",
+              verdict: "HIRE · 84 / 100",
+              rubric: [
+                { k: "技术深度", v: "22 / 25" },
+                { k: "权衡证据", v: "20 / 25" },
+                { k: "沟通结构", v: "21 / 25" },
+                { k: "真实抗压", v: "21 / 25" },
+              ],
+              body: "开场主动澄清 TPS 与改表前提是非常加分的高阶工程习惯；存储层 fencing token 闭环扎实，反问环节也体现了真实生产视野。扣分点在于未进一步量化主从复制延迟对缓存失效的边界影响。",
+              code: "UPDATE ledger_orders\nSET status = :next_status, fence_token = :tok\nWHERE id = :order_id AND fence_token < :tok;\n-- affected_rows == 0 时原子拦截过期租约脏写",
+              weakness: "补充主从延迟边界下 fencing 写入与 Redis 缓存失效的量化权衡。",
+            },
+          },
+          easy: {
+            interviewer_label: "UNA · 温和引导面 Tech Lead（自动三级阶梯提示）",
+            hint_label: "UNA · 阶梯提示已升级（Level 2/3 · 不扣轮次）",
+            hint_text: "Level 2 关键词提示：把核心交易查询与慢报表查询按「舱壁隔离」拆分连接池，并为获取连接设置短超时快速失败。",
+            opening: "我们先温和热身一道结合你后端经历的实战题：当突发流量打满 PostgreSQL 连接池时，除了盲目调大 `max_connections`，还能从哪些角度保护数据库？",
+            clarify_btn: "【免费澄清】目前慢查询报表和核心交易接口是共用同一个连接池吗？",
+            clarify_user: "先确认下背景：目前分析类的慢查询和核心交易写入是共用同一个连接池吗？",
+            clarify_reply: "抓得很准！是的，目前所有接口混用一个 50 连接的公共池。当前仍在第 1/8 轮（不扣轮次），顺着这个线索说说你的思路。",
+            step1_answer_btn: "除了加只读从库一时卡壳了 — 触发 Una 自动一级阶梯提示",
+            step1_answer_user: "除了加一个只读从库，连接池内部这块我有点卡壳了……",
+            step2_prompt: "没关系，先给一个 Level 1 方向提示：当一条 10 秒慢报表占住连接，后面所有 5ms 健康请求都会排队雪崩。试试从「连接池隔离 + 快速失败超时」两个点组织方案。",
+            step2_choices: [
+              {
+                label: "拆分核心与报表双连接池（舱壁隔离），设置 80ms 获取超时快速失败并监控 wait_queue 告警",
+                response_label: "吸收得非常快，结构很清楚！技术题先聊到这里，最后「反问环节」：你对我们技术栈或团队工程文化有什么想了解的吗？",
+              },
+              {
+                label: "前置 PgBouncer 事务级连接池复用 + 强制 statement_timeout=2s，杜绝慢 SQL 饿死主链路",
+                response_label: "非常扎实的落地思路！进入最后「反问环节」：你有什么想问我的吗？",
+              },
+            ],
+            reverse_btn: "反问 Tech Lead：团队对新人的 On-Call 手册与故障复盘机制是怎么落地的？",
+            reverse_user: "想了解下团队平时对新人的 On-Call Runbook 和无指责复盘机制是怎么落地的？",
+            wrap_up: "每位新人都会先跟班轮值，且核心告警旁边都挂着可直接执行的止血 Runbook。下面为你生成引导面复盘报告。",
+            debrief: {
+              title: "UNA · 引导面终审复盘报告（EASY 引导面）",
+              verdict: "LEAN HIRE · 独立 78% / 引导吸收 92%",
+              rubric: [
+                { k: "技术深度", v: "19 / 25" },
+                { k: "权衡证据", v: "20 / 25" },
+                { k: "沟通结构", v: "21 / 25" },
+                { k: "引导吸收", v: "23 / 25" },
+              ],
+              body: "独立完成度 78% · 引导吸收度 92%。前置确认连接池混用非常敏锐，拿到 Level 1 提示后能迅速落地成舱壁隔离与超时保护方案。下一步建议脱离提示独立推导连接池排队理论与上限压测。",
+              code: "# PgBouncer + 应用层连接池护栏\npool_mode = transaction\nstatement_timeout = 2000ms\nacquire_timeout = 80ms   # 快速失败，避免排队雪崩",
+              weakness: "脱离提示独立推导连接池舱壁隔离容量与快速失败超时阈值。",
+            },
+          },
+        },
+      },
       cat_pool: [
         {
           source: "GitHub 3–80★ 冷门怪仓 (esolang)",
@@ -647,21 +841,21 @@ python bot.py`,
       html_lang: "ja",
       skip_link: "本文へスキップ",
       nav_souls: "双子の魂",
-      nav_engine: "反アルゴリズム",
-      nav_commands: "8 コマンド",
+      nav_engine: "実験ラボ",
+      nav_commands: "9 コマンド",
       nav_deploy: "デプロイ",
       hero_eva_kicker: "EVA · TELEGRAM プライベート · メイン",
       hero_eva_title: 'エコーを砕き、<br />鋭さを<span class="blade-eva">研ぎ澄ませ。</span>',
       hero_eva_lead:
-        "超軽量な単一 Python プロセスに、Telegram の紅蓮令嬢 Eva と QQ の蒼穹コンパニオン Una が同居。隔離 SQLite 記憶庫、サイバー猫探索（/cat）、3 ラウンド論破（/debate）を搭載。",
-      spec_eva_1: "8 コマンド自動登録",
-      spec_eva_2: "裸 URL 保持",
-      hero_una_kicker: "UNA · QQ 公式 C2C · 論理審判",
+        "超軽量な単一 Python プロセスに、Telegram の紅蓮 Eva と QQ の蒼穹 Una が同居。双モード技術面接（/interview）、サイバー猫探索（/cat）、3 ラウンド論破（/debate）を統合。",
+      spec_eva_1: "9 コマンド自動登録",
+      spec_eva_2: "HTML コード・.md 出力",
+      hero_una_kicker: "UNA · QQ 公式 C2C · 論理＆面接審判",
       hero_una_title: '立ち上がって、<br />論理の<span class="blade-una">真実</span>を裁く。',
       hero_una_lead:
-        "QQ 公式 C2C 準拠の揺るぎない理解者。URL 非出力、Vision 画像・DeepSeek 音声認識、博物オタク /cat 探索、そして /debate 終盤の冷徹な論理審判を担う。",
+        "QQ 公式 C2C 準拠の揺るぎない理解者。URL 非出力、Vision・DeepSeek ASR 音声に加え、/debate 論理審判、Easy モード面接リード、Hiring Bar コーチを担う。",
       spec_una_1: "QQ URL 非出力準拠",
-      spec_una_2: "Vision · 音声 ASR",
+      spec_una_2: "論理審判・面接コーチ",
       vernier_hint: "スワイプ / ドラッグ",
       mode_eva: "Eva · Telegram",
       mode_clash: "双界カーソル",
@@ -679,18 +873,18 @@ python bot.py`,
       eva_epithet: "フェラーリクリムゾン × シャンパンゴールド · 反逆の令嬢",
       eva_quote:
         "「アルゴリズムが垂れ流す心地よいゴミに浸るのはもう終わり。一番頑固な持論を出しなさい――3 ラウンドで事実ごと粉砕してあげる。」",
-      eva_t1: "お世辞ゼロの鋭利な本音――Markdown を除去しクリック可能な裸 URL のみ保持",
+      eva_t1: "圧迫技術面接官（/interview hard）：PII 自動マスク付き PDF/DOCX 深掘り、最大 3 層追及＆無料要件確認",
       eva_t2: "野良サイバー猫探索：日中ランダム投下 + /cat で GitHub 3–80★ 珍リポや Show HN を収集",
-      eva_t3: "エコーチェンバー破壊者：記憶庫から偏見を掘り起こし実検索の反証で 180° 攻撃＋週次奇襲",
-      eva_t4: "ゼロ SDK httpx：数値ホワイトリスト、グループ自動退室、起動時 8 コマンド自動登録",
+      eva_t3: "エコーチェンバー破壊者：日常記憶から偏見を掘り起こし実検索の反証で 180° 攻撃＋週次奇襲",
+      eva_t4: "ゼロ SDK httpx：9 コマンド自動登録、HTML コードブロック＆.md レポート出力、3.5 秒デバウンス",
       eva_focus_btn: "Eva 次元へロック",
       una_channel: "QQ 公式 C2C · コンパニオン",
       una_epithet: "クラインコバルト × アイスシルバー · 揺るぎない理解者",
       una_quote:
-        "「立ち止まりそうなとき、Una は決して諦めに同調しません――さあ、立ち上がって。ただし議論の審判では一切ひいきせず論理を裁きます。」",
+        "「立ち止まりそうなとき、Una は決して諦めに同調しません――さあ、立ち上がって。ただし議論や面接の最終評価では一切ひいきせず論理を裁きます。」",
       una_t1: "二面性モード：穏やかな日常と、迷いを断ち切る「さあ、立ち上がって」覚醒モード",
-      una_t2: "冷徹な論理審判：/debate 3 ラウンド終了後に登場し、双方の誤謬を名指しで採点",
-      una_t3: "博物オタク探索：/cat で Wikipedia 珍記事や系外惑星論文、不思議な小物を拾ってくる",
+      una_t2: "Easy 誘導面接＆採用コーチ：3 段階ヒントラダー、/hint 助言、Hiring Bar 採点＆コード改善案",
+      una_t3: "冷徹な論理審判＆博物探索：/debate 3 ラウンド後の誤謬チェック＋/cat 辺境記事収集",
       una_t4: "QQ 完全準拠：URL 非出力、画像認識（Vision）および SILK→WAV DeepSeek ASR 音声対応",
       una_focus_btn: "Una 次元へロック",
       manifesto_kicker: "反アルゴリズム宣言",
@@ -700,15 +894,20 @@ python bot.py`,
       tele_1_sub: "Wikipedia ランダム · GitHub 3–80★ · ArXiv · Show HN（150 件重複除外）",
       tele_2_title: "ラウンド論戦 + 冷徹な論理審判",
       tele_2_sub: "リアルタイム反証検索、双方の誤謬指摘、0–100 採点と SQLite 洞見保存",
-      tele_3_title: "件の相互記憶汚染",
-      tele_3_sub: "物理隔離された 2 つの SQLite FTS5 記憶庫と読み取り専用の日記覗き見",
-      engine_kicker: "02 · タクタイル実験ラボ",
-      engine_title: "反アルゴリズム双子エンジンを今すぐ体験",
+      tele_3_title: "種の技術面接モード + 隔離弱点庫",
+      tele_3_sub: "Eva 圧迫面 / Una 誘導面 · PII 事前マスク · 日常会話と完全分離",
+      engine_kicker: "02 · 4-IN-1 タクタイル実験ラボ",
+      engine_title: "双子エンジン＆技術面接官を今すぐ体験",
       engine_desc:
-        "3D 物理カードデッキを弾いて辺境の珍品を掘り出し、Eva との 3 ラウンド論戦で論理天秤の傾きと Una の光学スキャン裁定を体感し、暗室レンズで姉妹の本音日記を覗き見できます。",
+        "3D 物理カードデッキで珍品を掘り出し、無料要件確認つきの双モード技術面接（Hard/Easy）を試し、3 ラウンド論戦と暗室日記レンズをその場で操作できます。",
       tab_cat: "3D 猫デッキ (/cat)",
+      tab_interview: "技術面接 (/interview)",
       tab_debate: "3 ラウンド論破 (/debate)",
       tab_diary: "暗室・日記覗き見",
+      iv_mode_hard: "/interview hard · Eva 圧迫面",
+      iv_mode_easy: "/interview easy · Una 誘導面",
+      iv_hint_btn: "/hint",
+      iv_stop_btn: "/stop · 最終評価",
       deck_hint: "カードを左右へドラッグ＆フリック",
       flick_stamp: "次の珍品 →",
       flick_stamp_left: "← 次の珍品",
@@ -725,17 +924,18 @@ python bot.py`,
       diary_una_peeks: "Una が Eva の eva_memories.db を覗く",
       darkroom_prompt: "暗室ネガ · カーソルかタップで本音メモを現像",
       cmd_kicker: "03 · SLIM-CORE 設計規律",
-      cmd_title: "8 コマンド、6 モジュール、無駄ゼロ",
+      cmd_title: "9 コマンド、7 モジュール、無駄ゼロ",
       cmd_desc:
-        "Telegram 起動時に 8 コマンドをネイティブメニューへ自動登録。記憶・忘却・検索・URL 読込・画像・音声は自然な会話で完結し、お得情報 (/deals) は手動時のみ取得します。",
+        "Telegram 起動時に 9 コマンドをネイティブメニューへ自動登録（進行中は /hint・/next・/stop・初回 /id に対応）。記憶・検索・URL・画像・音声は自然会話で完結し、お得情報 (/deals) は手動時のみ取得します。",
       arch_badge: "単一プロセス統合ランタイム",
-      arch_note: "超軽量動作 · 標準ライブラリ SQLite FTS5 · ゼロ依存 CI テスト",
+      arch_note: "超軽量動作 · 標準ライブラリ SQLite FTS5 · ゼロ依存 python -S テスト",
       mod_bot: "起動と QQ C2C",
       mod_core: "統合 SoulAgent",
+      mod_interview: "双モード技術面接",
       mod_wild: "/cat & /debate エンジン",
       mod_mem: "SQLite FTS5 記憶",
       mod_news: "08:00 ニュースと /deals",
-      mod_tg: "ゼロ SDK TG メニュー",
+      mod_tg: "ゼロ SDK TG & HTML",
       deploy_kicker: "04 · 完全セルフホスト",
       deploy_title: "API キー 1 つで 5 分デプロイ",
       deploy_desc:
@@ -760,15 +960,106 @@ python bot.py`,
       eva_label: "EVA · 180° 反撃",
       readonly_tag: "読み取り専用・相互書き込みゼロ",
       commands: [
+        { cmd: "/interview", badge: "V2 双モード", hero: true, desc: "Telegram 双モード技術面接：hard（Eva 圧迫面）と easy（Una 誘導面）、PII マスク履歴書解析・無料確認・採用評価。" },
         { cmd: "/cat", badge: "反アルゴ", hero: true, desc: "Wikipedia・GitHub 3–80★ 珍リポ・ArXiv・Show HN から重複なしの珍品を 1 件拾ってくる。" },
         { cmd: "/debate", badge: "反アルゴ", hero: true, desc: "3 ラウンドのエコーチェンバー論戦を開始（空欄なら記憶庫から偏見を自動抽出）＋Una 審判。" },
-        { cmd: "/stop", badge: "論戦", hero: false, desc: "進行中の議論を即座に終了し、Una の論理誤謬チェックとスコアを表示。" },
         { cmd: "/news", badge: "08:00", hero: false, desc: "厳選 AI ニュース（Hacker News + Hugging Face Papers + 公式 RSS）を即時生成。" },
         { cmd: "/deals", badge: "手動専用", hero: false, desc: "手動クリック時のみコミュニティのお得情報を取得。バックグラウンド巡回・メール通知ゼロ。" },
-        { cmd: "/memory", badge: "FTS5", hero: false, desc: "常駐長期記憶を表示。日常の記憶・想起・忘却はすべて自然会話で自動実行。" },
-        { cmd: "/clear", badge: "会話", hero: false, desc: "短期会話履歴のみリセット。SQLite 長期記憶庫のデータは一切消えません。" },
-        { cmd: "/status", badge: "状態", hero: false, desc: "稼働時間、メモリ、双子記憶庫件数、猫探索・週次奇襲状態、API 安全枠を確認。" },
+        { cmd: "/memory", badge: "FTS5", hero: false, desc: "日常長期記憶を表示（面接弱点庫とは完全分離）。記憶・想起・忘却は自然会話で自動実行。" },
+        { cmd: "/clear", badge: "会話", hero: false, desc: "短期履歴と進行中セッションのみリセット。SQLite 記憶庫と履歴書プロフィールは保持。" },
+        { cmd: "/status", badge: "状態", hero: false, desc: "稼働時間、メモリ、双子記憶庫、面接プロフィールと弱点件数、API 安全枠を確認。" },
+        { cmd: "/help", badge: "案内", hero: false, desc: "簡易ガイドを表示。進行中の /hint・/next・/stop や初回 /id もオンデマンド対応。" },
       ],
+      interview: {
+        stages: ["01 経歴深掘り", "02 障害設計", "03 逆質問", "04 最終評価"],
+        pii_prefix: "LLM 送信前 PII 自動マスク · resume.docx:",
+        pii_chips: ["[電話マスク済]", "[メールマスク済]", "4,000字技術詳細保持", "3.5秒デバウンス"],
+        round_tpl: "ラウンド {r} / 8",
+        clarify_tpl: "要件確認 {c}/2 · ラウンド消費 0",
+        debrief_badge: "最終評価完了",
+        replay_btn: "このモードをもう一度試す",
+        user_label: "候補者の回答",
+        clarify_label: "候補者 · 前提条件の確認",
+        vault_footer: "隔離 SQLite (source='interview_weakness') · 日常会話/記憶本への混入ゼロ · 3800字超は .md 添付",
+        modes: {
+          hard: {
+            interviewer_label: "EVA · 圧迫技術面接官（最大 3 層深掘り）",
+            hint_label: "UNA · サイドライン助言（/hint · 評価記録・ラウンド消費 0）",
+            hint_text: "Eva が見ているのはストレージ層の原子チェックです。単調増加 fencing token と PostgreSQL の楽観ロック条件更新をつなげて説明しましょう。",
+            opening: "挨拶は省きます。履歴書に Redis 分散ロックで決済書き込みを保護したとありますね。クライアントが 15 秒の GC STW でロック失効後に遅延書き込みを送った場合、古い上書きをどう防ぎますか？",
+            clarify_btn: "【無料確認】ピーク書込 TPS と PostgreSQL への version 列追加の可否を教えていただけますか？",
+            clarify_user: "設計の前に前提を確認させてください。ピーク書込 TPS と、PostgreSQL テーブルに version 列を追加可能か教えていただけますか？",
+            clarify_reply: "良い確認です。ピーク 3,000 TPS・強整合性必須、version 列の追加は許可します。ラウンド消費ゼロ（1/8 のまま）で具体案をどうぞ。",
+            step1_answer_btn: "ロック側から単調増加 fencing token を発行し、PostgreSQL の条件付き UPDATE で古いトークンを拒否",
+            step1_answer_user: "リースごとに単調増加する fencing token を発行し、PostgreSQL 側で `WHERE id = :id AND fence_token < :tok` の原子更新を行って遅延書き込みをストレージ層で弾きます。",
+            step2_prompt: "ストレージ層の整合は通りました。障害シナリオへ移行します。本番 RAG API のエラー率 0% のまま P99 だけ 1.1s から 6.4s へ急騰しました。最初の 5 分でどう切り分け止血しますか？",
+            step2_choices: [
+              {
+                label: "検索・リランク・LLM TTFT の各スパン分位を切り分け、キュー滞留を確認しつつキャッシュ縮退で止血",
+                response_label: "切り分けが的確です。最終ラウンド「逆質問」へ移ります。チームのアーキテクチャや課題について質問はありますか？",
+              },
+              {
+                label: "正直に未知を申告：GPU リランクのバッチ調整経験はないが、まず検索/TTFT 別の計測からボトルネックを特定",
+                response_label: "知ったかぶりをせず誠実に申告した点は高評価（honest_unknown 記録）。最終「逆質問」をどうぞ。",
+              },
+            ],
+            reverse_btn: "逆質問：本番 Agent の回帰評価とレイテンシ制御で今一番難しい課題は何ですか？",
+            reverse_user: "現在、本番マルチステップ Agent の回帰評価と p95 レイテンシ制御で最も難しい技術課題は何でしょうか？",
+            wrap_up: "本質を突いた質問です。まさにツール連鎖の決定論的回帰テストとコスト最適化が最大の焦点です。続けて Una の最終評価を提示します。",
+            debrief: {
+              title: "UNA · HIRING COMMITTEE 最終評価（HARD 圧迫面）",
+              verdict: "HIRE · 84 / 100",
+              rubric: [
+                { k: "技術深度", v: "22 / 25" },
+                { k: "設計比較", v: "20 / 25" },
+                { k: "構成力", v: "21 / 25" },
+                { k: "誠実耐性", v: "21 / 25" },
+              ],
+              body: "回答前に TPS とスキーマ制約を確認した点は非常に高いエンジニアリング素養です。fencing token による原子ガードも的確で、逆質問にも実務視点が表れています。",
+              code: "UPDATE ledger_orders\nSET status = :next_status, fence_token = :tok\nWHERE id = :order_id AND fence_token < :tok;\n-- affected_rows == 0 で期限切れリースの遅延書込を拒否",
+              weakness: "レプリカ遅延下でのキャッシュ無効化境界を定量的に補強すること。",
+            },
+          },
+          easy: {
+            interviewer_label: "UNA · 誘導技術面接 Tech Lead（3 段階ヒントラダー）",
+            hint_label: "UNA · 自動ヒントラダー（Level 2/3 · ラウンド消費 0）",
+            hint_text: "Level 2 キーワード：基幹決済と重い分析クエリを「バルクヘッド隔離」で別プール化し、短い取得タイムアウトで早期失敗させましょう。",
+            opening: "まずは肩慣らしに実務寄りの話題から。急激なアクセス増で PostgreSQL 接続プールが枯渇した際、`max_connections` を増やす以外に DB をどう守れますか？",
+            clarify_btn: "【無料確認】重い分析クエリと基幹の決済処理は同じ接続プールを共有していますか？",
+            clarify_user: "前提確認ですが、重い分析クエリと基幹の決済書き込みは同じ接続プールを共有していますか？",
+            clarify_reply: "鋭い確認ですね！はい、現在は全 API が 50 接続の単一プールを共有しています。ラウンドは 1/8 のまま進めますね。",
+            step1_answer_btn: "リードレプリカ追加以外に詰まってしまった — Una の Level 1 ヒントを起動",
+            step1_answer_user: "リードレプリカ追加以外で、プール内部の対策が少し詰まってしまいました……",
+            step2_prompt: "大丈夫です。Level 1 ヒント：10 秒かかる分析 SQL が接続を握ると、後続の 5ms 正常リクエストが連鎖待機します。「プール隔離」と「待機タイムアウト上限」の観点で組み立ててみましょう。",
+            step2_choices: [
+              {
+                label: "基幹用と分析用で接続プールを隔離（バルクヘッド）し、取得タイムアウト 80ms の早期失敗と wait_queue 監視を導入",
+                response_label: "ヒントを的確に吸収して構造化できました！最終「逆質問」へ移ります。チームの技術や運用で聞きたいことはありますか？",
+              },
+              {
+                label: "PgBouncer の transaction pooling と statement_timeout=2s を入れ、暴走クエリによる枯渇を根本防止",
+                response_label: "非常に実戦的な打ち手です！最終「逆質問」をどうぞ。",
+              },
+            ],
+            reverse_btn: "逆質問：新メンバー向けのオンコール手順書とポストモーテム運用はどのように回していますか？",
+            reverse_user: "新メンバーが立ち上がる際、オンコール Runbook やポストモーテムはどのように運用されていますか？",
+            wrap_up: "最初はシャドウ当番から始め、全アラートに即応 Runbook を紐づけています。それでは最終振り返りレポートをお渡しします。",
+            debrief: {
+              title: "UNA · 誘導面接 最終振り返りレポート（EASY 誘導面）",
+              verdict: "LEAN HIRE · 独立 78% / 吸収 92%",
+              rubric: [
+                { k: "技術深度", v: "19 / 25" },
+                { k: "設計比較", v: "20 / 25" },
+                { k: "構成力", v: "21 / 25" },
+                { k: "吸収力", v: "23 / 25" },
+              ],
+              body: "独立達成度 78%・誘導吸収度 92%。プール共有の前提確認が的確で、Level 1 ヒントから即座にバルクヘッド隔離とタイムアウト保護を導けました。",
+              code: "# PgBouncer + アプリ側プール保護\npool_mode = transaction\nstatement_timeout = 2000ms\nacquire_timeout = 80ms   # 連鎖待機を防ぎ早期失敗",
+              weakness: "ヒントなしで接続プール隔離容量とタイムアウト閾値を自力導出する練習。",
+            },
+          },
+        },
+      },
       cat_pool: [
         {
           source: "GitHub 3–80★ 珍リポジトリ (esolang)",
@@ -968,6 +1259,13 @@ python bot.py`,
   let debateStep = 0;
   let debateFinished = false;
   let debateBalance = 34;
+  let interviewMode = "hard";
+  let interviewStage = 0; // 0: PROJECT, 1: SCENARIO, 2: REVERSE_QA, 3: DEBRIEF
+  let interviewRound = 1;
+  let interviewClarifyUsed = 0;
+  let interviewHintUsed = false;
+  let interviewFinished = false;
+  let interviewLogItems = [];
   let diaryView = "eva-peeks-una";
   let toastTimer = null;
 
@@ -1326,6 +1624,175 @@ python bot.py`,
   }
 
   /* ========================================================================
+     4b. V2 Dual-Mode Technical Interview Simulator (/interview)
+     ======================================================================== */
+  function resetInterview(mode = interviewMode) {
+    interviewMode = mode === "easy" ? "easy" : "hard";
+    const iv = t().interview;
+    const m = iv.modes[interviewMode];
+    interviewStage = 0;
+    interviewRound = 1;
+    interviewClarifyUsed = 0;
+    interviewHintUsed = false;
+    interviewFinished = false;
+    interviewLogItems = [{ type: "interviewer", text: m.opening }];
+    renderInterview();
+  }
+
+  function renderInterview() {
+    const iv = t().interview;
+    const m = iv.modes[interviewMode];
+    const isEasy = interviewMode === "easy";
+
+    $$("[data-iv-mode]").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.ivMode === interviewMode);
+    });
+
+    const roundBadge = $("#ivRoundBadge");
+    if (roundBadge) {
+      if (interviewFinished) {
+        roundBadge.textContent = iv.debrief_badge;
+      } else if (interviewClarifyUsed > 0 && interviewStage === 0) {
+        roundBadge.textContent = iv.clarify_tpl.replace("{c}", String(interviewClarifyUsed));
+      } else {
+        roundBadge.textContent = iv.round_tpl.replace("{r}", String(interviewRound));
+      }
+    }
+
+    const hintBtn = $("#btnIvHint");
+    const stopBtn = $("#btnIvStop");
+    if (hintBtn) hintBtn.disabled = interviewFinished || interviewHintUsed || interviewStage >= 2;
+    if (stopBtn) stopBtn.disabled = interviewFinished;
+
+    const stagesEl = $("#ivStages");
+    if (stagesEl) {
+      stagesEl.classList.toggle("is-easy", isEasy);
+      stagesEl.innerHTML = iv.stages
+        .map((label, idx) => {
+          const cls = idx < interviewStage ? "is-done" : idx === interviewStage ? "is-active" : "";
+          const parts = label.split(" ");
+          const num = parts[0];
+          const text = parts.slice(1).join(" ");
+          return `<div class="iv-stage-step ${cls}"><span class="iv-stage-num">${escapeHtml(num)}</span><span>${escapeHtml(text)}</span></div>`;
+        })
+        .join("");
+    }
+
+    const piiEl = $("#ivPiiBar");
+    if (piiEl) {
+      piiEl.innerHTML = `<span>${escapeHtml(iv.pii_prefix)}</span>${iv.pii_chips
+        .map((c, idx) => `<span class="pii-chip ${idx >= 2 ? "is-safe" : ""}">${escapeHtml(c)}</span>`)
+        .join("")}`;
+    }
+
+    const logEl = $("#ivLog");
+    if (logEl) {
+      logEl.innerHTML = interviewLogItems
+        .map((entry) => {
+          if (entry.type === "interviewer") {
+            const cls = isEasy ? "bubble-una" : "bubble-eva";
+            return `<div class="bubble ${cls}"><span class="bubble-label">${escapeHtml(m.interviewer_label)}</span><div>${escapeHtml(entry.text)}</div></div>`;
+          }
+          if (entry.type === "hint") {
+            return `<div class="bubble bubble-hint"><span class="bubble-label">${escapeHtml(m.hint_label)}</span><div>${escapeHtml(entry.text)}</div></div>`;
+          }
+          if (entry.type === "user" || entry.type === "clarify") {
+            const lbl = entry.type === "clarify" ? iv.clarify_label : iv.user_label;
+            return `<div class="bubble bubble-user"><span class="bubble-label">${escapeHtml(lbl)}</span><div>${escapeHtml(entry.text)}</div></div>`;
+          }
+          const d = entry.debrief;
+          return `
+            <div class="verdict-card">
+              <div class="verdict-head">
+                <span class="verdict-title">${escapeHtml(d.title)}</span>
+                <span class="score-pill">${escapeHtml(d.verdict)}</span>
+              </div>
+              <div class="iv-rubric-grid">
+                ${d.rubric.map((r) => `<div class="iv-rubric-item"><span>${escapeHtml(r.k)}</span><strong>${escapeHtml(r.v)}</strong></div>`).join("")}
+              </div>
+              <p class="verdict-body">${escapeHtml(d.body)}</p>
+              <pre class="iv-code-block"><code>${escapeHtml(d.code)}</code></pre>
+              <div class="insight-box"><strong>${escapeHtml(iv.vault_footer)}</strong> — ${escapeHtml(d.weakness)}</div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    const actionsEl = $("#ivActions");
+    if (actionsEl) {
+      if (interviewFinished) {
+        actionsEl.innerHTML = `<button type="button" class="rebuttal-btn" id="btnReplayIv">${escapeHtml(iv.replay_btn)}</button>`;
+        const rep = $("#btnReplayIv");
+        if (rep) rep.addEventListener("click", () => resetInterview(interviewMode));
+      } else if (interviewStage === 0) {
+        const btns = [];
+        if (interviewClarifyUsed === 0) {
+          btns.push(`<button type="button" class="rebuttal-btn" data-iv-act="clarify">${escapeHtml(m.clarify_btn)}</button>`);
+        }
+        btns.push(`<button type="button" class="rebuttal-btn" data-iv-act="step1">${escapeHtml(m.step1_answer_btn)}</button>`);
+        actionsEl.innerHTML = btns.join("");
+      } else if (interviewStage === 1) {
+        actionsEl.innerHTML = m.step2_choices
+          .map((ch, idx) => `<button type="button" class="rebuttal-btn" data-iv-act="step2" data-iv-idx="${idx}">${escapeHtml(ch.label)}</button>`)
+          .join("");
+      } else if (interviewStage === 2) {
+        actionsEl.innerHTML = `<button type="button" class="rebuttal-btn" data-iv-act="reverse">${escapeHtml(m.reverse_btn)}</button>`;
+      }
+
+      actionsEl.querySelectorAll("[data-iv-act]").forEach((btn) => {
+        btn.addEventListener("click", () => handleInterviewAction(btn.dataset.ivAct, Number(btn.dataset.ivIdx || 0)));
+      });
+    }
+  }
+
+  function handleInterviewAction(act, idx = 0) {
+    if (interviewFinished) return;
+    const m = t().interview.modes[interviewMode];
+    if (act === "clarify") {
+      interviewClarifyUsed = 1;
+      interviewLogItems.push({ type: "clarify", text: m.clarify_user });
+      interviewLogItems.push({ type: "interviewer", text: m.clarify_reply });
+    } else if (act === "step1") {
+      interviewLogItems.push({ type: "user", text: m.step1_answer_user });
+      interviewLogItems.push({ type: "interviewer", text: m.step2_prompt });
+      interviewStage = 1;
+      interviewRound = 5;
+    } else if (act === "step2") {
+      const choice = m.step2_choices[idx] || m.step2_choices[0];
+      interviewLogItems.push({ type: "user", text: choice.label });
+      interviewLogItems.push({ type: "interviewer", text: choice.response_label });
+      interviewStage = 2;
+      interviewRound = 8;
+    } else if (act === "reverse") {
+      interviewLogItems.push({ type: "user", text: m.reverse_user });
+      interviewLogItems.push({ type: "interviewer", text: m.wrap_up });
+      interviewLogItems.push({ type: "debrief", debrief: m.debrief });
+      interviewStage = 3;
+      interviewFinished = true;
+    }
+    renderInterview();
+  }
+
+  function triggerInterviewHint() {
+    if (interviewFinished || interviewHintUsed || interviewStage >= 2) return;
+    const m = t().interview.modes[interviewMode];
+    interviewHintUsed = true;
+    interviewLogItems.push({ type: "hint", text: m.hint_text });
+    renderInterview();
+  }
+
+  function stopInterviewEarly() {
+    if (interviewFinished) return;
+    const m = t().interview.modes[interviewMode];
+    interviewLogItems.push({ type: "user", text: "/stop" });
+    interviewLogItems.push({ type: "debrief", debrief: m.debrief });
+    interviewStage = 3;
+    interviewFinished = true;
+    renderInterview();
+  }
+
+  /* ========================================================================
      5. 3-Round Echo-Chamber Duel + Live Logic Balance Scale + Scanline Verdict
      ======================================================================== */
   function updateLogicScale(scoreOverride = null) {
@@ -1521,7 +1988,7 @@ python bot.py`,
     grid.innerHTML = t()
       .commands.map(
         (c, idx) => `
-        <article class="cmd-card edge-panel ${c.hero ? "is-hero-cmd" : ""}" data-edge="${idx === 0 ? "eva" : idx === 1 ? "una" : "neutral"}">
+        <article class="cmd-card edge-panel ${c.hero ? "is-hero-cmd" : ""}" data-edge="${idx === 0 ? "gold" : idx === 1 ? "eva" : idx === 2 ? "una" : "neutral"}">
           <div class="cmd-top">
             <code class="cmd-code">${escapeHtml(c.cmd)}</code>
             <span class="cmd-badge">${escapeHtml(c.badge)}</span>
@@ -1552,6 +2019,7 @@ python bot.py`,
     });
 
     renderCatDeck();
+    resetInterview(interviewMode);
     resetDebate(debateTopicIndex);
     renderDiary();
     renderCommands();
@@ -1630,6 +2098,15 @@ python bot.py`,
       btnForage.addEventListener("click", () => advanceCatDeck(1));
     }
 
+    // Dual-Mode Interview Simulator controls
+    $$("[data-iv-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => resetInterview(btn.dataset.ivMode));
+    });
+    const btnIvHint = $("#btnIvHint");
+    if (btnIvHint) btnIvHint.addEventListener("click", triggerInterviewHint);
+    const btnIvStop = $("#btnIvStop");
+    if (btnIvStop) btnIvStop.addEventListener("click", stopInterviewEarly);
+
     // Debate /stop
     const btnStop = $("#btnDebateStop");
     if (btnStop) btnStop.addEventListener("click", stopDebateEarly);
@@ -1663,10 +2140,18 @@ python bot.py`,
         const text = ($("#deployCode") || {}).textContent || "";
         try {
           await navigator.clipboard.writeText(text);
-          showToast(t().copied_toast);
         } catch {
-          showToast(t().copied_toast);
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); } catch {}
+          document.body.removeChild(ta);
         }
+        showToast(t().copied_toast);
       });
     }
   }

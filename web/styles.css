@@ -1393,6 +1393,154 @@ html[lang="ja"] .manifesto-quote {
 }
 .bubble-user .bubble-label { color: var(--gold-soft); }
 
+.bubble-una {
+  background: #0B1118;
+  border: 1px solid rgba(14, 165, 233, 0.36);
+  border-left: 2px solid var(--una);
+  color: #FAFAFA;
+}
+.bubble-una .bubble-label { color: var(--una-bright); }
+
+.bubble-hint {
+  background: #12100B;
+  border: 1px dashed rgba(212, 175, 55, 0.48);
+  border-left: 2px solid var(--gold);
+  color: #F4E7B6;
+}
+.bubble-hint .bubble-label { color: var(--gold-soft); }
+
+/* Tab 2: Dual-Mode Technical Interviewer (/interview) */
+.iv-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.iv-mode-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.btn-iv-hint {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--gold-soft);
+  background: rgba(212, 175, 55, 0.12);
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.btn-iv-hint:hover { background: var(--gold); color: #09090B; }
+.btn-iv-hint:disabled { opacity: 0.38; cursor: not-allowed; }
+
+.iv-stage-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.iv-stage-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: var(--radius-xs);
+  background: #0B0B0E;
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  letter-spacing: 0.05em;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+.iv-stage-step.is-done {
+  color: var(--ink-soft);
+  border-color: rgba(255, 255, 255, 0.20);
+}
+.iv-stage-step.is-active {
+  color: #FAFAFA;
+  background: #131319;
+  border-color: var(--eva);
+}
+.iv-stage-bar.is-easy .iv-stage-step.is-active {
+  border-color: var(--una);
+}
+.iv-stage-num {
+  color: var(--gold-soft);
+  font-weight: 700;
+}
+
+.iv-pii-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-xs);
+  background: #0B0B0E;
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+.pii-chip {
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  background: rgba(212, 175, 55, 0.12);
+  border: 1px solid rgba(212, 175, 55, 0.36);
+  color: var(--gold-soft);
+  font-weight: 700;
+}
+.pii-chip.is-safe {
+  background: rgba(14, 165, 233, 0.10);
+  border-color: rgba(14, 165, 233, 0.34);
+  color: var(--ice);
+}
+
+.iv-rubric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 14px;
+}
+.iv-rubric-item {
+  padding: 8px 10px;
+  border-radius: var(--radius-xs);
+  background: #09090B;
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+.iv-rubric-item span {
+  display: block;
+  color: var(--ink-muted);
+  margin-bottom: 3px;
+}
+.iv-rubric-item strong {
+  color: #FAFAFA;
+  font-size: 0.86rem;
+}
+
+.iv-code-block {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-xs);
+  background: #07080B;
+  border: 1px solid var(--line-strong);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.62;
+  color: var(--ice);
+  overflow-x: auto;
+}
+
 /* Una Cobalt Optical Scanline Verdict Card */
 .verdict-card {
   position: relative;
@@ -1610,11 +1758,11 @@ html[lang="ja"] .manifesto-quote {
 }
 
 /* ==========================================================================
-   Section 4: 8 Commands & Slim-Core Strip (Precision Hairline Grid)
+   Section 4: 9 Commands & 7-Module Slim-Core Strip (Precision Hairline Grid)
    ========================================================================== */
 .cmd-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   margin-bottom: 22px;
 }
@@ -1625,10 +1773,13 @@ html[lang="ja"] .manifesto-quote {
   transition: transform 0.2s var(--ease), border-color 0.2s ease;
 }
 .cmd-card:hover { transform: translateY(-2px); border-color: var(--line-strong); }
-.cmd-card.is-hero-cmd {
-  border-left: 2px solid var(--eva);
+.cmd-card.is-hero-cmd:nth-child(1) {
+  border-left: 2px solid var(--gold);
 }
 .cmd-card.is-hero-cmd:nth-child(2) {
+  border-left: 2px solid var(--eva);
+}
+.cmd-card.is-hero-cmd:nth-child(3) {
   border-left: 2px solid var(--una);
 }
 
@@ -1688,26 +1839,29 @@ html[lang="ja"] .manifesto-quote {
 
 .module-pills {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 10px;
 }
 .mod-pill {
-  padding: 12px;
+  padding: 12px 10px;
   border-radius: var(--radius-xs);
   background: #0B0B0E;
   border: 1px solid var(--line);
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 .mod-pill code {
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 700;
   color: #FAFAFA;
+  overflow-wrap: anywhere;
 }
-.mod-pill span { font-size: 0.74rem; color: var(--ink-muted); }
+.mod-pill span { font-size: 0.72rem; color: var(--ink-muted); }
 .mod-core { border-color: rgba(212, 175, 55, 0.36); }
+.mod-interview { border-color: rgba(14, 165, 233, 0.44); }
 .mod-wild { border-color: rgba(225, 29, 72, 0.42); }
 
 /* ==========================================================================
@@ -1871,12 +2025,15 @@ html[lang="ja"] .manifesto-quote {
   .dim-copy { padding: 34px 28px 34px 36px; }
   .hero-control-bar { justify-content: center; }
   .cmd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .module-pills { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .module-pills { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .module-pills .mod-pill:last-child { grid-column: span 2; }
+  .iv-rubric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 820px) {
   .main-nav { display: none; }
   .souls-grid, .diary-grid, .debate-actions { grid-template-columns: 1fr; }
+  .iv-stage-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .manifesto-telemetry { grid-template-columns: 1fr; gap: 24px; padding-top: 24px; }
   .tele-col { padding: 0; }
   .tele-col + .tele-col { border-left: 0; border-top: 1px solid var(--line); padding-top: 22px; }
@@ -1884,20 +2041,20 @@ html[lang="ja"] .manifesto-quote {
   .manifesto-band { padding: 60px 0; }
   .bubble-user { margin-left: 12px; }
 
-  /* Mobile Reality Curtain: Top 360px exact grid row aligns Eva & Una eye-to-eye */
+  /* Mobile Reality Curtain: Shared grid cell sizes to max(Eva, Una) so copy never collides with portrait */
   .curtain-stage {
+    display: grid;
     height: auto;
     min-height: 610px;
   }
   .dim-layer {
+    grid-area: 1 / 1;
     position: relative;
     display: grid;
     grid-template-columns: 1fr;
-    grid-template-rows: 360px minmax(250px, auto);
+    grid-template-rows: 360px minmax(250px, 1fr);
   }
   .dim-eva {
-    position: absolute;
-    inset: 0;
     clip-path: none;
     -webkit-clip-path: none;
     background: transparent;
@@ -1916,6 +2073,7 @@ html[lang="ja"] .manifesto-quote {
   }
   .dim-copy {
     grid-row: 2;
+    justify-content: flex-start;
     padding: 24px 20px 26px;
   }
   .dim-eva .dim-copy {
@@ -1965,7 +2123,10 @@ html[lang="ja"] .manifesto-quote {
   .cat-action-group { width: 100%; }
   .logic-scale-labels { flex-wrap: wrap; font-size: 0.62rem; }
   .cmd-grid { grid-template-columns: 1fr; }
+  .slim-strip { padding: 16px; }
   .module-pills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .module-pills .mod-pill:last-child { grid-column: 1 / -1; }
+  .mod-pill code { font-size: 0.71rem; }
   .deploy-pre { padding-right: 0; padding-top: 44px; font-size: 0.78rem; }
   .star-strip { padding: 16px; }
   .btn-star-quiet { width: 100%; justify-content: center; }
