@@ -104,6 +104,27 @@ class TestMemoryRAG(unittest.TestCase):
             self.assertIsNotNone(deleted)
             self.assertEqual(store.count_memories("u1"), 1)
 
+            # P1-9a: 短碎片命中子串去重时，绝不能截断覆写更完整的老记忆，也不降级原有分类
+            rich_text = "特意提醒：对花生和海鲜严重过敏，外出聚餐一定要提前告知服务员"
+            r_rich = store.save_memory("u1", rich_text, importance=5, category="特意叮嘱", tags=["过敏"], pinned=True)
+            r_short = store.save_memory("u1", "对花生和海鲜严重过敏", importance=3, category="其他", tags=["海鲜"])
+            self.assertEqual(r_short["status"], "updated")
+            self.assertEqual(r_short["id"], r_rich["id"])
+            self.assertEqual(r_short["content"], rich_text)
+            self.assertEqual(r_short["category"], "特意叮嘱")
+
+            # P1-9b: 小库（仅 1 条记忆）下 FTS5 BM25 IDF 截断为 1e-6 时，strict_gate 仍能准确命中精确单关键词
+            small_store = MemoryRAGStore(Path(td) / "small.db", bot_name="Una", user_nickname="测试者")
+            small_store.save_memory("u2", "周末准备升级家里的 PostgreSQL 集群版本", importance=4, category="目标与计划", tags=["数据库"])
+            small_hits = small_store.search_memories("u2", "PostgreSQL", limit=3, strict_gate=True)
+            self.assertEqual(len(small_hits), 1)
+
+            # P1-9c: 旧库缺失 memories_fts 行时，重启初始化自动回填恢复检索
+            with small_store._connect() as conn:
+                conn.execute("DELETE FROM memories_fts")
+            reopened = MemoryRAGStore(Path(td) / "small.db", bot_name="Una", user_nickname="测试者")
+            self.assertEqual(len(reopened.search_memories("u2", "PostgreSQL", limit=3, strict_gate=True)), 1)
+
 
 class TestNewsAndDeals(unittest.TestCase):
     def test_parse_rss_atom_and_on_demand_deals(self):

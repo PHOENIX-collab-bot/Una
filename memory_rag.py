@@ -179,6 +179,25 @@ class MemoryRAGStore:
                     """
                 )
                 self.fts_enabled = True
+                mem_cnt = int(conn.execute("SELECT COUNT(*) FROM memories").fetchone()[0])
+                fts_cnt = int(conn.execute("SELECT COUNT(*) FROM memories_fts").fetchone()[0])
+                if mem_cnt > 0 and fts_cnt != mem_cnt:
+                    conn.execute("DELETE FROM memories_fts")
+                    for r in conn.execute("SELECT id, user_id, content, tags, feeling, category FROM memories").fetchall():
+                        try:
+                            raw_t = json.loads(r["tags"] or "[]")
+                            row_tags = [str(x) for x in raw_t] if isinstance(raw_t, list) else []
+                        except Exception:
+                            row_tags = []
+                        self._sync_fts(
+                            conn,
+                            int(r["id"]),
+                            str(r["user_id"]),
+                            str(r["content"] or ""),
+                            row_tags,
+                            str(r["feeling"] or ""),
+                            str(r["category"] or "其他"),
+                        )
             except sqlite3.OperationalError:
                 self.fts_enabled = False
 
@@ -310,11 +329,12 @@ class MemoryRAGStore:
 
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT id, content, importance, feeling, tags, pinned, source FROM memories "
+                "SELECT id, content, importance, category, feeling, tags, pinned, source FROM memories "
                 "WHERE user_id = ? ORDER BY updated_at DESC LIMIT 300",
                 (user_id,),
             ).fetchall()
             matched = None
+            matched_norm_old = ""
             new_is_internal = source in INTERNAL_SOURCES
             for r in rows:
                 old_src = str(r["source"] or "autonomous")
@@ -330,6 +350,7 @@ class MemoryRAGStore:
                     difflib.SequenceMatcher(None, norm_new, norm_old).ratio() >= 0.82
                 ):
                     matched = r
+                    matched_norm_old = norm_old
                     break
 
             if matched is not None:
@@ -338,10 +359,22 @@ class MemoryRAGStore:
                 merged_pin = 1 if (matched["pinned"] or pinned) else 0
                 try:
                     old_tags = json.loads(matched["tags"] or "[]")
+                    if not isinstance(old_tags, list):
+                        old_tags = []
                 except Exception:
                     old_tags = []
                 merged_tags = clean_tags(old_tags + tag_list)
                 merged_feeling = feeling or (matched["feeling"] or "")
+                # 短碎片不覆写更完整的老记忆正文；保留更强分类（如“特意叮嘱”或非“其他”）
+                if len(norm_new) < len(matched_norm_old) and norm_new in matched_norm_old:
+                    merged_content = str(matched["content"])
+                else:
+                    merged_content = content
+                old_cat = str(matched["category"] or "其他")
+                if (category == "其他" and old_cat != "其他") or (old_cat == "特意叮嘱" and not pinned):
+                    merged_category = old_cat
+                else:
+                    merged_category = category
                 conn.execute(
                     """
                     UPDATE memories
@@ -350,9 +383,9 @@ class MemoryRAGStore:
                     WHERE id = ?
                     """,
                     (
-                        content,
+                        merged_content,
                         merged_imp,
-                        category,
+                        merged_category,
                         merged_feeling,
                         json.dumps(merged_tags, ensure_ascii=False),
                         merged_pin,
@@ -360,13 +393,13 @@ class MemoryRAGStore:
                         mem_id,
                     ),
                 )
-                self._sync_fts(conn, mem_id, user_id, content, merged_tags, merged_feeling, category)
+                self._sync_fts(conn, mem_id, user_id, merged_content, merged_tags, merged_feeling, merged_category)
                 return {
                     "status": "updated",
                     "id": mem_id,
                     "importance": merged_imp,
-                    "category": category,
-                    "content": content,
+                    "category": merged_category,
+                    "content": merged_content,
                     "feeling": merged_feeling,
                     "tags": merged_tags,
                     "pinned": bool(merged_pin),
@@ -592,7 +625,13 @@ class MemoryRAGStore:
 
         now_ts = int(time.time())
         candidates: list[tuple[dict, float]] = []
+        total_docs = 0
         with self._connect() as conn:
+            row_cnt = conn.execute(
+                f"SELECT COUNT(*) AS cnt FROM memories WHERE user_id = ?{excl_plain}",
+                [user_id, *excl_vals],
+            ).fetchone()
+            total_docs = int(row_cnt["cnt"]) if row_cnt else 0
             if self.fts_enabled:
                 safe_terms = [t for t in (re.sub(r"[^a-z0-9\u4e00-\u9fff]", "", x) for x in q_tokens) if t]
                 if safe_terms:
@@ -636,7 +675,11 @@ class MemoryRAGStore:
             score, matched, tag_hits = self._score_candidate(item, query_lower, q_tokens, bm25_rel, now_ts)
             if strict_gate:
                 raw_core = f"{item['content']} {' '.join(item['tags'])}".lower()
-                direct_hit = matched == 1 and bm25_rel >= 0.45 and any(len(t) >= 2 and t in raw_core for t in q_tokens)
+                exact_2 = any(len(t) >= 2 and t in raw_core for t in q_tokens)
+                exact_3 = any(len(t) >= 3 and t in raw_core for t in q_tokens)
+                # 兼容小库/高频词（DF >= N/2 时 SQLite FTS5 IDF 被截断为 1e-6 -> bm25_rel==0.1）
+                idf_clamped_exact = (total_docs <= 8 and exact_2) or (bm25_rel <= 0.11 and exact_3)
+                direct_hit = matched == 1 and ((bm25_rel >= 0.45 and exact_2) or idf_clamped_exact)
                 if not (tag_hits >= 1 or matched >= 2 or direct_hit):
                     continue
             item["score"] = round(score, 2)
