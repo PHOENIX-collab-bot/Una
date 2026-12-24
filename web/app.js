@@ -1263,6 +1263,7 @@ python bot.py`,
   let interviewStage = 0; // 0: PROJECT, 1: SCENARIO, 2: REVERSE_QA, 3: DEBRIEF
   let interviewRound = 1;
   let interviewClarifyUsed = 0;
+  let diaryRevealed = { "eva-peeks-una": false, "una-peeks-eva": false };
   let interviewHintUsed = false;
   let interviewFinished = false;
   let interviewLogItems = [];
@@ -1628,15 +1629,48 @@ python bot.py`,
      ======================================================================== */
   function resetInterview(mode = interviewMode) {
     interviewMode = mode === "easy" ? "easy" : "hard";
-    const iv = t().interview;
-    const m = iv.modes[interviewMode];
     interviewStage = 0;
     interviewRound = 1;
     interviewClarifyUsed = 0;
     interviewHintUsed = false;
     interviewFinished = false;
-    interviewLogItems = [{ type: "interviewer", text: m.opening }];
+    interviewLogItems = [{ kind: "opening" }];
     renderInterview();
+  }
+
+  function resolveInterviewEntry(entry, m) {
+    switch (entry.kind) {
+      case "opening":
+        return { type: "interviewer", text: m.opening };
+      case "clarify_user":
+        return { type: "clarify", text: m.clarify_user };
+      case "clarify_reply":
+        return { type: "interviewer", text: m.clarify_reply };
+      case "step1_user":
+        return { type: "user", text: m.step1_answer_user };
+      case "step2_prompt":
+        return { type: "interviewer", text: m.step2_prompt };
+      case "step2_user": {
+        const ch = m.step2_choices[entry.idx] || m.step2_choices[0];
+        return { type: "user", text: ch.label };
+      }
+      case "step2_reply": {
+        const ch = m.step2_choices[entry.idx] || m.step2_choices[0];
+        return { type: "interviewer", text: ch.response_label };
+      }
+      case "reverse_user":
+        return { type: "user", text: m.reverse_user };
+      case "wrap_up":
+        return { type: "interviewer", text: m.wrap_up };
+      case "hint":
+        return { type: "hint", text: m.hint_text };
+      case "stop_user":
+        return { type: "user", text: "/stop" };
+      case "debrief":
+        return { type: "debrief", debrief: m.debrief };
+      default:
+        return { type: "interviewer", text: m.opening };
+    }
   }
 
   function renderInterview() {
@@ -1688,7 +1722,8 @@ python bot.py`,
     const logEl = $("#ivLog");
     if (logEl) {
       logEl.innerHTML = interviewLogItems
-        .map((entry) => {
+        .map((rawEntry) => {
+          const entry = resolveInterviewEntry(rawEntry, m);
           if (entry.type === "interviewer") {
             const cls = isEasy ? "bubble-una" : "bubble-eva";
             return `<div class="bubble ${cls}"><span class="bubble-label">${escapeHtml(m.interviewer_label)}</span><div>${escapeHtml(entry.text)}</div></div>`;
@@ -1748,26 +1783,24 @@ python bot.py`,
 
   function handleInterviewAction(act, idx = 0) {
     if (interviewFinished) return;
-    const m = t().interview.modes[interviewMode];
     if (act === "clarify") {
       interviewClarifyUsed = 1;
-      interviewLogItems.push({ type: "clarify", text: m.clarify_user });
-      interviewLogItems.push({ type: "interviewer", text: m.clarify_reply });
+      interviewLogItems.push({ kind: "clarify_user" });
+      interviewLogItems.push({ kind: "clarify_reply" });
     } else if (act === "step1") {
-      interviewLogItems.push({ type: "user", text: m.step1_answer_user });
-      interviewLogItems.push({ type: "interviewer", text: m.step2_prompt });
+      interviewLogItems.push({ kind: "step1_user" });
+      interviewLogItems.push({ kind: "step2_prompt" });
       interviewStage = 1;
       interviewRound = 5;
     } else if (act === "step2") {
-      const choice = m.step2_choices[idx] || m.step2_choices[0];
-      interviewLogItems.push({ type: "user", text: choice.label });
-      interviewLogItems.push({ type: "interviewer", text: choice.response_label });
+      interviewLogItems.push({ kind: "step2_user", idx });
+      interviewLogItems.push({ kind: "step2_reply", idx });
       interviewStage = 2;
       interviewRound = 8;
     } else if (act === "reverse") {
-      interviewLogItems.push({ type: "user", text: m.reverse_user });
-      interviewLogItems.push({ type: "interviewer", text: m.wrap_up });
-      interviewLogItems.push({ type: "debrief", debrief: m.debrief });
+      interviewLogItems.push({ kind: "reverse_user" });
+      interviewLogItems.push({ kind: "wrap_up" });
+      interviewLogItems.push({ kind: "debrief" });
       interviewStage = 3;
       interviewFinished = true;
     }
@@ -1776,17 +1809,15 @@ python bot.py`,
 
   function triggerInterviewHint() {
     if (interviewFinished || interviewHintUsed || interviewStage >= 2) return;
-    const m = t().interview.modes[interviewMode];
     interviewHintUsed = true;
-    interviewLogItems.push({ type: "hint", text: m.hint_text });
+    interviewLogItems.push({ kind: "hint" });
     renderInterview();
   }
 
   function stopInterviewEarly() {
     if (interviewFinished) return;
-    const m = t().interview.modes[interviewMode];
-    interviewLogItems.push({ type: "user", text: "/stop" });
-    interviewLogItems.push({ type: "debrief", debrief: m.debrief });
+    interviewLogItems.push({ kind: "stop_user" });
+    interviewLogItems.push({ kind: "debrief" });
     interviewStage = 3;
     interviewFinished = true;
     renderInterview();
@@ -1822,12 +1853,36 @@ python bot.py`,
   function resetDebate(topicIdx = debateTopicIndex) {
     const pack = t();
     debateTopicIndex = topicIdx % pack.debates.length;
-    const scenario = pack.debates[debateTopicIndex];
     debateStep = 0;
     debateFinished = false;
     debateBalance = 34;
-    debateLogItems = [{ type: "eva", text: scenario.opening }];
+    debateLogItems = [{ kind: "opening" }];
     renderDebate();
+  }
+
+  function resolveDebateEntry(entry, scenario) {
+    switch (entry.kind) {
+      case "opening":
+        return { type: "eva", text: scenario.opening };
+      case "choice_user": {
+        const ch = (scenario.rounds[entry.step] || scenario.rounds[0]).choices[entry.idx];
+        return { type: "user", text: ch ? ch.label : "" };
+      }
+      case "choice_eva": {
+        const ch = (scenario.rounds[entry.step] || scenario.rounds[0]).choices[entry.idx];
+        return { type: "eva", text: ch ? ch.eva : "" };
+      }
+      case "choice_verdict": {
+        const ch = (scenario.rounds[entry.step] || scenario.rounds[0]).choices[entry.idx];
+        return { type: "verdict", verdict: ch ? ch.verdict : scenario.earlyVerdict };
+      }
+      case "stop_user":
+        return { type: "user", text: "/stop" };
+      case "early_verdict":
+        return { type: "verdict", verdict: scenario.earlyVerdict };
+      default:
+        return { type: "eva", text: scenario.opening };
+    }
   }
 
   function renderDebate() {
@@ -1858,11 +1913,12 @@ python bot.py`,
     }
     if (stopBtn) stopBtn.disabled = debateFinished;
 
-    const lastVerdict = debateLogItems.find((e) => e.type === "verdict");
+    const resolvedLog = debateLogItems.map((e) => resolveDebateEntry(e, scenario));
+    const lastVerdict = resolvedLog.find((e) => e.type === "verdict");
     updateLogicScale(lastVerdict ? lastVerdict.verdict.score : null);
 
     if (logEl) {
-      logEl.innerHTML = debateLogItems
+      logEl.innerHTML = resolvedLog
         .map((entry) => {
           if (entry.type === "eva") {
             return `<div class="bubble bubble-eva"><span class="bubble-label">${escapeHtml(pack.eva_label)}</span><div>${escapeHtml(entry.text)}</div></div>`;
@@ -1910,14 +1966,15 @@ python bot.py`,
   function handleDebateChoice(choiceIdx) {
     if (debateFinished) return;
     const scenario = t().debates[debateTopicIndex];
-    const choice = scenario.rounds[debateStep].choices[choiceIdx];
+    const step = debateStep;
+    const choice = scenario.rounds[step].choices[choiceIdx];
     debateBalance = choice.balance || debateBalance;
-    debateLogItems.push({ type: "user", text: choice.label });
+    debateLogItems.push({ kind: "choice_user", step, idx: choiceIdx });
     if (choice.verdict) {
-      debateLogItems.push({ type: "verdict", verdict: choice.verdict });
+      debateLogItems.push({ kind: "choice_verdict", step, idx: choiceIdx });
       debateFinished = true;
     } else {
-      debateLogItems.push({ type: "eva", text: choice.eva });
+      debateLogItems.push({ kind: "choice_eva", step, idx: choiceIdx });
       debateStep += 1;
     }
     renderDebate();
@@ -1925,9 +1982,8 @@ python bot.py`,
 
   function stopDebateEarly() {
     if (debateFinished) return;
-    const scenario = t().debates[debateTopicIndex];
-    debateLogItems.push({ type: "user", text: "/stop" });
-    debateLogItems.push({ type: "verdict", verdict: scenario.earlyVerdict });
+    debateLogItems.push({ kind: "stop_user" });
+    debateLogItems.push({ kind: "early_verdict" });
     debateFinished = true;
     renderDebate();
   }
@@ -1938,13 +1994,14 @@ python bot.py`,
   function renderDiary() {
     const pack = t();
     const data = pack.diary_views[diaryView] || pack.diary_views["eva-peeks-una"];
+    const isRevealed = Boolean(diaryRevealed[diaryView]);
     const grid = $("#diaryGrid");
     if (!grid) return;
     grid.innerHTML = `
       <div class="diary-pane pane-vault">
         <span class="pane-kicker">${escapeHtml(data.vault_kicker)}</span>
         <div class="vault-record">${escapeHtml(data.record)}</div>
-        <div class="darkroom-strip" id="darkroomStrip" role="button" tabindex="0" aria-label="${escapeHtml(pack.darkroom_prompt)}">
+        <div class="darkroom-strip ${isRevealed ? "is-revealed" : ""}" id="darkroomStrip" role="button" tabindex="0" aria-pressed="${isRevealed ? "true" : "false"}" aria-label="${escapeHtml(pack.darkroom_prompt)}">
           <div class="darkroom-veil">
             <span>${escapeHtml(pack.darkroom_prompt)}</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -1971,7 +2028,11 @@ python bot.py`,
       strip.addEventListener("pointerleave", () => {
         strip.classList.remove("is-probing");
       });
-      const toggleReveal = () => strip.classList.toggle("is-revealed");
+      const toggleReveal = () => {
+        const next = strip.classList.toggle("is-revealed");
+        diaryRevealed[diaryView] = next;
+        strip.setAttribute("aria-pressed", next ? "true" : "false");
+      };
       strip.addEventListener("click", toggleReveal);
       strip.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -2019,8 +2080,16 @@ python bot.py`,
     });
 
     renderCatDeck();
-    resetInterview(interviewMode);
-    resetDebate(debateTopicIndex);
+    if (interviewLogItems.length === 0) {
+      resetInterview(interviewMode);
+    } else {
+      renderInterview();
+    }
+    if (debateLogItems.length === 0) {
+      resetDebate(debateTopicIndex);
+    } else {
+      renderDebate();
+    }
     renderDiary();
     renderCommands();
   }
