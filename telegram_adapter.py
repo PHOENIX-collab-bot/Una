@@ -532,7 +532,10 @@ class TelegramBotAdapter:
 
         uid = f"tg:{sender_int}"
         fwd_ctx = extract_forwarded_context(msg)
-        full_text = f"{fwd_ctx}\n{raw_text}".strip() if fwd_ctx else raw_text
+        if fwd_ctx:
+            full_text = f"{raw_text}\n{fwd_ctx}".strip() if raw_text.startswith("/") else f"{fwd_ctx}\n{raw_text}".strip()
+        else:
+            full_text = raw_text
         has_media = self._has_any_media(msg)
         in_interview = self._agent_in_interview(uid)
 
@@ -561,26 +564,25 @@ class TelegramBotAdapter:
             task.add_done_callback(self._inflight.discard)
             return
 
-        # 收到指令或附件时，按智能冲刷规则处理防抖缓冲（/stop /hint 保留草稿不吞字，/next /clear 丢弃）
+        # 收到指令或附件时，按智能冲刷规则处理防抖缓冲：
+        # - /stop /hint 保留草稿到 flushed_draft
+        # - 任意其他 /斜杠指令绝不把草稿拼在命令前，避免破坏命令识别
+        # - 非命令（如语音/文档）可正常拼接草稿
         buffered = self._pop_pending_debounce(sender_int)
         flushed_draft = ""
         if buffered:
             low_raw = (raw_text or "").strip().lower()
             cmd_head = low_raw.split()[0] if low_raw.startswith("/") else ""
-            is_discard = (
-                cmd_head in ("/next", "/clear")
-                or is_interview_next_text(raw_text)
-                or low_raw.startswith(("/interview reset", "/interview wipe"))
-            )
-            if not is_discard:
-                if (
-                    cmd_head in ("/stop", "/hint")
-                    or is_interview_stop_text(raw_text)
-                    or is_interview_hint_text(raw_text)
-                ):
-                    flushed_draft = buffered
-                else:
-                    full_text = f"{buffered}\n{full_text}".strip() if full_text else buffered
+            if (
+                cmd_head in ("/stop", "/hint")
+                or is_interview_stop_text(raw_text)
+                or is_interview_hint_text(raw_text)
+            ):
+                flushed_draft = buffered
+            elif cmd_head or is_interview_next_text(raw_text):
+                pass
+            else:
+                full_text = f"{buffered}\n{full_text}".strip() if full_text else buffered
 
         await self._dispatch_to_agent(
             sender_int,

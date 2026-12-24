@@ -568,6 +568,36 @@ class TestTelegramAdapter(unittest.TestCase):
             doc_tuple = multiparts[0][2]["document"]
             self.assertTrue(doc_tuple[0].startswith("interview_report_") and doc_tuple[0].endswith(".md"))
 
+            # P1-1: 防抖窗口内发送其他斜杠命令（如 /debate /status /interview clear）绝不能被草稿吞噬；
+            # 带内嵌 text_link 的斜杠命令也必须保持 "/" 开头
+            in_iv = True
+            dummy_agent.handle_message.reset_mock()
+            dummy_agent.handle_message.side_effect = None
+            dummy_agent.handle_message.return_value = "cmd_ok"
+            await adapter.handle_update({"message": {"chat": {"id": 42, "type": "private"}, "from": {"id": 42}, "text": "写一半的回答草稿"}})
+            await adapter.handle_update({"message": {"chat": {"id": 42, "type": "private"}, "from": {"id": 42}, "text": "/debate"}})
+            self.assertEqual(dummy_agent.handle_message.await_args.args[1], "/debate")
+
+            dummy_agent.handle_message.reset_mock()
+            await adapter.handle_update({"message": {"chat": {"id": 42, "type": "private"}, "from": {"id": 42}, "text": "另一段草稿"}})
+            await adapter.handle_update({"message": {"chat": {"id": 42, "type": "private"}, "from": {"id": 42}, "text": "/interview  clear"}})
+            self.assertEqual(dummy_agent.handle_message.await_args.args[1], "/interview  clear")
+
+            dummy_agent.handle_message.reset_mock()
+            await adapter.handle_update(
+                {
+                    "message": {
+                        "chat": {"id": 42, "type": "private"},
+                        "from": {"id": 42},
+                        "text": "/interview jd 高级后端岗位",
+                        "entities": [{"type": "text_link", "offset": 14, "length": 6, "url": "https://example.com/jd"}],
+                    }
+                }
+            )
+            linked_cmd = dummy_agent.handle_message.await_args.args[1]
+            self.assertTrue(linked_cmd.startswith("/interview jd"))
+            self.assertIn("https://example.com/jd", linked_cmd)
+
         asyncio.run(_run())
 
 
