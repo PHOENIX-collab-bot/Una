@@ -15,6 +15,7 @@ Una × Eva runs as a single lightweight Python process and supports three operat
 | `TELEGRAM_BOT_TOKEN` | Telegram mode | From `@BotFather` (`/newbot`; run `/setjoingroups` → `Disable`) |
 | `TELEGRAM_ALLOWED_USER_IDS` | Telegram mode | Comma-separated numeric user IDs; leave empty on first boot, DM `/id` to obtain yours, then fill & restart |
 | `QQ_APPID` / `QQ_SECRET` | QQ mode | From QQ Open Platform (`https://q.qq.com/`) |
+| `QQ_ALLOWED_OPENIDS` / `QQ_OWNER_OPENID` | Optional (QQ) | Restrict QQ C2C access to specific `openid`s and explicitly bind dual-soul cross-vault diary peeking |
 | `TAVILY_API_KEY` | Optional | Recommended free key (`https://tavily.com`) for live search & `/debate` counter-evidence |
 | `EVA_NEWS_TIME` | Optional | Daily AI briefing time in Beijing `HH:MM` (default `08:00`; set `off` to disable) |
 | `EVA_CAT_ENABLED` | Optional | Stray Cyber-Cat random daytime drops on Telegram (`true`/`false`, default `true`) |

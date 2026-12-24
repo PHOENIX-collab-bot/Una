@@ -2,25 +2,28 @@
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.2.0] - 2026-12-24
 
 ### Added
 - **V2 Dual-Mode Technical Interviewer (`interview_mode.py`, Telegram-exclusive)**:
-  - Dual-track `/interview` engine supporting **Hard Mode (`/interview hard`, Eva)** for senior pressure grilling and **Easy Mode (`/interview easy`, Una)** with a 3-level progressive Hint Ladder.
+  - Dual-track `/interview` engine supporting **Hard Mode (`/interview hard`, Eva)** for senior pressure grilling and **Easy Mode (`/interview easy`, Una)** with a full 3-level progressive Hint Ladder (`L1 -> L2 -> L3`).
   - Pre-LLM local PII scrubbing (`[PHONE REDACTED]`, `[EMAIL REDACTED]`, `[ID REDACTED]`, `[WECHAT REDACTED]`) preserving up to `4,000` chars of technical details across `.pdf` (`pypdf`), `.docx` (stdlib XML), `.md`, `.txt`, text paste, URLs, and Telegram voice oral answers (no resume image OCR).
   - Real multi-turn 4-stage flow (`Resume & Project` → `Scenario & Design` → `Candidate Reverse Q&A` → `Una Hiring Bar Debrief`), free clarification turns (max 2, zero rounds burned), `/hint` sideline whisper, `/next` manual stage jump, and `/stop` instant debrief.
-  - Strict SQLite memory isolation via `INTERNAL_SOURCES` (`interview_weakness` never leaks into everyday chat, `/memory`, or `peek_sister_diary`) plus `/clear` session & weakness wipe and mutual exclusion with `/debate`.
+  - Strict SQLite memory isolation via `INTERNAL_SOURCES` (`interview_weakness` never leaks into everyday chat, `/memory`, `forget_memory`, or `peek_sister_diary`) plus `/interview wipe`, `/clear`, and mutual exclusion with `/debate`.
 - **Telegram Rendering & 9-Command Menu (`telegram_adapter.py`)**:
   - Startup menu upgraded to 9 native commands (`/news`, `/deals`, `/cat`, `/debate`, `/interview`, `/memory`, `/clear`, `/status`, `/help`) plus on-demand `/hint`, `/next`, `/stop`, `/id`.
-  - Targeted HTML `<pre><code>` / `<b>` / `<i>` formatting for interview responses with automatic plain-text fallback on Telegram `400` entity errors, automatic `.md` report file export when `> 3,800` chars, and lock-free `3.5s` multi-message debounce during active interviews.
+  - Fence-aware HTML `<pre><code>` / `<b>` formatting with automatic plain-text fallback on Telegram `400` entity errors, automatic `.md` report attachment when `> 3,800` chars, non-native Telegram `.mp3`/`.m4a` audio transcoding via `decode_audio_to_wav_sync`, and round-versioned `3.5s` interview debounce.
+- **Optional QQ Access & Owner Pairing Controls (`bot.py`, `core.py`)**:
+  - Added `QQ_ALLOWED_OPENIDS` and `QQ_OWNER_OPENID` to prevent cross-user sister-vault leakage or poisoning across QQ and Telegram.
 - **4-in-1 Showcase Website & Full Doc Sync (`web/`, `README.md`, `README.zh-CN.md`, `docs/`)**:
-  - Upgraded the Haute-Couture Carbon Obsidian showcase (`web/`) with an interactive **Dual-Mode Technical Interview Simulator (`/interview`)**, symmetrical `3×3` 9-command grid, 7-module architecture strip, clipboard fallback, and EN / 中文 / 日本語 sync.
+  - Upgraded the Haute-Couture Carbon Obsidian showcase (`web/`) with an interactive **Dual-Mode Technical Interview Simulator (`/interview`)**, symmetrical `3×3` 9-command grid, 7-module architecture strip, language-preserving interactive state, and full EN / 中文 / 日本語 sync.
   - Synced all GitHub Markdown docs, issue templates, `pyproject.toml`, and `docs/assets/architecture.svg` to the 7-module / 9-command architecture.
 
-### Fixed
-- Aligned `telegram_adapter.py` HTML chunk split threshold to `LONG_REPORT_THRESHOLD` (`3800`) with a recursion-safe subdivision guard for 4096-char Telegram limits.
-- Added no-tools empty-response retry fallback in `core.py` when a model emits DSML-only output, and cleanly guided photo uploads inside `/interview` toward `.pdf`/`.docx`/`.md`/`.txt`/text/URL with zero LLM cost.
-- Fixed mobile Hero Reality Curtain vertical grid spacing and 7th-module full-row span on narrow mobile screens in `web/styles.css`.
+### Fixed (24-Item Multi-Angle Adversarial Audit)
+- **Security & Isolation**: Hardened SSRF checks with async DNS resolution, `ip.is_global`, non-canonical IP blocking, and per-hop redirect validation (`safe_stream_download_bytes`); enforced `INTERNAL_SOURCES` isolation in `delete_memory`/`forget_by_query`; added precision PII scrubbing protecting technical terms (`WeChat MiniProgram`, `wxPython`, `git@github.com`) while catching `+86`/hyphenated variants; redacted secrets in logs & silenced `httpx` INFO URLs.
+- **Concurrency & State Integrity**: Switched `/interview` and `/debate` to atomic post-LLM state commits with strict non-`bool` JSON type guards; serialized per-user media ingress and added round-versioned debounce checks; stopped debounce & embedded links from hijacking slash commands; added per-user locking, strict daytime/evening time windows, and failed-push rollback to `scheduler_loop`; protected saved resumes/JDs from failed-document caption overwrites and debate collisions.
+- **Parsing, Memory & Resilience**: Fixed nested/truncated DSML tag stripping; capped `.docx` ZIP stream extraction (5MB), SILK/ffmpeg audio decompression, and HTTP reads while offloading document parsing to worker threads; fixed QQ zero-URL bare-domain compliance and guarded `post_c2c_message`; unblocked EASY-mode Level-3 Hint Ladder; added SQLite FTS5 auto-backfill, non-destructive substring dedup, and small-store BM25 clamping; hardened empty LLM `choices`, tool-call errors, 3-tier interview JSON parsing, RSS/Atom XHTML parsing, corrupt JSON backup, and monotonic per-kind `ApiSafetyGuard`.
+- **Deployment & Frontend Polish**: Fixed `bot.py` local `DATA_DIR` default, `install.sh` `ensurepip`/toolchain/same-dir/swap edge cases, Docker `tzdata`/`ffmpeg`/`init: true`/`SIGTERM` drain & release bundle `pyproject.toml`; preserved active `/interview`/`/debate`/darkroom state across frontend language switches, fixed mobile Reality Curtain scroll hijacking, Cyber-Cat drag lag, darkroom clipping, locked-slider keyboard focus, and `/cat` i18n.
 
 ## [2.1.0] - 2026-12-13
 
