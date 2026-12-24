@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700;800&family=Noto+Sans+SC:wght@400;500;700;800&family=Playfair+Display:ital,wght@0,600;1,600;1,700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261219" />
+  <link rel="stylesheet" href="styles.css?v=20261224" />
 </head>
 <body>
   <a class="skip-link" href="#main-content" data-i18n="skip_link">Skip to content</a>
@@ -361,8 +361,8 @@
           <div class="theater-panel is-active" id="panel-cat" role="tabpanel" aria-labelledby="tab-cat">
             <div class="cat-controls">
               <div class="cat-voice-switch" role="group" aria-label="Forager soul selector">
-                <button type="button" class="mini-pill is-active" data-cat-soul="eva">Eva (Telegram · Bare URLs)</button>
-                <button type="button" class="mini-pill" data-cat-soul="una">Una (QQ · Zero URLs)</button>
+                <button type="button" class="mini-pill is-active" data-cat-soul="eva" data-i18n="cat_voice_eva">Eva (Telegram · Bare URLs)</button>
+                <button type="button" class="mini-pill" data-cat-soul="una" data-i18n="cat_voice_una">Una (QQ · Zero URLs)</button>
               </div>
               <div class="cat-action-group">
                 <span class="deck-gesture-hint" data-i18n="deck_hint">Drag &amp; flick card left / right</span>
@@ -378,10 +378,10 @@
             </div>
 
             <div class="cat-sources-bar">
-              <span class="source-chip">Wikipedia EN/ZH Random</span>
-              <span class="source-chip">GitHub 3–80★ Oddities</span>
-              <span class="source-chip">ArXiv Offbeat Papers</span>
-              <span class="source-chip">Show HN 3–120 pts</span>
+              <span class="source-chip" data-i18n="cat_src_1">Wikipedia EN/ZH Random</span>
+              <span class="source-chip" data-i18n="cat_src_2">GitHub 3–80★ Oddities</span>
+              <span class="source-chip" data-i18n="cat_src_3">ArXiv Offbeat Papers</span>
+              <span class="source-chip" data-i18n="cat_src_4">Show HN 3–120 pts</span>
               <span class="source-chip chip-gold" id="catDrawCount">Draw #1 · 150-item dedup</span>
             </div>
           </div>
@@ -513,11 +513,11 @@
 
         <div class="deploy-box edge-panel" data-edge="neutral">
           <div class="deploy-tabs" role="tablist" aria-label="Deployment methods">
-            <button type="button" class="deploy-tab is-active" role="tab" aria-selected="true" data-deploy="systemd">Linux systemd</button>
-            <button type="button" class="deploy-tab" role="tab" aria-selected="false" data-deploy="docker">Docker Compose</button>
-            <button type="button" class="deploy-tab" role="tab" aria-selected="false" data-deploy="local">Local Python</button>
+            <button type="button" class="deploy-tab is-active" role="tab" aria-selected="true" aria-controls="deployPanel" data-deploy="systemd">Linux systemd</button>
+            <button type="button" class="deploy-tab" role="tab" aria-selected="false" aria-controls="deployPanel" data-deploy="docker">Docker Compose</button>
+            <button type="button" class="deploy-tab" role="tab" aria-selected="false" aria-controls="deployPanel" data-deploy="local">Local Python</button>
           </div>
-          <div class="deploy-code-wrap">
+          <div class="deploy-code-wrap" id="deployPanel" role="tabpanel">
             <pre class="deploy-pre"><code id="deployCode">git clone https://github.com/PHOENIX-collab-bot/Una.git
 cd Una
 sudo bash install.sh
@@ -567,6 +567,6 @@ sudo systemctl restart studybot</code></pre>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=20261219"></script>
+  <script src="app.js?v=20261224"></script>
 </body>
 </html>

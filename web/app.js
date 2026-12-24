@@ -94,6 +94,12 @@ python bot.py`,
       flick_stamp: "NEXT CURIO →",
       flick_stamp_left: "← NEXT CURIO",
       cat_btn: "Flick Next Curio (/cat)",
+      cat_voice_eva: "Eva (Telegram · Bare URLs)",
+      cat_voice_una: "Una (QQ · Zero URLs)",
+      cat_src_1: "Wikipedia EN/ZH Random",
+      cat_src_2: "GitHub 3–80★ Oddities",
+      cat_src_3: "ArXiv Offbeat Papers",
+      cat_src_4: "Show HN 3–120 pts",
       debate_stop: "/stop · Verdict Now",
       scale_eva: "EVA COUNTER-PRESSURE",
       scale_user: "YOUR DEFENSE CLARITY",
@@ -503,6 +509,12 @@ python bot.py`,
       flick_stamp: "下一张奇珍 →",
       flick_stamp_left: "← 下一张奇珍",
       cat_btn: "甩出下一张 (/cat)",
+      cat_voice_eva: "Eva（Telegram · 附原始裸链）",
+      cat_voice_una: "Una（QQ · 严格零外链）",
+      cat_src_1: "Wikipedia 中/英随机词条",
+      cat_src_2: "GitHub 3–80★ 怪仓库",
+      cat_src_3: "ArXiv 跨界冷门论文",
+      cat_src_4: "Show HN 3–120 分小众作",
       debate_stop: "/stop · 提前终审",
       scale_eva: "EVA 毒舌压制力",
       scale_user: "你的论证清晰度",
@@ -912,6 +924,12 @@ python bot.py`,
       flick_stamp: "次の珍品 →",
       flick_stamp_left: "← 次の珍品",
       cat_btn: "次のカードを引く (/cat)",
+      cat_voice_eva: "Eva（Telegram · URL 付き）",
+      cat_voice_una: "Una（QQ · URL 非出力）",
+      cat_src_1: "Wikipedia ランダム記事",
+      cat_src_2: "GitHub 3–80★ 珍リポ",
+      cat_src_3: "ArXiv 異色論文",
+      cat_src_4: "Show HN 3–120 pts",
       debate_stop: "/stop · 今すぐ審判",
       scale_eva: "EVA の反証圧力",
       scale_user: "あなたの論証強度",
@@ -1457,7 +1475,12 @@ python bot.py`,
     }
 
     function setLocked(locked) {
-      if (stage) stage.classList.toggle("is-locked", Boolean(locked));
+      const isLocked = Boolean(locked);
+      if (stage) stage.classList.toggle("is-locked", isLocked);
+      if (vernier) {
+        vernier.tabIndex = isLocked ? -1 : 0;
+        vernier.setAttribute("aria-hidden", isLocked ? "true" : "false");
+      }
     }
 
     return { init, setTarget, setLocked, defaultRest };
@@ -2168,6 +2191,7 @@ python bot.py`,
         setSoul(card.dataset.cardSoul, { x: e.clientX, y: e.clientY });
       });
       card.addEventListener("keydown", (e) => {
+        if (e.target !== card) return;
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           const rect = card.getBoundingClientRect();

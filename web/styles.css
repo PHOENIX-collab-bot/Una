@@ -1153,6 +1153,7 @@ html[lang="ja"] .manifesto-quote {
 .cat-deck-card[data-stack-pos="2"] {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   pointer-events: none;
 }
 .cat-deck-card[data-stack-pos="1"] {
@@ -1691,11 +1692,11 @@ html[lang="ja"] .manifesto-quote {
   margin-bottom: 12px;
 }
 
-/* Darkroom Film Reveal Strip (Sweep cursor or tap to develop hidden inner note) */
+/* Darkroom Film Reveal Strip (Shared grid cell sizes to max(veil, secret) so narrow mobile never clips) */
 .darkroom-strip {
   position: relative;
+  display: grid;
   overflow: hidden;
-  padding: 13px 14px;
   margin-bottom: 14px;
   border-radius: var(--radius-xs);
   background: #070709;
@@ -1704,6 +1705,8 @@ html[lang="ja"] .manifesto-quote {
   min-height: 64px;
 }
 .darkroom-veil {
+  grid-area: 1 / 1;
+  padding: 13px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1715,8 +1718,7 @@ html[lang="ja"] .manifesto-quote {
   transition: opacity 0.2s ease;
 }
 .darkroom-secret {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;
   padding: 13px 14px;
   display: flex;
   align-items: center;
