@@ -890,6 +890,30 @@ class TestInterviewMode(unittest.TestCase):
         _, zip_err = interview_mode.extract_document_text(b"PK\x03\x04", "archive.zip", "application/zip")
         self.assertIn("暂不支持", zip_err)
 
+        # P1-5: 超限 .docx 与伪造 ZipInfo.file_size=10 的解压炸弹均必须被拦截（跨 Python 3.11/3.12/3.13 一致有效）
+        import hashlib
+
+        big_docx = self._make_sample_docx([hashlib.sha256(f"blk-{i}".encode()).hexdigest() for i in range(600)])
+        with patch.object(interview_mode, "MAX_DOC_XML_UNCOMPRESSED", 1024):
+            over_txt, over_err = interview_mode.extract_document_text(big_docx, "over.docx")
+        self.assertEqual(over_txt, "")
+        self.assertIn("过大", over_err)
+
+        orig_getinfo = zipfile.ZipFile.getinfo
+
+        def _spoofed_getinfo(zf_self, name):
+            info = orig_getinfo(zf_self, name)
+            info.file_size = 10  # 伪造中央目录头谎称只有 10 字节
+            return info
+
+        with (
+            patch.object(interview_mode, "MAX_DOC_XML_UNCOMPRESSED", 1024),
+            patch.object(zipfile.ZipFile, "getinfo", _spoofed_getinfo),
+        ):
+            bomb_txt, bomb_err = interview_mode.extract_document_text(big_docx, "bomb.docx")
+        self.assertEqual(bomb_txt, "")
+        self.assertTrue("过大" in bomb_err or "损坏" in bomb_err)
+
         # PDF：存在 pypdf 时正常提取；纯扫描件给出看图建议；缺依赖时优雅降级
         fake_pypdf = types.ModuleType("pypdf")
 

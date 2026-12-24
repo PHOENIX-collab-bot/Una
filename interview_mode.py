@@ -18,7 +18,7 @@ INTERVIEW_TTL_SECONDS = 45 * 60
 PENDING_UPLOAD_TTL_SECONDS = 5 * 60
 
 MAX_DOC_BYTES = 10 * 1024 * 1024
-MAX_DOC_XML_UNCOMPRESSED = 20 * 1024 * 1024
+MAX_DOC_XML_UNCOMPRESSED = 5 * 1024 * 1024
 MAX_DOC_TEXT_CHARS = 14000
 
 WEAKNESS_SOURCE = "interview_weakness"
@@ -196,7 +196,13 @@ def _extract_docx_text(data: bytes) -> tuple[str, str]:
             info = zf.getinfo("word/document.xml")
             if info.file_size > MAX_DOC_XML_UNCOMPRESSED:
                 return "", "这个 .docx 文档正文过大，请精简后再发。"
-            xml_bytes = zf.read("word/document.xml")
+            # 流式限额读取，严防伪造 ZipInfo.file_size 头的解压炸弹绕过内存上限
+            with zf.open("word/document.xml", "r") as xf:
+                xml_bytes = xf.read(MAX_DOC_XML_UNCOMPRESSED + 1)
+            if len(xml_bytes) > MAX_DOC_XML_UNCOMPRESSED:
+                return "", "这个 .docx 文档正文过大，请精简后再发。"
+            if b"<!DOCTYPE" in xml_bytes[:4096] or b"<!ENTITY" in xml_bytes[:4096]:
+                return "", "这个 .docx 包含不安全的 XML 实体声明，已拒绝解析。"
     except zipfile.BadZipFile:
         return "", "无法读取这个 .docx 文件（可能已损坏或实为旧版 .doc）。"
     except Exception as e:
@@ -262,10 +268,14 @@ def _extract_pdf_text(data: bytes) -> tuple[str, str]:
     try:
         reader = PdfReader(io.BytesIO(data))
         pages: list[str] = []
+        total_chars = 0
         for page in reader.pages[:20]:
             txt = (page.extract_text() or "").strip()
             if txt:
                 pages.append(txt)
+                total_chars += len(txt)
+                if total_chars >= MAX_DOC_TEXT_CHARS * 2:
+                    break
         cleaned = _clean_extracted_text("\n\n".join(pages))
     except Exception as e:
         return "", f"解析 .pdf 失败（可能加密或文件损坏）：{e}"
@@ -298,15 +308,16 @@ def extract_document_text(data: bytes, filename: str = "", mime_type: str = "") 
         return _extract_pdf_text(data)
 
     if ext in (".md", ".markdown", ".txt") or mime in ("text/plain", "text/markdown", "text/x-markdown"):
+        sample = data[: 256 * 1024]
         decoded = ""
         for enc in ("utf-8-sig", "utf-8", "gb18030"):
             try:
-                decoded = data.decode(enc)
+                decoded = sample.decode(enc)
                 break
             except UnicodeDecodeError:
                 continue
         if not decoded:
-            decoded = data.decode("utf-8", errors="replace")
+            decoded = sample.decode("utf-8", errors="replace")
         cleaned = _clean_extracted_text(decoded)
         return (cleaned, "") if cleaned else ("", "这个文本文档是空的。")
 

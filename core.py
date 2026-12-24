@@ -339,16 +339,20 @@ def decode_audio_to_wav_sync(raw_bytes: bytes, ext_hint: str = ".silk") -> bytes
                     pilk.decode(str(silk_path), str(pcm_path), rate=24000)
                 except TypeError:
                     pilk.decode(str(silk_path), str(pcm_path))
-                pcm_bytes = pcm_path.read_bytes()
-                if not pcm_bytes:
+                if not pcm_path.exists():
                     return None
+                pcm_size = pcm_path.stat().st_size
+                if pcm_size <= 0 or pcm_size > MAX_AUDIO_BYTES:
+                    return None
+                pcm_bytes = pcm_path.read_bytes()
                 with wave.open(str(wav_path), "wb") as wf:
                     wf.setnchannels(1)
                     wf.setsampwidth(2)
                     wf.setframerate(24000)
                     wf.writeframes(pcm_bytes)
-                wav_bytes = wav_path.read_bytes()
-                return wav_bytes if len(wav_bytes) <= MAX_AUDIO_BYTES else None
+                if not wav_path.exists() or wav_path.stat().st_size > MAX_AUDIO_BYTES:
+                    return None
+                return wav_path.read_bytes()
             except Exception as e:
                 print(f"[VOICE ERR] SILK 解码失败：{e}")
                 return None
@@ -360,14 +364,34 @@ def decode_audio_to_wav_sync(raw_bytes: bytes, ext_hint: str = ".silk") -> bytes
             in_path.write_bytes(raw_bytes)
             try:
                 subprocess.run(
-                    [ffmpeg_bin, "-y", "-i", str(in_path), "-ac", "1", "-ar", "16000", "-sample_fmt", "s16", str(wav_path)],
+                    [
+                        ffmpeg_bin,
+                        "-y",
+                        "-i",
+                        str(in_path),
+                        "-t",
+                        "180",
+                        "-ac",
+                        "1",
+                        "-ar",
+                        "16000",
+                        "-sample_fmt",
+                        "s16",
+                        "-fs",
+                        str(MAX_AUDIO_BYTES),
+                        str(wav_path),
+                    ],
                     check=True,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                     timeout=20,
                 )
-                wav_bytes = wav_path.read_bytes()
-                return wav_bytes if (wav_bytes and len(wav_bytes) <= MAX_AUDIO_BYTES) else None
+                if not wav_path.exists():
+                    return None
+                wav_size = wav_path.stat().st_size
+                if wav_size <= 0 or wav_size > MAX_AUDIO_BYTES:
+                    return None
+                return wav_path.read_bytes()
             except Exception as e:
                 print(f"[VOICE ERR] ffmpeg 转码失败：{e}")
     return None
@@ -463,9 +487,11 @@ async def _read_github_url(url: str) -> str | None:
     async with httpx.AsyncClient(timeout=20, follow_redirects=True, headers=headers) as client:
         if len(parts) >= 5 and parts[2] == "blob":
             raw_url = f"https://raw.githubusercontent.com/{owner}/{repo}/{parts[3]}/{'/'.join(parts[4:])}"
-            r = await client.get(raw_url)
-            if r.status_code == 200 and r.text.strip():
-                return f"【GitHub 文件】{owner}/{repo}\n\n{r.text[:6000]}"
+            raw_bytes = await stream_download_bytes(client, raw_url, max_bytes=1 * 1024 * 1024)
+            if raw_bytes:
+                raw_txt = raw_bytes.decode("utf-8", errors="replace").strip()
+                if raw_txt:
+                    return f"【GitHub 文件】{owner}/{repo}\n\n{raw_txt[:6000]}"
 
         meta_text, readme_text = "", ""
         try:
@@ -520,9 +546,12 @@ async def read_url(url: str, *, tavily_key: str = "") -> str:
     ua = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/126.0 Safari/537.36"}
     async with httpx.AsyncClient(timeout=22, follow_redirects=False, headers=ua) as client:
         try:
-            r = await client.get(f"https://r.jina.ai/{url}", follow_redirects=True)
-            if r.status_code == 200 and len(r.text.strip()) > 80:
-                return f"【网页正文】\n{r.text.strip()[:6500]}"
+            async with httpx.AsyncClient(timeout=22, follow_redirects=True, headers=ua) as jina_client:
+                jina_raw = await stream_download_bytes(jina_client, f"https://r.jina.ai/{url}", max_bytes=1 * 1024 * 1024)
+            if jina_raw:
+                jina_txt = jina_raw.decode("utf-8", errors="replace").strip()
+                if len(jina_txt) > 80:
+                    return f"【网页正文】\n{jina_txt[:6500]}"
         except Exception:
             pass
         try:
@@ -1057,7 +1086,7 @@ class SoulAgent:
             f"[发送了 {len(image_data_urls)} 张图片] {user_text}".strip()
             if image_data_urls
             else (f"[语音] {user_text}" if is_voice else user_text)
-        )
+        )[:1200]
         self._save_turn(user_id, stored_user, reply)
         return reply
 
@@ -1180,7 +1209,13 @@ class SoulAgent:
             doc_texts: list[tuple[str, str]] = []
             doc_errors: list[str] = []
             for fname, mime, raw_bytes in raw_docs:
-                extracted, err = extract_document_text(raw_bytes, fname, mime)
+                try:
+                    extracted, err = await asyncio.wait_for(
+                        asyncio.to_thread(extract_document_text, raw_bytes, fname, mime),
+                        timeout=20,
+                    )
+                except asyncio.TimeoutError:
+                    extracted, err = "", "文档解析超时（文件结构可能过于复杂），请精简后重发。"
                 if extracted:
                     doc_texts.append((fname or "document", extracted))
                 elif err:
