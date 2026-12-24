@@ -695,6 +695,14 @@ class SoulAgent:
     def is_in_interview(self, user_id: str) -> bool:
         return bool(self.is_eva and get_active_interview(self, user_id) is not None)
 
+    def get_interview_token(self, user_id: str) -> tuple[float, int] | None:
+        if not self.is_eva:
+            return None
+        sess = get_active_interview(self, user_id)
+        if not isinstance(sess, dict):
+            return None
+        return (float(sess.get("started_at") or 0.0), int(sess.get("round") or 1))
+
     def has_pending_interview_upload(self, user_id: str) -> bool:
         return bool(self.is_eva and get_pending_interview_upload(self, user_id))
 

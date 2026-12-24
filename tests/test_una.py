@@ -598,6 +598,46 @@ class TestTelegramAdapter(unittest.TestCase):
             self.assertTrue(linked_cmd.startswith("/interview jd"))
             self.assertIn("https://example.com/jd", linked_cmd)
 
+            # P1-2a: 慢语音 + 立即 /stop 必须严格按到达先后入锁保序（先处理语音，再执行 /stop）
+            order: list[str] = []
+
+            async def _slow_media(m: dict):
+                if m.get("voice"):
+                    await asyncio.sleep(0.05)
+                    return [], 0, ["这是慢速语音作答"], 0, [], 0
+                return [], 0, [], 0, [], 0
+
+            async def _track_handle(uid, txt, **kw):
+                order.append("voice" if kw.get("voice_transcripts") else txt)
+                return "ok"
+
+            adapter._extract_media = _slow_media  # type: ignore
+            dummy_agent.handle_message = AsyncMock(side_effect=_track_handle)
+            t_voice = asyncio.create_task(
+                adapter.handle_update(
+                    {"message": {"chat": {"id": 42, "type": "private"}, "from": {"id": 42}, "voice": {"file_id": "v1"}}}
+                )
+            )
+            await asyncio.sleep(0.005)
+            t_stop = asyncio.create_task(
+                adapter.handle_update(
+                    {"message": {"chat": {"id": 42, "type": "private"}, "from": {"id": 42}, "text": "/stop"}}
+                )
+            )
+            await asyncio.gather(t_voice, t_stop)
+            self.assertEqual(order, ["voice", "/stop"])
+
+            # P1-2b: 防抖轮次版本校验 — 在第 1 轮期间补发的追评，若轮次已推进到第 2 轮，不得误作为第 2 轮完整回答提交
+            cur_tok = {"val": (1000.0, 1)}
+            dummy_agent.get_interview_token = lambda uid: cur_tok["val"]
+            dummy_agent.handle_message = AsyncMock(return_value="should_not_run")
+            posts.clear()
+            await adapter.handle_update({"message": {"chat": {"id": 42, "type": "private"}, "from": {"id": 42}, "text": "补充 QPS 5000"}})
+            cur_tok["val"] = (1000.0, 2)
+            await asyncio.sleep(0.09)
+            dummy_agent.handle_message.assert_not_awaited()
+            self.assertTrue(any("已推进到第 2 轮" in p.get("text", "") for m, p in posts if m == "sendMessage"))
+
         asyncio.run(_run())
 
 

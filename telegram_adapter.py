@@ -207,6 +207,8 @@ class TelegramBotAdapter:
         self._inflight: set[asyncio.Task] = set()
         self._debounce_buf: dict[int, list[str]] = {}
         self._debounce_tasks: dict[int, asyncio.Task] = {}
+        self._debounce_meta: dict[int, tuple[float, int] | None] = {}
+        self._user_dispatch_locks: dict[int, asyncio.Lock] = {}
 
     def _redact(self, err: object) -> str:
         msg = str(err)
@@ -409,10 +411,27 @@ class TelegramBotAdapter:
 
         return image_urls, failed_images, voice_texts, failed_voices, documents, failed_docs
 
+    def _get_dispatch_lock(self, sender_int: int) -> asyncio.Lock:
+        lock = self._user_dispatch_locks.get(sender_int)
+        if lock is None:
+            lock = asyncio.Lock()
+            self._user_dispatch_locks[sender_int] = lock
+        return lock
+
+    def _agent_interview_token(self, uid: str) -> tuple[float, int] | None:
+        fn = getattr(self.agent, "get_interview_token", None)
+        if not callable(fn):
+            return None
+        try:
+            return fn(uid)
+        except Exception:
+            return None
+
     def _pop_pending_debounce(self, sender_int: int) -> str:
         task = self._debounce_tasks.pop(sender_int, None)
         if task is not None and not task.done():
             task.cancel()
+        self._debounce_meta.pop(sender_int, None)
         parts = self._debounce_buf.pop(sender_int, [])
         return "\n".join(p for p in parts if p).strip()
 
@@ -422,11 +441,19 @@ class TelegramBotAdapter:
         except asyncio.CancelledError:
             return
         self._debounce_tasks.pop(sender_int, None)
+        expected_token = self._debounce_meta.pop(sender_int, None)
         parts = self._debounce_buf.pop(sender_int, [])
         merged = "\n".join(p for p in parts if p).strip()
         if not merged:
             return
-        await self._dispatch_to_agent(sender_int, chat_int, merged, merged, msg=None)
+        await self._dispatch_to_agent(
+            sender_int,
+            chat_int,
+            merged,
+            merged,
+            msg=None,
+            expected_interview_token=expected_token,
+        )
 
     async def _dispatch_to_agent(
         self,
@@ -437,45 +464,63 @@ class TelegramBotAdapter:
         *,
         msg: dict | None,
         flushed_draft: str = "",
+        expected_interview_token: tuple[float, int] | None = None,
     ):
         uid = f"tg:{sender_int}"
-        was_interview = self._agent_in_interview(uid)
-        use_html = bool(was_interview or (raw_text or "").strip().lower().startswith("/interview"))
+        async with self._get_dispatch_lock(sender_int):
+            if expected_interview_token is not None:
+                current_token = self._agent_interview_token(uid)
+                if current_token != expected_interview_token:
+                    if current_token is None:
+                        notice = "（你刚才在上一轮收尾瞬间发出的补充已收到，但本场面试刚刚结束交卷，未把该补充误送进日常闲聊。如需继续聊请直接发新消息或重新 /interview。）"
+                    else:
+                        notice = (
+                            f"（上一轮已推进到第 {current_token[1]} 轮，你刚才的补充未自动当成新题完整答案提交，"
+                            "避免误判。请看过当前新题后再继续作答。）"
+                        )
+                    try:
+                        await self._send_reply_smart(chat_int, notice, use_html=False)
+                    except Exception as e:
+                        print(f"[TG SEND ERR] {self._redact(e)}")
+                    return
 
-        stop_typing = asyncio.Event()
-        typing_task = asyncio.create_task(self._keep_typing(chat_int, stop_typing))
-        try:
-            if msg is not None:
-                img_urls, failed_imgs, voice_texts, failed_voices, docs, failed_docs = await self._extract_media(msg)
-            else:
-                img_urls, failed_imgs, voice_texts, failed_voices, docs, failed_docs = [], 0, [], 0, [], 0
+            was_interview = self._agent_in_interview(uid)
+            use_html = bool(was_interview or (raw_text or "").strip().lower().startswith("/interview"))
 
-            extra_kw = {"flushed_draft": flushed_draft} if flushed_draft else {}
-            reply = await self.agent.handle_message(
-                uid,
-                full_text,
-                image_data_urls=img_urls,
-                failed_images=failed_imgs,
-                voice_transcripts=voice_texts,
-                failed_voices=failed_voices,
-                documents=docs,
-                failed_documents=failed_docs,
-                **extra_kw,
-            )
-            if self._agent_in_interview(uid) or reply.startswith(
-                ("【简历已入档", "【目标 JD 已入档", "【技术面试助手", "【面试档案")
-            ):
-                use_html = True
-        except Exception as e:
-            use_html = False
-            if e.__class__.__name__ == "ApiGuardBlocked":
-                reply = f"啧，触发防空转安全阀了（{e}），歇两分钟再发。"
-            else:
-                print(f"[TG CHAT ERR] {type(e).__name__}: {self._redact(e)}")
-                reply = f"接口刚遇到临时异常（{type(e).__name__}），稍后再试。"
-        finally:
-            stop_typing.set()
-            typing_task.cancel()
+            stop_typing = asyncio.Event()
+            typing_task = asyncio.create_task(self._keep_typing(chat_int, stop_typing))
+            try:
+                if msg is not None:
+                    img_urls, failed_imgs, voice_texts, failed_voices, docs, failed_docs = await self._extract_media(msg)
+                else:
+                    img_urls, failed_imgs, voice_texts, failed_voices, docs, failed_docs = [], 0, [], 0, [], 0
+
+                extra_kw = {"flushed_draft": flushed_draft} if flushed_draft else {}
+                reply = await self.agent.handle_message(
+                    uid,
+                    full_text,
+                    image_data_urls=img_urls,
+                    failed_images=failed_imgs,
+                    voice_transcripts=voice_texts,
+                    failed_voices=failed_voices,
+                    documents=docs,
+                    failed_documents=failed_docs,
+                    **extra_kw,
+                )
+                if self._agent_in_interview(uid) or reply.startswith(
+                    ("【简历已入档", "【目标 JD 已入档", "【技术面试助手", "【面试档案")
+                ):
+                    use_html = True
+            except Exception as e:
+                use_html = False
+                if e.__class__.__name__ == "ApiGuardBlocked":
+                    reply = f"啧，触发防空转安全阀了（{e}），歇两分钟再发。"
+                else:
+                    print(f"[TG CHAT ERR] {type(e).__name__}: {self._redact(e)}")
+                    reply = f"接口刚遇到临时异常（{type(e).__name__}），稍后再试。"
+            finally:
+                stop_typing.set()
+                typing_task.cancel()
 
         try:
             await self._send_reply_smart(chat_int, reply, use_html=use_html)
@@ -555,6 +600,7 @@ class TelegramBotAdapter:
             and not is_ctrl_phrase
         ):
             self._debounce_buf.setdefault(sender_int, []).append(full_text)
+            self._debounce_meta.setdefault(sender_int, self._agent_interview_token(uid))
             prev_task = self._debounce_tasks.pop(sender_int, None)
             if prev_task is not None and not prev_task.done():
                 prev_task.cancel()

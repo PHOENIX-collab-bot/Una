@@ -352,6 +352,21 @@ if botpy is not None:
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
             self._tg_task: asyncio.Task | None = None
+            self._ingress_locks: OrderedDict[str, asyncio.Lock] = OrderedDict()
+
+        def _get_ingress_lock(self, uid: str) -> asyncio.Lock:
+            lock = self._ingress_locks.get(uid)
+            if lock is None:
+                lock = asyncio.Lock()
+                self._ingress_locks[uid] = lock
+                while len(self._ingress_locks) > 256:
+                    oldest_k, oldest_v = next(iter(self._ingress_locks.items()))
+                    if oldest_v.locked():
+                        break
+                    self._ingress_locks.pop(oldest_k, None)
+            else:
+                self._ingress_locks.move_to_end(uid)
+            return lock
 
         async def on_ready(self):
             silk_mode = "pilk就绪" if pilk is not None else "仅WAV"
@@ -372,15 +387,16 @@ if botpy is not None:
                 while len(SEEN_MSG_IDS) > 500:
                     SEEN_MSG_IDS.popitem(last=False)
             try:
-                imgs, f_img, voices, f_voice = await extract_qq_media(message)
-                reply = await una_agent.handle_message(
-                    uid,
-                    message.content or "",
-                    image_data_urls=imgs,
-                    failed_images=f_img,
-                    voice_transcripts=voices,
-                    failed_voices=f_voice,
-                )
+                async with self._get_ingress_lock(uid):
+                    imgs, f_img, voices, f_voice = await extract_qq_media(message)
+                    reply = await una_agent.handle_message(
+                        uid,
+                        message.content or "",
+                        image_data_urls=imgs,
+                        failed_images=f_img,
+                        voice_transcripts=voices,
+                        failed_voices=f_voice,
+                    )
             except ApiGuardBlocked as e:
                 reply = f"{USER_NICKNAME}，{BOT_NAME}刚刚触发了防空转保护（{e}），稍等一会再聊好不好？"
             except Exception as e:
