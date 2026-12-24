@@ -1254,6 +1254,7 @@ python bot.py`,
   let catIndex = 0;
   let catDraws = 1;
   let isFlicking = false;
+  let flickTimer = null;
   let debateTopicIndex = 0;
   let debateLogItems = [];
   let debateStep = 0;
@@ -1572,6 +1573,7 @@ python bot.py`,
     if (isFlicking) return;
     const topCard = document.querySelector('.cat-deck-card[data-stack-pos="0"]');
     const commitNext = () => {
+      flickTimer = null;
       catIndex = (catIndex + 1) % t().cat_pool.length;
       catDraws += 1;
       isFlicking = false;
@@ -1585,7 +1587,8 @@ python bot.py`,
     topCard.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease";
     topCard.style.transform = `translate3d(${direction * 520}px, -28px, 0) rotateZ(${direction * 18}deg)`;
     topCard.style.opacity = "0";
-    setTimeout(commitNext, 230);
+    if (flickTimer !== null) clearTimeout(flickTimer);
+    flickTimer = setTimeout(commitNext, 230);
   }
 
   function bindTopCardDrag(card) {
@@ -1596,6 +1599,15 @@ python bot.py`,
     let active = false;
     const stamp = card.querySelector("#flickStamp");
 
+    const snapBack = () => {
+      if (!active) return;
+      active = false;
+      card.classList.remove("is-dragging");
+      card.style.transition = "transform 0.34s cubic-bezier(0.22, 1, 0.36, 1)";
+      card.style.transform = "translate3d(0, 0, 0)";
+      if (stamp) stamp.style.opacity = "0";
+    };
+
     card.addEventListener("pointerdown", (e) => {
       if (isFlicking || (e.pointerType === "mouse" && e.button !== 0)) return;
       active = true;
@@ -1603,6 +1615,7 @@ python bot.py`,
       startY = e.clientY;
       dx = 0;
       dy = 0;
+      card.style.transition = "";
       card.classList.add("is-dragging");
       if (card.setPointerCapture) {
         try { card.setPointerCapture(e.pointerId); } catch {}
@@ -1636,10 +1649,16 @@ python bot.py`,
     };
 
     card.addEventListener("pointerup", release);
-    card.addEventListener("pointercancel", release);
+    card.addEventListener("pointercancel", snapBack);
+    card.addEventListener("lostpointercapture", snapBack);
   }
 
   function renderCatDeck() {
+    if (flickTimer !== null) {
+      clearTimeout(flickTimer);
+      flickTimer = null;
+    }
+    isFlicking = false;
     const pack = t();
     const stage = $("#catStage");
     if (!stage) return;
