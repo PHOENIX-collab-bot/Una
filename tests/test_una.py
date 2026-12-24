@@ -141,12 +141,44 @@ class TestNewsAndDeals(unittest.TestCase):
         self.assertEqual(len(news_digest.parse_feed_xml(rss_xml, "test")), 2)
         self.assertEqual(news_digest.parse_feed_xml(atom_xml, "atom")[0]["link"], "https://example.com/c")
 
+        # P2-2a: Atom XHTML 标题/摘要、RSS <content:encoded> 及主 HTML alternate 链接防被 JSON 链接覆写
+        xhtml_atom = """<?xml version="1.0"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <entry>
+            <title type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">XHTML <b>Rich</b> Title</div></title>
+            <link href="https://example.com/post.html" rel="alternate" type="text/html"/>
+            <link href="https://example.com/post.json" rel="alternate" type="application/json"/>
+            <summary type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">Nested summary body</div></summary>
+          </entry>
+        </feed>"""
+        parsed_x = news_digest.parse_feed_xml(xhtml_atom, "xhtml")
+        self.assertEqual(len(parsed_x), 1)
+        self.assertEqual(parsed_x[0]["title"], "XHTML Rich Title")
+        self.assertEqual(parsed_x[0]["link"], "https://example.com/post.html")
+        self.assertIn("Nested summary body", parsed_x[0]["desc"])
+
+        rss_enc = """<?xml version="1.0"?>
+        <rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>
+          <item><title>Encoded Item</title><link>https://example.com/e</link><content:encoded><![CDATA[<p>Body from encoded</p>]]></content:encoded></item>
+        </channel></rss>"""
+        self.assertIn("Body from encoded", news_digest.parse_feed_xml(rss_enc, "enc")[0]["desc"])
+
         async def _run():
             fake_items = news_digest.parse_feed_xml(rss_xml, "forum")
             with patch.object(news_digest, "fetch_rss_sources", AsyncMock(return_value=fake_items)):
                 deals = await news_digest.collect_deals(["https://forum.example/rss"], ["免费", "羊毛"])
             self.assertEqual(len(deals), 1)
             self.assertIn("免费送 API", deals[0]["title"])
+
+            # P2-2b: 单个早报源异常不得拖垮 asyncio.gather
+            with (
+                patch.object(news_digest, "fetch_hackernews_ai", AsyncMock(side_effect=RuntimeError("bad hn item"))),
+                patch.object(news_digest, "fetch_huggingface_papers", AsyncMock(return_value=[{"source": "HF", "title": "Paper A", "link": "https://hf.co/a", "desc": "ok"}])),
+                patch.object(news_digest, "fetch_rss_sources", AsyncMock(return_value=[])),
+            ):
+                news_out = await news_digest.collect_daily_ai_news()
+            self.assertEqual(len(news_out), 1)
+            self.assertEqual(news_out[0]["title"], "Paper A")
 
         asyncio.run(_run())
 
@@ -765,6 +797,17 @@ class TestWildModes(unittest.TestCase):
                     self.assertFalse(await wild_modes.maybe_run_cat_tick(eva, "tg:42", _push, t_day))
                 self.assertEqual(len(pushed), 1)
                 self.assertIn("随机空降", pushed[0])
+
+                # P2-2c: /cat 单个拾荒源抛异常时自动降级到其他源，不中止整次拾荒
+                with (
+                    patch.object(wild_modes, "_forage_github_obscure", AsyncMock(side_effect=RuntimeError("bad gh json"))),
+                    patch.object(wild_modes, "_forage_show_hn_indie", AsyncMock(return_value=None)),
+                    patch.object(wild_modes, "_forage_arxiv_oddities", AsyncMock(return_value=None)),
+                    patch.object(wild_modes, "_forage_wikipedia", AsyncMock(return_value=fake_curio2)),
+                ):
+                    picked = await wild_modes.forage_one_curio("eva", [])
+                self.assertIsNotNone(picked)
+                self.assertEqual(picked["title"], "Oddity")
 
         asyncio.run(_run())
 

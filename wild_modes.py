@@ -94,28 +94,33 @@ async def _forage_github_obscure(client: httpx.AsyncClient, soul_kind: str, seen
     except Exception:
         return None
 
+    if not isinstance(items, list):
+        return None
     pool = [
         it for it in items
         if isinstance(it, dict)
         and it.get("full_name")
         and it.get("html_url")
-        and (it.get("description") or "").strip()
+        and str(it.get("description") or "").strip()
         and it["html_url"] not in seen
     ]
     if not pool:
         return None
-    picked = random.choice(pool[:8])
-    full_name = picked["full_name"]
-    stars = int(picked.get("stargazers_count") or 0)
-    lang = picked.get("language") or "未知"
-    desc = " ".join((picked.get("description") or "").split())[:260]
-    return {
-        "source": f"GitHub 冷门怪仓库 ({topic})",
-        "title": f"{full_name} ({stars}★ · {lang})",
-        "url": picked["html_url"],
-        "summary": desc,
-        "key": picked["html_url"],
-    }
+    try:
+        picked = random.choice(pool[:8])
+        full_name = str(picked["full_name"])
+        stars = int(picked.get("stargazers_count") or 0)
+        lang = str(picked.get("language") or "未知")
+        desc = " ".join(str(picked.get("description") or "").split())[:260]
+        return {
+            "source": f"GitHub 冷门怪仓库 ({topic})",
+            "title": f"{full_name} ({stars}★ · {lang})",
+            "url": str(picked["html_url"]),
+            "summary": desc,
+            "key": str(picked["html_url"]),
+        }
+    except Exception:
+        return None
 
 
 async def _forage_arxiv_oddities(client: httpx.AsyncClient, soul_kind: str, seen: set[str]) -> dict | None:
@@ -185,19 +190,22 @@ async def _forage_show_hn_indie(client: httpx.AsyncClient, soul_kind: str, seen:
     for st in await asyncio.gather(*(_get(i) for i in sample_ids)):
         if not isinstance(st, dict) or st.get("type") != "story":
             continue
-        score = int(st.get("score") or 0)
-        title = (st.get("title") or "").strip()
-        url = (st.get("url") or f"https://news.ycombinator.com/item?id={st.get('id')}").strip()
-        if title and 3 <= score <= 120 and url not in seen:
-            pool.append(
-                {
-                    "source": "Show HN 独立小众作品",
-                    "title": title,
-                    "url": url,
-                    "summary": f"HN {score} 分 / {int(st.get('descendants') or 0)} 讨论",
-                    "key": url,
-                }
-            )
+        try:
+            score = int(st.get("score") or 0)
+            title = str(st.get("title") or "").strip()
+            url = str(st.get("url") or f"https://news.ycombinator.com/item?id={st.get('id')}").strip()
+            if title and 3 <= score <= 120 and url not in seen:
+                pool.append(
+                    {
+                        "source": "Show HN 独立小众作品",
+                        "title": title,
+                        "url": url,
+                        "summary": f"HN {score} 分 / {int(st.get('descendants') or 0)} 讨论",
+                        "key": url,
+                    }
+                )
+        except Exception:
+            continue
     return random.choice(pool) if pool else None
 
 
@@ -225,7 +233,11 @@ async def forage_one_curio(soul_kind: str, seen_keys: list[str] | None = None) -
 
     async with httpx.AsyncClient(timeout=14, follow_redirects=True, headers=DEFAULT_CAT_HEADERS) as client:
         for fetcher in ordered:
-            item = await fetcher(client, soul_kind, seen)
+            try:
+                item = await fetcher(client, soul_kind, seen)
+            except Exception as e:
+                print(f"[CAT FETCH ERR] {fetcher.__name__}: {e}")
+                continue
             if item is not None:
                 return item
     return None

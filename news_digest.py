@@ -65,20 +65,31 @@ def parse_feed_xml(xml_text: str, source_name: str, limit: int = 15) -> list[dic
         if elem.tag.split("}")[-1].lower() not in ("item", "entry"):
             continue
         title, link, desc = "", "", ""
+        link_is_html = False
         for child in elem:
             ctag = child.tag.split("}")[-1].lower()
-            if ctag == "title" and child.text:
-                title = " ".join(html.unescape(child.text).split())
+            if ctag == "title" and not title:
+                raw_t = "".join(child.itertext())
+                if raw_t.strip():
+                    title = " ".join(html.unescape(raw_t).split())
             elif ctag == "link":
                 if child.text and child.text.strip():
-                    link = child.text.strip()
+                    if not link:
+                        link = child.text.strip()
                 elif child.attrib.get("href"):
+                    href = child.attrib["href"].strip()
                     rel = (child.attrib.get("rel") or "alternate").lower()
-                    if not link or rel == "alternate":
-                        link = child.attrib["href"].strip()
-            elif ctag in ("description", "summary", "content") and child.text and not desc:
-                clean = re.sub(r"<[^>]+>", " ", html.unescape(child.text))
-                desc = " ".join(clean.split())[:240]
+                    ltype = (child.attrib.get("type") or "").lower()
+                    is_html_alt = rel == "alternate" and (not ltype or "html" in ltype)
+                    if not link or (is_html_alt and not link_is_html):
+                        link = href
+                        if is_html_alt:
+                            link_is_html = True
+            elif ctag in ("description", "summary", "content", "encoded") and not desc:
+                raw_d = "".join(child.itertext())
+                if raw_d.strip():
+                    clean = re.sub(r"<[^>]+>", " ", html.unescape(raw_d))
+                    desc = " ".join(clean.split())[:240]
         if title:
             items.append({"source": source_name, "title": title, "link": link, "desc": desc})
         if len(items) >= limit:
@@ -127,21 +138,24 @@ async def fetch_hackernews_ai(client: httpx.AsyncClient, limit: int = 8) -> list
     for st in await asyncio.gather(*(_get_one(sid) for sid in story_ids)):
         if not isinstance(st, dict) or st.get("type") != "story":
             continue
-        title = (st.get("title") or "").strip()
-        score = int(st.get("score") or 0)
-        if not title:
+        try:
+            title = str(st.get("title") or "").strip()
+            score = int(st.get("score") or 0)
+            if not title:
+                continue
+            if score >= 120 or any(_kw_matches(title.lower(), kw) for kw in AI_TREND_KEYWORDS):
+                url = str(st.get("url") or f"https://news.ycombinator.com/item?id={st.get('id')}").strip()
+                comments = int(st.get("descendants") or 0)
+                results.append(
+                    {
+                        "source": "HackerNews",
+                        "title": title,
+                        "link": url,
+                        "desc": f"HN {score} 分 / {comments} 讨论",
+                    }
+                )
+        except Exception:
             continue
-        if score >= 120 or any(_kw_matches(title.lower(), kw) for kw in AI_TREND_KEYWORDS):
-            url = (st.get("url") or f"https://news.ycombinator.com/item?id={st.get('id')}").strip()
-            comments = int(st.get("descendants") or 0)
-            results.append(
-                {
-                    "source": "HackerNews",
-                    "title": title,
-                    "link": url,
-                    "desc": f"HN {score} 分 / {comments} 讨论",
-                }
-            )
         if len(results) >= limit:
             break
     return results
@@ -161,23 +175,28 @@ async def fetch_huggingface_papers(client: httpx.AsyncClient, limit: int = 5) ->
     for entry in raw[:20]:
         if not isinstance(entry, dict):
             continue
-        paper = entry.get("paper") or {}
-        pid = (paper.get("id") or "").strip()
-        title = " ".join((entry.get("title") or paper.get("title") or "").split())
-        summary = " ".join((entry.get("summary") or paper.get("summary") or "").split())[:200]
-        upvotes = int(paper.get("upvotes") or entry.get("numComments") or 0)
-        if pid and title:
-            scored.append(
-                (
-                    upvotes,
-                    {
-                        "source": "HuggingFace Papers",
-                        "title": title,
-                        "link": f"https://huggingface.co/papers/{pid}",
-                        "desc": f"赞数 {upvotes} | {summary}" if summary else f"赞数 {upvotes}",
-                    },
+        try:
+            paper = entry.get("paper")
+            if not isinstance(paper, dict):
+                paper = {}
+            pid = str(paper.get("id") or "").strip()
+            title = " ".join(str(entry.get("title") or paper.get("title") or "").split())
+            summary = " ".join(str(entry.get("summary") or paper.get("summary") or "").split())[:200]
+            upvotes = int(paper.get("upvotes") or entry.get("numComments") or 0)
+            if pid and title:
+                scored.append(
+                    (
+                        upvotes,
+                        {
+                            "source": "HuggingFace Papers",
+                            "title": title,
+                            "link": f"https://huggingface.co/papers/{pid}",
+                            "desc": f"赞数 {upvotes} | {summary}" if summary else f"赞数 {upvotes}",
+                        },
+                    )
                 )
-            )
+        except Exception:
+            continue
     scored.sort(key=lambda x: x[0], reverse=True)
     return [it for _, it in scored[:limit]]
 
@@ -205,11 +224,18 @@ async def collect_daily_ai_news(extra_rss_feeds: list[str] | None = None) -> lis
     """精简版每日 AI & 科技早报并发抓取（HN + HF Papers + 精简 RSS）"""
     feeds = extra_rss_feeds if extra_rss_feeds else DEFAULT_AI_NEWS_FEEDS
     async with httpx.AsyncClient(timeout=16, follow_redirects=True, headers=DEFAULT_HTTP_HEADERS) as client:
-        hn, hf, rss = await asyncio.gather(
+        raw_results = await asyncio.gather(
             fetch_hackernews_ai(client, limit=8),
             fetch_huggingface_papers(client, limit=5),
             fetch_rss_sources(client, feeds, per_feed_limit=5),
+            return_exceptions=True,
         )
+    hn = raw_results[0] if isinstance(raw_results[0], list) else []
+    hf = raw_results[1] if isinstance(raw_results[1], list) else []
+    rss = raw_results[2] if isinstance(raw_results[2], list) else []
+    for label, res in zip(("HN", "HF", "RSS"), raw_results):
+        if isinstance(res, Exception):
+            print(f"[NEWS:{label} ERR] {res}")
     combined = _dedup_items(hn + hf + rss)
     print(f"[NEWS] HN={len(hn)} HF={len(hf)} RSS={len(rss)} -> {len(combined)} 条")
     return combined[:18]
