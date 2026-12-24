@@ -125,6 +125,15 @@ class TestMemoryRAG(unittest.TestCase):
             reopened = MemoryRAGStore(Path(td) / "small.db", bot_name="Una", user_nickname="测试者")
             self.assertEqual(len(reopened.search_memories("u2", "PostgreSQL", limit=3, strict_gate=True)), 1)
 
+            # P2-4: legacy 迁移遇 importance=None 或非法 ts 不崩溃
+            mig_store = MemoryRAGStore(Path(td) / "legacy_bad.db", bot_name="Una", user_nickname="测试者")
+            self.assertEqual(
+                mig_store.migrate_from_legacy_json(
+                    {"core_memories": {"u3": [{"content": "旧数据容错测试条目", "importance": None, "ts": "invalid"}]}}
+                ),
+                1,
+            )
+
 
 class TestNewsAndDeals(unittest.TestCase):
     def test_parse_rss_atom_and_on_demand_deals(self):
@@ -296,6 +305,23 @@ class TestCoreAndSoulAgent(unittest.TestCase):
         guard.record_error(RuntimeError("boom1"))
         guard.record_error(RuntimeError("boom2"))
         self.assertFalse(guard.check_allowed()[0])
+
+        # P2-4a: ASR 连续报错熔断绝不连坐全局 LLM 通道，且 get_daily_used 自动修剪过期记录
+        guard2 = core.ApiSafetyGuard(max_per_min=10, max_per_day=10, breaker_threshold=2, cooldown_sec=60)
+        guard2.record_error(RuntimeError("asr1"), kind="ASR")
+        guard2.record_error(RuntimeError("asr2"), kind="ASR")
+        self.assertFalse(guard2.check_allowed("ASR")[0])
+        self.assertTrue(guard2.check_allowed("LLM")[0])
+        guard2.day_calls.appendleft(0.0)
+        self.assertEqual(guard2.get_daily_used(), 1)
+
+        # P2-4b: load_json 遇非 dict 或损坏 JSON 自动备份 .corrupt.* 并返回默认 dict
+        with tempfile.TemporaryDirectory() as td_j:
+            p_arr = Path(td_j) / "state.json"
+            p_arr.write_text("[]", encoding="utf-8")
+            loaded = core.load_json(p_arr, {"history": {}})
+            self.assertEqual(loaded, {"history": {}})
+            self.assertTrue(any(f.name.startswith("state.json.corrupt.") for f in Path(td_j).iterdir()))
 
         # P2-1: 全局密钥脱敏（覆盖注册密钥、Telegram Bot URL 与 Bearer Header）
         core.register_secret("sk-super-secret-123456")
@@ -1743,6 +1769,29 @@ class TestBotBootstrap(unittest.TestCase):
                 self.assertEqual(bot._resolve_data_dir(""), Path(bot.__file__).resolve().parent / "data")
                 self.assertEqual(bot._resolve_data_dir("   "), Path(bot.__file__).resolve().parent / "data")
                 self.assertEqual(bot._resolve_data_dir(td), Path(td))
+                # P2-4c: _parse_int_set 拒绝 --123 与 Unicode 上标数字 ²，EVA_NEWS_TIME=no 正确关闭早报
+                self.assertEqual(bot._parse_int_set("--123, 42, -100, ²"), {42, -100})
+                self.assertIsNone(bot._parse_int_opt("--99"))
+                self.assertIsNone(bot._parse_int_opt("²"))
+                no_news_agent = core.SoulAgent(
+                    soul_kind="eva",
+                    name="Eva",
+                    sister_name="Una",
+                    user_nickname="测试者",
+                    extra_persona="",
+                    rag=MemoryRAGStore(Path(td) / "no_news.db", bot_name="Eva", user_nickname="测试者"),
+                    sister_rag=None,
+                    state_file=Path(td) / "no_news.json",
+                    llm_model="deepseek-flash",
+                    safe_chat_completion=AsyncMock(),
+                    api_guard=core.ApiSafetyGuard(),
+                    tavily_key="",
+                    ai_news_feeds=[],
+                    deal_rss_feeds=[],
+                    deal_keywords=[],
+                    news_time_str="no",
+                )
+                self.assertEqual(no_news_agent.news_time_str, "")
 
                 # P1-10a: safe_chat_completion 遇空 choices 必须记入 api_guard 错误并抛异常（不绕过熔断）
                 async def _check_empty_choices():

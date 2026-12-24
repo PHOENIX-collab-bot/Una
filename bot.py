@@ -58,8 +58,28 @@ def _env_int(name: str, default: int, minimum: int) -> int:
         return max(minimum, default)
 
 
+def _parse_int_opt(raw: str) -> int | None:
+    s = (raw or "").strip()
+    if not s or not s.isascii():
+        return None
+    if s[0] == "-":
+        if len(s) == 1 or not s[1:].isdigit():
+            return None
+    elif not s.isdigit():
+        return None
+    try:
+        return int(s)
+    except ValueError:
+        return None
+
+
 def _parse_int_set(raw: str) -> set[int]:
-    return {int(p.strip()) for p in (raw or "").split(",") if p.strip().lstrip("-").isdigit()}
+    out: set[int] = set()
+    for p in (raw or "").split(","):
+        v = _parse_int_opt(p)
+        if v is not None:
+            out.add(v)
+    return out
 
 
 def _env_bool(name: str, default: bool) -> bool:
@@ -87,8 +107,7 @@ QQ_OWNER_OPENID = os.getenv("QQ_OWNER_OPENID", "").strip() or (
 )
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 TELEGRAM_ALLOWED_USER_IDS = _parse_int_set(os.getenv("TELEGRAM_ALLOWED_USER_IDS", ""))
-_raw_push = os.getenv("TELEGRAM_PUSH_CHAT_ID", "").strip()
-TELEGRAM_PUSH_CHAT_ID = int(_raw_push) if (_raw_push and _raw_push.lstrip("-").isdigit()) else None
+TELEGRAM_PUSH_CHAT_ID = _parse_int_opt(os.getenv("TELEGRAM_PUSH_CHAT_ID", ""))
 TG_OWNER_UID = (
     f"tg:{TELEGRAM_PUSH_CHAT_ID}"
     if TELEGRAM_PUSH_CHAT_ID is not None
@@ -467,8 +486,8 @@ def main():
     has_tg = bool(TELEGRAM_BOT_TOKEN)
     if not has_qq and not has_tg:
         raise SystemExit("缺少 QQ_APPID/QQ_SECRET 或 TELEGRAM_BOT_TOKEN，请先配置 .env。")
-    if not LLM_API_KEY:
-        raise SystemExit("缺少 LLM_API_KEY，请先配置 .env。")
+    if not LLM_API_KEY or not LLM_API_KEY.isascii():
+        raise SystemExit("缺少有效的 ASCII 格式 LLM_API_KEY（请检查 .env，勿保留中文占位符）。")
 
     if has_qq:
         if botpy is None:

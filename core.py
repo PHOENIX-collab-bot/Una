@@ -130,17 +130,32 @@ def get_process_memory_mb() -> float:
 def load_json(path: Path, default):
     if path.exists():
         try:
-            return json.loads(path.read_text(encoding="utf-8"))
-        except Exception:
-            pass
-    return default
+            parsed = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(default, dict) and not isinstance(parsed, dict):
+                raise ValueError(f"Expected JSON object in {path.name}, got {type(parsed).__name__}")
+            return parsed
+        except Exception as e:
+            try:
+                backup = path.with_name(f"{path.name}.corrupt.{int(time.time())}")
+                shutil.copy2(path, backup)
+                print(f"[STATE WARN] {path.name} 解析失败（{e}），已备份至 {backup.name} 并回退默认状态。")
+            except Exception:
+                print(f"[STATE WARN] {path.name} 解析失败（{e}），回退默认状态。")
+    return dict(default) if isinstance(default, dict) else (list(default) if isinstance(default, list) else default)
 
 
 def save_json(path: Path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.{time.time_ns()}.tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(tmp, path)
+    try:
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp, path)
+    except Exception:
+        try:
+            tmp.unlink(missing_ok=True)
+        except Exception:
+            pass
+        raise
 
 
 def strip_dsml(text: str) -> str:
@@ -271,7 +286,7 @@ class ApiGuardBlocked(RuntimeError):
 
 
 class ApiSafetyGuard:
-    """防空转烧 Token 保护：分钟/日频控 + 连续报错熔断"""
+    """防空转烧 Token 保护：单调时钟分钟/日频控 + 分通道（LLM/ASR）独立连续报错熔断"""
 
     def __init__(self, max_per_min: int = 20, max_per_day: int = 300, breaker_threshold: int = 5, cooldown_sec: int = 120):
         self.max_per_min = max_per_min
@@ -280,17 +295,41 @@ class ApiSafetyGuard:
         self.cooldown_sec = cooldown_sec
         self.minute_calls: deque[float] = deque()
         self.day_calls: deque[float] = deque()
-        self.consecutive_errors = 0
-        self.circuit_open_until = 0.0
+        self._consec: dict[str, int] = defaultdict(int)
+        self._open_until: dict[str, float] = defaultdict(float)
 
-    def check_allowed(self, kind: str = "LLM") -> tuple[bool, str]:
-        now = time.time()
-        if now < self.circuit_open_until:
-            return False, f"连续报错触发熔断保护，冷静期还剩 {int(self.circuit_open_until - now) + 1} 秒"
+    @property
+    def consecutive_errors(self) -> int:
+        return self._consec["LLM"]
+
+    @consecutive_errors.setter
+    def consecutive_errors(self, val: int):
+        self._consec["LLM"] = int(val)
+
+    @property
+    def circuit_open_until(self) -> float:
+        return self._open_until["LLM"]
+
+    @circuit_open_until.setter
+    def circuit_open_until(self, val: float):
+        self._open_until["LLM"] = float(val)
+
+    def _prune(self, now: float):
         while self.minute_calls and now - self.minute_calls[0] > 60:
             self.minute_calls.popleft()
         while self.day_calls and now - self.day_calls[0] > 86400:
             self.day_calls.popleft()
+
+    def get_daily_used(self) -> int:
+        self._prune(time.monotonic())
+        return len(self.day_calls)
+
+    def check_allowed(self, kind: str = "LLM") -> tuple[bool, str]:
+        now = time.monotonic()
+        open_until = self._open_until.get(kind, 0.0)
+        if now < open_until:
+            return False, f"{kind} 连续报错触发熔断保护，冷静期还剩 {int(open_until - now) + 1} 秒"
+        self._prune(now)
         if len(self.minute_calls) >= self.max_per_min:
             return False, f"1 分钟内调用已达上限（{self.max_per_min} 次）"
         if len(self.day_calls) >= self.max_per_day:
@@ -299,15 +338,15 @@ class ApiSafetyGuard:
         self.day_calls.append(now)
         return True, ""
 
-    def record_success(self):
-        self.consecutive_errors = 0
+    def record_success(self, kind: str = "LLM"):
+        self._consec[kind] = 0
 
-    def record_error(self, err: Exception):
-        self.consecutive_errors += 1
-        if self.consecutive_errors >= self.breaker_threshold:
-            self.circuit_open_until = time.time() + self.cooldown_sec
-            self.consecutive_errors = 0
-            print(f"[CIRCUIT OPEN] 连续报错 {self.breaker_threshold} 次（{redact_secrets(err)}），熔断 {self.cooldown_sec} 秒")
+    def record_error(self, err: Exception, kind: str = "LLM"):
+        self._consec[kind] += 1
+        if self._consec[kind] >= self.breaker_threshold:
+            self._open_until[kind] = time.monotonic() + self.cooldown_sec
+            self._consec[kind] = 0
+            print(f"[CIRCUIT OPEN:{kind}] 连续报错 {self.breaker_threshold} 次（{redact_secrets(err)}），熔断 {self.cooldown_sec} 秒")
 
 
 # === 媒体下载、图像魔数与语音转写 ===
@@ -483,9 +522,9 @@ async def transcribe_audio_deepseek(
         )
         r.raise_for_status()
         data = r.json()
-        api_guard.record_success()
+        api_guard.record_success("ASR")
     except Exception as e:
-        api_guard.record_error(e)
+        api_guard.record_error(e, kind="ASR")
         raise
     return (data.get("text") or "").strip()
 
@@ -642,6 +681,11 @@ def peek_sister_diary(
     if sister_uid is not None and not sister_uid:
         return []
     _TURN_COUNTER[reader_key] += 1
+    if len(_TURN_COUNTER) > 512:
+        for k in list(_TURN_COUNTER.keys())[:128]:
+            if k != reader_key:
+                _TURN_COUNTER.pop(k, None)
+                _LAST_PEEK_TURN.pop(k, None)
     turn_no = _TURN_COUNTER[reader_key]
     low = (current_text or "").lower()
     explicit = bool(sister_name and sister_name.lower() in low) or any(h in low for h in _SISTER_MENTION_HINTS)
@@ -766,7 +810,11 @@ class SoulAgent:
         self.ai_news_feeds = list(ai_news_feeds)
         self.deal_rss_feeds = list(deal_rss_feeds)
         self.deal_keywords = list(deal_keywords)
-        self.news_time_str = "" if (news_time_str or "").strip().lower() in ("", "off", "false", "none", "0") else news_time_str.strip()
+        self.news_time_str = (
+            ""
+            if (news_time_str or "").strip().lower() in ("", "off", "false", "none", "0", "no")
+            else news_time_str.strip()
+        )
         self.cat_enabled = bool(cat_enabled)
         self.debate_ambush_enabled = bool(debate_ambush_enabled)
         self.started_at = started_at or time.time()
@@ -1049,10 +1097,14 @@ class SoulAgent:
                 items = json.loads(m.group(0)) if m else []
                 for it in items[:2] if isinstance(items, list) else []:
                     if isinstance(it, dict) and it.get("content"):
+                        try:
+                            imp = int(it.get("importance") or 3)
+                        except (TypeError, ValueError):
+                            imp = 3
                         self.rag.save_memory(
                             user_id=user_id,
                             content=it.get("content", ""),
-                            importance=int(it.get("importance", 3)),
+                            importance=imp,
                             category=it.get("category", "其他"),
                             feeling=it.get("feeling", ""),
                             tags=it.get("tags") or [],
@@ -1266,7 +1318,7 @@ class SoulAgent:
             f"- 早报：{news_cfg} | 羊毛：仅手动 /deals\n"
             f"- 流浪猫：{cat_cfg} | 回音室爆破：{debate_cfg}\n"
             f"{interview_line}"
-            f"- 今日 API 调用：{len(self.api_guard.day_calls)} / {self.api_guard.max_per_day} 次"
+            f"- 今日 API 调用：{self.api_guard.get_daily_used()} / {self.api_guard.max_per_day} 次"
         )
 
     def format_memory_overview(self, user_id: str) -> str:

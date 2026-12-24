@@ -255,26 +255,38 @@ class MemoryRAGStore:
 
     def migrate_from_legacy_json(self, memory_store: dict) -> int:
         """首次启动时兼容迁移早期 memory.json 中的 core_memories 与 notes"""
+        if not isinstance(memory_store, dict):
+            return 0
         with self._connect() as conn:
             if conn.execute("SELECT value FROM meta WHERE key = 'migrated_legacy_v1'").fetchone():
                 return 0
         imported = 0
-        for uid, items in (memory_store.get("core_memories") or {}).items():
+        core_map = memory_store.get("core_memories")
+        for uid, items in (core_map.items() if isinstance(core_map, dict) else ()):
             for item in items if isinstance(items, list) else []:
                 if isinstance(item, dict) and item.get("content"):
+                    try:
+                        imp = int(item.get("importance") if item.get("importance") is not None else 3)
+                    except (TypeError, ValueError):
+                        imp = 3
+                    try:
+                        ts_val = int(item.get("ts") or time.time())
+                    except (TypeError, ValueError):
+                        ts_val = int(time.time())
                     res = self.save_memory(
                         user_id=uid,
                         content=item.get("content", ""),
-                        importance=int(item.get("importance", 3)),
-                        category=item.get("category", "其他"),
-                        feeling=item.get("feeling", ""),
+                        importance=imp,
+                        category=item.get("category") or "其他",
+                        feeling=item.get("feeling") or "",
                         tags=item.get("tags") or [],
                         source="migrated",
                         created_date=item.get("date") or now_cst_date(),
-                        custom_ts=int(item.get("ts") or time.time()),
+                        custom_ts=ts_val,
                     )
                     imported += int(res["status"] in ("saved", "updated"))
-        for uid, notes in (memory_store.get("notes") or {}).items():
+        notes_map = memory_store.get("notes")
+        for uid, notes in (notes_map.items() if isinstance(notes_map, dict) else ()):
             for note in notes if isinstance(notes, list) else []:
                 s = str(note or "").strip()
                 if s:
