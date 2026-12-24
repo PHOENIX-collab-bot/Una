@@ -699,8 +699,11 @@ class TestWildModes(unittest.TestCase):
                     "key": "https://en.wikipedia.org/wiki/Oddity",
                 }
                 t_day = datetime.datetime(2026, 12, 13, 15, 0, tzinfo=datetime.timezone(datetime.timedelta(hours=8)))
+                t_late = datetime.datetime(2026, 12, 13, 23, 50, tzinfo=datetime.timezone(datetime.timedelta(hours=8)))
                 eva.state["cat_plan"] = {"date": "2026-12-13", "will_drop": True, "minute_of_day": 14 * 60, "done": False}
                 with patch.object(wild_modes, "forage_one_curio", AsyncMock(return_value=fake_curio2)):
+                    # P1-3: 深夜 23:50 不触发散养流浪猫
+                    self.assertFalse(await wild_modes.maybe_run_cat_tick(eva, "tg:42", _push, t_late))
                     self.assertTrue(await wild_modes.maybe_run_cat_tick(eva, "tg:42", _push, t_day))
                     self.assertFalse(await wild_modes.maybe_run_cat_tick(eva, "tg:42", _push, t_day))
                 self.assertEqual(len(pushed), 1)
@@ -794,14 +797,31 @@ class TestWildModes(unittest.TestCase):
                     return True
 
                 t_eve = datetime.datetime(2026, 12, 13, 20, 0, tzinfo=datetime.timezone(datetime.timedelta(hours=8)))
+                t_midnight = datetime.datetime(2026, 12, 13, 0, 15, tzinfo=datetime.timezone(datetime.timedelta(hours=8)))
                 iso_y, iso_w, _ = t_eve.isocalendar()
                 eva.state["ambush_plan"] = {
                     "week": f"{iso_y}-W{iso_w:02d}",
-                    "weekday": t_eve.weekday(),
+                    "weekday": 0,  # 周一 < 周日，模拟周中重启抽到更早星期
                     "minute_of_day": 19 * 60,
                     "done": False,
                 }
+                # P1-3a: 凌晨 00:15 即使 weekday > plan["weekday"] 也绝不突袭
+                self.assertFalse(await wild_modes.maybe_run_debate_ambush_tick(eva, "tg:42", _push, t_midnight))
+
+                # P1-3b: 推送失败必须回滚 active_debate（零幽灵辩论）且保持 done=False 允许重试
+                async def _push_fail(txt: str) -> bool:
+                    return False
+
+                llm_mock.side_effect = [
+                    _fake_llm_resp('{"belief": "多任务并行效率更高", "search_query": "multitasking productivity loss"}'),
+                    _fake_llm_resp("突袭失败测试"),
+                    _fake_llm_resp('{"belief": "多任务并行效率更高", "search_query": "multitasking productivity loss"}'),
+                    _fake_llm_resp("突袭开火：认知切换税会吃掉你 40% 的有效工时！"),
+                ]
                 with patch.object(core, "web_search", AsyncMock(return_value="[1] Context switching cost")):
+                    self.assertFalse(await wild_modes.maybe_run_debate_ambush_tick(eva, "tg:42", _push_fail, t_eve))
+                    self.assertIsNone(wild_modes.get_active_debate(eva, "tg:42"))
+                    self.assertFalse(eva.state["ambush_plan"]["done"])
                     self.assertTrue(await wild_modes.maybe_run_debate_ambush_tick(eva, "tg:42", _push, t_eve))
                     self.assertFalse(await wild_modes.maybe_run_debate_ambush_tick(eva, "tg:42", _push, t_eve))
                 self.assertEqual(len(pushed), 1)

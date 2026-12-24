@@ -1315,8 +1315,10 @@ class SoulAgent:
             return await self.chat(user_id, effective_text, image_data_urls=images, is_voice=is_voice)
 
     async def run_daily_news_tick(self, owner_uid: str, push_fn: Callable[[str], Awaitable[bool]]) -> bool:
-        """每日固定时间推送 AI 科技早报（配置留空则关闭）"""
+        """每日固定时间推送 AI 科技早报（配置留空则关闭；推送成功后再锁定当日日期）"""
         if not self.news_time_str or not owner_uid:
+            return False
+        if self.is_in_interview(owner_uid) or get_active_debate(self, owner_uid) is not None:
             return False
         t = now_cst()
         today = t.strftime("%Y-%m-%d")
@@ -1326,15 +1328,18 @@ class SoulAgent:
         delta = (t.hour * 60 + t.minute) - (nh * 60 + nm)
         if not (0 <= delta <= 15):
             return False
-        self.state["last_news_date"] = today
-        self.save_state()
         briefing = await self.build_news_digest(owner_uid)
-        if briefing:
-            return await push_fn(briefing)
+        if not briefing:
+            return False
+        sent = await push_fn(briefing)
+        if sent:
+            self.state["last_news_date"] = today
+            self.save_state()
+            return True
         return False
 
     async def scheduler_loop(self, owner_uid_getter: Callable[[], str], push_fn: Callable[[str], Awaitable[bool]]):
-        """统一极轻单循环调度：每日早报 + 散养赛博流浪猫 + 每周低频回音室突袭"""
+        """统一极轻单循环调度：持用户锁避免并发双活，覆盖每日早报 + 散养赛博流浪猫 + 每周低频回音室突袭"""
         if not (self.news_time_str or self.cat_enabled or self.debate_ambush_enabled):
             return
         await asyncio.sleep(8)
@@ -1342,14 +1347,17 @@ class SoulAgent:
             try:
                 uid = owner_uid_getter()
                 if uid:
-                    t = now_cst()
-                    if self.news_time_str:
-                        await self.run_daily_news_tick(uid, push_fn)
-                    if not self.is_in_interview(uid):
-                        if self.cat_enabled:
-                            await maybe_run_cat_tick(self, uid, push_fn, t)
-                        if self.debate_ambush_enabled:
-                            await maybe_run_debate_ambush_tick(self, uid, push_fn, t)
+                    lock = self.locks[uid]
+                    if not lock.locked():
+                        async with lock:
+                            t = now_cst()
+                            if self.news_time_str:
+                                await self.run_daily_news_tick(uid, push_fn)
+                            if not self.is_in_interview(uid):
+                                if self.cat_enabled:
+                                    await maybe_run_cat_tick(self, uid, push_fn, t)
+                                if self.debate_ambush_enabled:
+                                    await maybe_run_debate_ambush_tick(self, uid, push_fn, t)
             except asyncio.CancelledError:
                 raise
             except Exception as e:

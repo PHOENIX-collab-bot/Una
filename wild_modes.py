@@ -285,8 +285,12 @@ async def maybe_run_cat_tick(
     *,
     drop_prob: float = 0.65,
 ) -> bool:
-    """散养真猫调度：每天白天（10:30-21:30）摇一次确定性随机计划，~65% 概率偷溜出门叼回 1 件奇珍"""
-    if not owner_uid or (hasattr(agent, "is_in_interview") and agent.is_in_interview(owner_uid)):
+    """散养真猫调度：每天白天（10:30-21:45）摇一次确定性随机计划，~65% 概率偷溜出门叼回 1 件奇珍"""
+    if (
+        not owner_uid
+        or get_active_debate(agent, owner_uid) is not None
+        or (hasattr(agent, "is_in_interview") and agent.is_in_interview(owner_uid))
+    ):
         return False
     today = now_dt.strftime("%Y-%m-%d")
     plan = agent.state.get("cat_plan")
@@ -303,14 +307,16 @@ async def maybe_run_cat_tick(
     if plan.get("done") or not plan.get("will_drop"):
         return False
     now_min = now_dt.hour * 60 + now_dt.minute
+    if not (10 * 60 + 30 <= now_min <= 21 * 60 + 45):
+        return False
     if now_min < int(plan.get("minute_of_day") or 9999):
         return False
 
-    plan["done"] = True
-    agent.save_state()
     text = await run_cat_forage(agent, owner_uid, autonomous=True)
-    if text:
-        return await push_fn(text)
+    if text and await push_fn(text):
+        plan["done"] = True
+        agent.save_state()
+        return True
     return False
 
 
@@ -570,15 +576,20 @@ async def maybe_run_debate_ambush_tick(
 
     if plan.get("done"):
         return False
+    now_min = now_dt.hour * 60 + now_dt.minute
+    if not (18 * 60 + 30 <= now_min <= 21 * 60 + 45):
+        return False
     if now_dt.weekday() < int(plan.get("weekday") or 0):
         return False
-    now_min = now_dt.hour * 60 + now_dt.minute
     if now_dt.weekday() == int(plan.get("weekday") or 0) and now_min < int(plan.get("minute_of_day") or 9999):
         return False
 
-    plan["done"] = True
-    agent.save_state()
     strike = await start_debate(agent, owner_uid, "", ambush=True)
-    if strike:
-        return await push_fn(strike)
+    if strike and await push_fn(strike):
+        plan["done"] = True
+        agent.save_state()
+        return True
+    # 推送失败时回滚刚写入的 active_debate，杜绝幽灵辩论并允许稍后重试
+    agent.state.setdefault("active_debate", {}).pop(owner_uid, None)
+    agent.save_state()
     return False
