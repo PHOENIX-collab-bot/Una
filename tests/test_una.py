@@ -137,6 +137,20 @@ class TestCoreAndSoulAgent(unittest.TestCase):
         self.assertNotIn("**", qq_out)
         self.assertNotIn("###", qq_out)
 
+        # P1-4: 嵌套/截断/孤立 DSML 闭合标签彻底清除，确保空回复兜底重试不被击穿
+        nested_dsml = (
+            '<｜DSML｜function_calls><｜DSML｜invoke name="web_search">'
+            '<｜DSML｜parameter name="query">test</｜DSML｜parameter>'
+            "</｜DSML｜invoke></｜DSML｜function_calls>"
+        )
+        self.assertEqual(core.strip_dsml(nested_dsml), "")
+        self.assertEqual(core.strip_dsml(f"前面{nested_dsml}后面"), "前面后面")
+        self.assertEqual(
+            core.strip_dsml('好的<｜DSML｜function_calls><｜DSML｜invoke name="s"><｜DSML｜parameter>leaked'),
+            "好的",
+        )
+        self.assertEqual(core.strip_dsml("纯残余</｜DSML｜invoke></｜DSML｜function_calls>"), "纯残余")
+
         self.assertTrue(core.is_safe_public_url("https://github.com/PHOENIX-collab-bot/Una"))
         self.assertFalse(core.is_safe_public_url("http://127.0.0.1:8787/admin"))
         self.assertFalse(core.is_safe_public_url("http://192.168.1.1/"))

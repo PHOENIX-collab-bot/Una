@@ -113,8 +113,12 @@ def save_json(path: Path, data):
 
 
 def strip_dsml(text: str) -> str:
-    text = re.sub(r"<[|｜]+DSML[|｜]+[\s\S]*?</[|｜]+DSML[|｜]+[^>]*>", "", text or "")
-    return re.sub(r"<[|｜]+DSML[|｜]+[^>]*>", "", text).strip()
+    t = text or ""
+    t = re.sub(r"<[|｜]+DSML[|｜]+function_calls\b[^>]*>[\s\S]*?</[|｜]+DSML[|｜]+function_calls\s*>", "", t)
+    t = re.sub(r"<[|｜]+DSML[|｜]+(?:function_calls|invoke)\b[^>]*>[\s\S]*$", "", t)
+    t = re.sub(r"<[|｜]+DSML[|｜]+([a-zA-Z0-9_]+)\b[^>]*>[\s\S]*?</[|｜]+DSML[|｜]+\1\s*>", "", t)
+    t = re.sub(r"</?[|｜]+DSML[|｜]+[^>]*>", "", t)
+    return t.strip()
 
 
 def sanitize_for_qq(text: str) -> str:
