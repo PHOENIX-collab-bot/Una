@@ -1352,11 +1352,36 @@ python bot.py`,
     function init() {
       if (!stage) return;
       applySplit(current);
+      let pendingTouch = null;
+
+      const startDraggingNow = (pointerId, clientX) => {
+        dragging = true;
+        pendingTouch = null;
+        markInteracted();
+        stage.classList.add("is-dragging");
+        setTarget(pctFromClientX(clientX), true);
+        if (stage.setPointerCapture && pointerId !== undefined) {
+          try { stage.setPointerCapture(pointerId); } catch {}
+        }
+      };
 
       // Smooth pointer hover sweep on desktop when in Dual Vernier mode
       stage.addEventListener(
         "pointermove",
         (e) => {
+          if (pendingTouch && e.pointerId === pendingTouch.id) {
+            const dx = Math.abs(e.clientX - pendingTouch.startX);
+            const dy = Math.abs(e.clientY - pendingTouch.startY);
+            if (dy > dx && dy >= 8) {
+              pendingTouch = null;
+              return;
+            }
+            if (dx >= 10 && dx > dy) {
+              startDraggingNow(e.pointerId, e.clientX);
+              return;
+            }
+            return;
+          }
           if (dragging) {
             markInteracted();
             setTarget(pctFromClientX(e.clientX), true);
@@ -1370,30 +1395,27 @@ python bot.py`,
         { passive: true }
       );
 
-      // Direct pointer drag on vernier dial or anywhere on touch stage
+      // Direct pointer drag on vernier dial (unlocked Dual Vernier mode only)
       const beginDrag = (e) => {
+        if (currentSoul !== "clash") return;
         if (e.pointerType === "mouse" && e.button !== 0) return;
-        dragging = true;
-        markInteracted();
-        stage.classList.add("is-dragging");
-        if (currentSoul !== "clash") {
-          setSoul("clash", { skipWipe: true, keepSplit: true });
-        }
-        setTarget(pctFromClientX(e.clientX), true);
-        if (stage.setPointerCapture) {
-          try { stage.setPointerCapture(e.pointerId); } catch {}
-        }
+        startDraggingNow(e.pointerId, e.clientX);
       };
 
       const endDrag = () => {
+        pendingTouch = null;
         if (!dragging) return;
         dragging = false;
         stage.classList.remove("is-dragging");
       };
 
       if (vernier) {
-        vernier.addEventListener("pointerdown", beginDrag);
+        vernier.addEventListener("pointerdown", (e) => {
+          e.stopPropagation();
+          beginDrag(e);
+        });
         vernier.addEventListener("keydown", (e) => {
+          if (currentSoul !== "clash") return;
           let next = null;
           if (e.key === "ArrowLeft") next = target - 6;
           else if (e.key === "ArrowRight") next = target + 6;
@@ -1402,18 +1424,26 @@ python bot.py`,
           if (next !== null) {
             e.preventDefault();
             markInteracted();
-            if (currentSoul !== "clash") setSoul("clash", { skipWipe: true, keepSplit: true });
             setTarget(next);
           }
         });
       }
 
       stage.addEventListener("pointerdown", (e) => {
+        if (currentSoul !== "clash") return;
         if (e.target.closest("a, button")) return;
+        if (isMobileLayout()) {
+          // 移动端仅在顶部肖像区监听明确横向滑动，绝不劫持下方文案区的纵向滚屏
+          if (!e.target.closest(".dim-portrait")) return;
+          pendingTouch = { id: e.pointerId, startX: e.clientX, startY: e.clientY };
+          return;
+        }
         beginDrag(e);
       });
+      stage.addEventListener("lostpointercapture", endDrag);
       window.addEventListener("pointerup", endDrag);
       window.addEventListener("pointercancel", endDrag);
+      window.addEventListener("blur", endDrag);
       window.addEventListener("resize", () => {
         const nowMobile = isMobileLayout();
         if (nowMobile !== lastWasMobile) {
