@@ -695,6 +695,9 @@ class SoulAgent:
     def is_in_interview(self, user_id: str) -> bool:
         return bool(self.is_eva and get_active_interview(self, user_id) is not None)
 
+    def has_pending_interview_upload(self, user_id: str) -> bool:
+        return bool(self.is_eva and get_pending_interview_upload(self, user_id))
+
     def resolve_sister_uid(self, user_id: str) -> str:
         """严格按主人绑定关系解析姐妹库目标 UID，彻底阻断多用户/陌生人跨库泄露与投毒"""
         if self.sister_rag is None:
@@ -1173,12 +1176,20 @@ class SoulAgent:
 
             is_voice = bool(voices)
             effective_text = (f"{text}\n" + "\n".join(voices)).strip() if voices else text
+            has_doc_failure = bool((doc_errors or failed_documents > 0) and not doc_texts)
+            doc_fail_msg = (
+                "\n".join(doc_errors)
+                if doc_errors
+                else (
+                    "文档下载失败或超过 10MB 上限了，精简后重发。"
+                    if self.is_eva
+                    else f"{self.name}没能成功读取这份文档，可以重发一次吗？"
+                )
+            )
 
             if not effective_text and not images and not doc_texts:
-                if doc_errors:
-                    return "\n".join(doc_errors)
-                if failed_documents > 0:
-                    return "文档下载失败或超过 10MB 上限了，精简后重发。" if self.is_eva else f"{self.name}没能成功读取这份文档，可以重发一次吗？"
+                if has_doc_failure:
+                    return doc_fail_msg
                 if failed_voices > 0:
                     return "语音没听清人声，重发一遍。" if self.is_eva else f"{self.name}没太听清刚才那段语音里的人声，可以再说一次吗？"
                 if failed_images > 0:
@@ -1207,9 +1218,10 @@ class SoulAgent:
                 return await run_cat_forage(self, user_id, autonomous=False)
             if cmd == "/interview":
                 arg = effective_text[len(cmd) :].strip()
-                if doc_errors and not doc_texts and arg.lower() in ("", "resume", "cv", "简历", "jd", "岗位", "职位"):
-                    return "\n".join(doc_errors)
-                if images and not doc_texts and arg.lower() in ("", "resume", "cv", "简历", "jd", "岗位", "职位"):
+                sub = arg.split(None, 1)[0].lower() if arg else ""
+                if has_doc_failure and (not sub or sub in ("resume", "cv", "简历", "jd", "岗位", "职位") or raw_docs or failed_documents > 0):
+                    return doc_fail_msg
+                if images and not doc_texts and sub in ("", "resume", "cv", "简历", "jd", "岗位", "职位"):
                     return "面试建档暂不支持图片识别（截图压缩噪音多），请直接发送 `.pdf` / `.docx` / `.md` / `.txt` 原文件，或粘贴文字/链接。"
                 return await handle_interview_command(self, user_id, arg, doc_texts=doc_texts)
             if cmd == "/debate":
@@ -1235,7 +1247,9 @@ class SoulAgent:
             if self.is_eva and not self.is_in_interview(user_id):
                 pending_kind = get_pending_interview_upload(self, user_id)
                 if pending_kind in ("resume", "jd"):
-                    if images and not doc_texts and not effective_text:
+                    if has_doc_failure:
+                        return doc_fail_msg
+                    if images and not doc_texts:
                         clear_pending_interview_upload(self, user_id)
                         return "面试建档暂不支持图片识别（截图压缩噪音多），请改发 `.pdf` / `.docx` / `.md` / `.txt` 原文件，或直接粘贴正文/链接。"
                     return await ingest_interview_material(
@@ -1246,6 +1260,9 @@ class SoulAgent:
                         doc_texts=doc_texts,
                     )
                 if pending_kind == "auto_media":
+                    if has_doc_failure:
+                        clear_pending_interview_upload(self, user_id)
+                        return doc_fail_msg
                     if doc_texts:
                         inferred = infer_document_interview_intent(doc_texts[0][0], effective_text)
                         target_kind = "jd" if inferred == "jd" else "resume"

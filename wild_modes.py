@@ -391,6 +391,8 @@ async def start_debate(agent, user_id: str, explicit_topic: str = "", *, ambush:
     """发起一场 3 回合反算法回音室爆破对线（含联网检索真实反方论据）"""
     if isinstance(agent.state.get("active_interview"), dict):
         agent.state["active_interview"].pop(user_id, None)
+    if isinstance(agent.state.get("interview_pending_upload"), dict):
+        agent.state["interview_pending_upload"].pop(user_id, None)
     belief, search_query, src = await _excavate_target_and_query(agent, user_id, explicit_topic)
     evidence = ""
     try:
@@ -545,6 +547,7 @@ async def maybe_run_debate_ambush_tick(
         not owner_uid
         or get_active_debate(agent, owner_uid) is not None
         or (hasattr(agent, "is_in_interview") and agent.is_in_interview(owner_uid))
+        or (hasattr(agent, "has_pending_interview_upload") and agent.has_pending_interview_upload(owner_uid))
     ):
         return False
     iso_year, iso_week, _ = now_dt.isocalendar()

@@ -1273,6 +1273,42 @@ class TestInterviewMode(unittest.TestCase):
                 self.assertNotIn("13711112222", eva.state["interview_profiles"]["tg:42"]["resume_clean"])
                 self.assertIn("分布式日志采集引擎", eva.state["interview_profiles"]["tg:42"]["resume_clean"])
 
+                # P0-4: 已建档简历的防误覆写保护 —
+                # (1) 带附言上传损坏/不支持附件（无论是 /interview resume <附言> 还是等待上传窗内），直接返回文档报错且绝不拿附言覆写已有简历
+                saved_before = eva.state["interview_profiles"]["tg:42"]["resume_clean"]
+                bad_cmd_res = await eva.handle_message(
+                    "tg:42",
+                    "/interview resume 更新版简历",
+                    documents=[("bad.doc", "application/msword", b"legacy binary")],
+                )
+                self.assertIn(".docx", bad_cmd_res)
+                self.assertEqual(eva.state["interview_profiles"]["tg:42"]["resume_clean"], saved_before)
+
+                await eva.handle_message("tg:42", "/interview resume")
+                self.assertTrue(eva.has_pending_interview_upload("tg:42"))
+                # (2) 简历待上传期，每周辩论突袭必须避让，避免辩论反驳覆写简历
+                t_ambush = datetime.datetime(2026, 12, 19, 20, 0, tzinfo=datetime.timezone(datetime.timedelta(hours=8)))
+                iso_y, iso_w, _ = t_ambush.isocalendar()
+                eva.state["ambush_plan"] = {
+                    "week": f"{iso_y}-W{iso_w:02d}",
+                    "weekday": t_ambush.weekday(),
+                    "minute_of_day": 19 * 60,
+                    "done": False,
+                }
+                self.assertFalse(await wild_modes.maybe_run_debate_ambush_tick(eva, "tg:42", AsyncMock(return_value=True), t_ambush))
+
+                bad_pending_res = await eva.handle_message(
+                    "tg:42",
+                    "这是我的最新简历附言",
+                    documents=[("broken.zip", "application/zip", b"PK\x03\x04")],
+                )
+                self.assertIn("暂不支持", bad_pending_res)
+                self.assertEqual(eva.state["interview_profiles"]["tg:42"]["resume_clean"], saved_before)
+                self.assertTrue(eva.has_pending_interview_upload("tg:42"))
+
+                # (3) 待上传期间手动触发 /debate 会清理 pending_upload，不让辩论反驳覆写简历
+                interview_mode.clear_pending_interview_upload(eva, "tg:42")
+
                 # /interview 后发普通闲聊文字 -> 不拦截，且 chat() 遇 DSML 空回复时自动无 tools 重试不返回“走神了”
                 await eva.handle_message("tg:42", "/interview")
                 chat_res = await eva.handle_message("tg:42", "今晚吃什么好")

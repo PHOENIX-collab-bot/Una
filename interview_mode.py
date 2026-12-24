@@ -546,6 +546,8 @@ async def ingest_interview_material(
         chunks.append(clean_txt)
 
     combined_clean = "\n\n".join(chunks).strip()
+    if isinstance(agent.state.get("active_debate"), dict):
+        agent.state["active_debate"].pop(user_id, None)
     if not combined_clean:
         set_pending_interview_upload(agent, user_id, kind)
         if is_resume:
