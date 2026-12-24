@@ -1317,6 +1317,103 @@ class TestInterviewMode(unittest.TestCase):
 
         asyncio.run(_run())
 
+    def test_atomic_post_llm_state_and_strict_json_type_guards(self):
+        """P0-5: 终审/中途 LLM 失败不丢会话与回合，bool/非列表/字符串 hint_level 不崩盘且不误删 #1"""
+        async def _run():
+            with tempfile.TemporaryDirectory() as td:
+                td_path = Path(td)
+                eva_rag = MemoryRAGStore(td_path / "eva_memories.db", bot_name="Eva", user_nickname="测试者")
+                w1 = eva_rag.save_memory(
+                    "tg:42",
+                    "面试弱点：高并发下限流算法边界条件缺失",
+                    importance=4,
+                    category="目标与计划",
+                    tags=["限流"],
+                    source=interview_mode.WEAKNESS_SOURCE,
+                )
+                self.assertEqual(int(w1["id"]), 1)
+
+                llm_mock = AsyncMock(
+                    side_effect=[
+                        # 1. /interview easy 开场
+                        _fake_llm_resp(json.dumps({"action": "pivot", "dimension": "限流", "reply": "请对比令牌桶与漏桶。"}, ensure_ascii=False)),
+                        # 2. 第 1 轮 LLM 吐 hint_level="L2" 与 conquered_weakness_id=True（绝不能报错也不能删 #1）
+                        _fake_llm_resp(
+                            json.dumps(
+                                {
+                                    "user_intent": "stuck",
+                                    "action": "hint_and_guide",
+                                    "hint_level": "L2",
+                                    "conquered_weakness_id": True,
+                                    "reply": "先想想突发流量的容忍度差异。",
+                                },
+                                ensure_ascii=False,
+                            )
+                        ),
+                        # 3. /stop 首次终审 LLM 瞬态 502 超时 -> 会话必须保留，允许重试！
+                        RuntimeError("502 Bad Gateway"),
+                        # 4. 重试 /stop -> LLM 吐 conquered_weakness_ids=5（非列表 int）也不崩盘且保留 #1
+                        _fake_llm_resp(
+                            json.dumps(
+                                {"verdict_text": "总评：Lean Hire（74/100）。", "conquered_weakness_ids": 5, "new_weaknesses": []},
+                                ensure_ascii=False,
+                            )
+                        ),
+                        # 5. /debate 第 1 轮开火 -> 中途反驳 LLM 失败不跳回合 -> 重试成功进入第 2/3 回合
+                        _fake_llm_resp("开炮：微服务对小团队就是过度设计。"),
+                        RuntimeError("transient timeout"),
+                        _fake_llm_resp("反杀：请拿出团队人数与故障恢复耗时数据。"),
+                    ]
+                )
+                eva = core.SoulAgent(
+                    soul_kind="eva",
+                    name="Eva",
+                    sister_name="Una",
+                    user_nickname="测试者",
+                    extra_persona="",
+                    rag=eva_rag,
+                    sister_rag=None,
+                    state_file=td_path / "eva_state.json",
+                    llm_model="deepseek-flash",
+                    safe_chat_completion=llm_mock,
+                    api_guard=core.ApiSafetyGuard(),
+                    tavily_key="",
+                    ai_news_feeds=[],
+                    deal_rss_feeds=[],
+                    deal_keywords=[],
+                )
+
+                await eva.handle_message("tg:42", "/interview easy 限流 4")
+                r2 = await eva.handle_message("tg:42", "不太清楚区别")
+                self.assertIn("阶梯引导 L2", r2)
+                # True 绝不能被当成 1 加入 conquered_weakness_ids
+                self.assertEqual(interview_mode.get_active_interview(eva, "tg:42")["scratchpad"].get("conquered_weakness_ids", []), [])
+
+                with self.assertRaises(RuntimeError):
+                    await eva.handle_message("tg:42", "/stop")
+                # 失败后会话完好保留，未丢失实录
+                self.assertTrue(eva.is_in_interview("tg:42"))
+
+                verdict = await eva.handle_message("tg:42", "/stop")
+                self.assertIn("Lean Hire", verdict)
+                self.assertFalse(eva.is_in_interview("tg:42"))
+                # #1 错题完好无损，未被 True 误删
+                self.assertEqual(len(eva_rag.get_memories_by_source("tg:42", interview_mode.WEAKNESS_SOURCE)), 1)
+
+                # 辩论中途 LLM 失败不跳回合、不重复写入 transcript
+                with patch.object(core, "web_search", AsyncMock(return_value="[1] Monolith first")):
+                    await eva.handle_message("tg:42", "/debate 小团队应该直接上微服务")
+                with self.assertRaises(RuntimeError):
+                    await eva.handle_message("tg:42", "解耦更方便")
+                deb_after_err = wild_modes.get_active_debate(eva, "tg:42")
+                self.assertEqual(deb_after_err["round"], 0)
+                self.assertEqual(len(deb_after_err["transcript"]), 1)
+
+                r2_deb = await eva.handle_message("tg:42", "解耦更方便")
+                self.assertIn("第 2/3 回合", r2_deb)
+
+        asyncio.run(_run())
+
 
 class TestBotBootstrap(unittest.TestCase):
     def test_bot_imports_cleanly_in_temp_dir(self):

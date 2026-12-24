@@ -1,4 +1,5 @@
 import asyncio
+import copy
 import datetime
 import json
 import random
@@ -495,28 +496,31 @@ async def continue_debate(agent, user_id: str, user_text: str) -> str:
         return await start_debate(agent, user_id, user_text)
 
     if is_debate_stop_text(user_text):
+        verdict = await _render_una_referee_verdict(agent, user_id, sess, early_stop=True)
         agent.state["active_debate"].pop(user_id, None)
         agent.save_state()
-        return await _render_una_referee_verdict(agent, user_id, sess, early_stop=True)
+        return verdict
 
-    sess["round"] = int(sess.get("round") or 0) + 1
-    sess["updated_at"] = time.time()
-    sess.setdefault("transcript", []).append({"role": "user", "text": user_text[:600]})
-    max_r = int(sess.get("max_rounds") or DEBATE_MAX_ROUNDS)
+    work_sess = copy.deepcopy(sess)
+    work_sess["round"] = int(work_sess.get("round") or 0) + 1
+    work_sess["updated_at"] = time.time()
+    work_sess.setdefault("transcript", []).append({"role": "user", "text": user_text[:600]})
+    max_r = int(work_sess.get("max_rounds") or DEBATE_MAX_ROUNDS)
 
-    if sess["round"] >= max_r:
+    if work_sess["round"] >= max_r:
+        verdict = await _render_una_referee_verdict(agent, user_id, work_sess, early_stop=False)
         agent.state["active_debate"].pop(user_id, None)
         agent.save_state()
-        return await _render_una_referee_verdict(agent, user_id, sess, early_stop=False)
+        return verdict
 
-    next_round = sess["round"] + 1
+    next_round = work_sess["round"] + 1
     url_rule = "严禁任何 Markdown 符号。" + ("" if agent.allow_urls else "严禁输出任何 http/https 网址。")
     history_txt = "\n".join(
-        f"{'对方' if m['role'] == 'user' else '你'}：{m['text']}" for m in sess["transcript"][-6:]
+        f"{'对方' if m['role'] == 'user' else '你'}：{m['text']}" for m in work_sess["transcript"][-6:]
     )
     prompt = (
         f"你正在「反算法回音室爆破模式 · 第 {next_round}/{max_r} 回合」与对方交锋。\n"
-        f"靶子观点：「{sess['topic']}」\n参考反证：{sess.get('evidence') or '无'}\n\n"
+        f"靶子观点：「{work_sess['topic']}」\n参考反证：{work_sess.get('evidence') or '无'}\n\n"
         f"目前交锋记录：\n{history_txt}\n\n"
         f"请直接拆穿他刚才反驳中的逻辑漏洞、偷换概念或情绪防卫，用更犀利的反例或结构性拷问继续施压（140~240 字），"
         f"不要妥协附和；最后提醒他这轮是第 {next_round}/{max_r} 回合。{url_rule}"
@@ -530,8 +534,9 @@ async def continue_debate(agent, user_id: str, user_text: str) -> str:
         temperature=0.8,
     )
     counter = agent.clean_reply(resp.choices[0].message.content or "")
-    sess["transcript"].append({"role": "attacker", "text": counter})
-    sess["updated_at"] = time.time()
+    work_sess["transcript"].append({"role": "attacker", "text": counter})
+    work_sess["updated_at"] = time.time()
+    agent.state.setdefault("active_debate", {})[user_id] = work_sess
     agent.save_state()
     return f"【回音室爆破 · 第 {next_round}/{max_r} 回合】\n{counter}"
 

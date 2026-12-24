@@ -1,3 +1,4 @@
+import copy
 import io
 import json
 import random
@@ -85,6 +86,38 @@ _INGEST_SYSTEM_PROMPT = (
     "你的风格冷静、克制、客观、一针见血，只关注真实工程复杂度、技术选型权衡、量化验证基线与职责边界。"
     "严禁使用任何轻浮口语、粗俗词汇或客服套话，严格按用户要求的 JSON 结构输出。"
 )
+
+
+def _safe_strict_int(val) -> int | None:
+    """严格整数提取（显式排除 bool，防止 True == 1 误删错题 #1）"""
+    if isinstance(val, bool):
+        return None
+    if isinstance(val, int):
+        return val
+    return None
+
+
+def _safe_strict_int_list(val) -> list[int]:
+    if not isinstance(val, (list, tuple)):
+        return []
+    out: list[int] = []
+    for item in val:
+        iv = _safe_strict_int(item)
+        if iv is not None:
+            out.append(iv)
+    return out
+
+
+def _safe_hint_level(val, default: int) -> int:
+    if isinstance(val, bool) or val is None:
+        return max(1, min(3, default))
+    if isinstance(val, int):
+        return max(1, min(3, val))
+    if isinstance(val, str):
+        m = re.search(r"[1-3]", val)
+        if m:
+            return int(m.group(0))
+    return max(1, min(3, default))
 
 
 def is_interview_stop_text(text: str) -> bool:
@@ -1053,8 +1086,10 @@ async def start_interview(
 
     dim = str(parsed.get("dimension") or "项目架构深挖").strip()[:20]
     domain = str(parsed.get("domain") or sess["domain"]).strip()[:30]
-    nwid = parsed.get("next_weakness_id") or parsed.get("target_weakness_id")
-    target_wid = int(nwid) if isinstance(nwid, int) and any(w["id"] == nwid for w in weakness_records) else None
+    nwid = _safe_strict_int(parsed.get("next_weakness_id"))
+    if nwid is None:
+        nwid = _safe_strict_int(parsed.get("target_weakness_id"))
+    target_wid = nwid if (nwid is not None and any(w["id"] == nwid for w in weakness_records)) else None
 
     sess["domain"] = domain
     sess["current_dimension"] = dim
@@ -1090,11 +1125,10 @@ async def _render_manual_hint(agent, user_id: str, sess: dict, *, pending_draft:
     draft_ctx = f"\n候选人刚打了一半的草稿思路：{_scrub_pii(pending_draft)[0][:300]}" if pending_draft.strip() else ""
 
     sp = sess.setdefault("scratchpad", {})
-    sp["hints_used"] = int(sp.get("hints_used") or 0) + 1
+    next_hints_used = int(sp.get("hints_used") or 0) + 1
+    next_lvl = min(3, int(sess.get("current_hint_level") or 0) + 1)
 
     if mode == "easy":
-        next_lvl = min(3, int(sess.get("current_hint_level") or 0) + 1)
-        sess["current_hint_level"] = next_lvl
         lvl_desc = {
             1: "Level 1（方向提示）：点明这道题考察的核心系统矛盾与切入方向",
             2: "Level 2（关键词提示）：给出 2~3 个关键机制、数据结构或排障指标抓手",
@@ -1117,7 +1151,7 @@ async def _render_manual_hint(agent, user_id: str, sess: dict, *, pending_draft:
             "1. 点破面试官这道题真正在验证的底层机制或边界坑点；\n"
             "2. 指出应从哪 2 个工程切入点组织答案（严禁直接替他写出答案正文）。"
         )
-        header = f"【{una_name} 场边破题纸条 · 第 {sp['hints_used']} 次提示】"
+        header = f"【{una_name} 场边破题纸条 · 第 {next_hints_used} 次提示】"
         footer = f"（不消耗轮次，整理好思路后直接正面回答 {eva_name}）"
 
     resp = await agent.safe_chat_completion(
@@ -1129,6 +1163,9 @@ async def _render_manual_hint(agent, user_id: str, sess: dict, *, pending_draft:
         temperature=0.35,
     )
     hint = agent.clean_reply(resp.choices[0].message.content or "").strip()
+    sp["hints_used"] = next_hints_used
+    if mode == "easy":
+        sess["current_hint_level"] = next_lvl
     sess.setdefault("transcript", []).append({"role": "hint", "round": sess.get("round", 1), "text": hint})
     sess["updated_at"] = time.time()
     agent.save_state()
@@ -1224,11 +1261,11 @@ async def _render_una_interview_verdict(
     )
     parsed, verdict_text = _extract_safe_json_and_reply(raw, fallback_verdict, reply_key="verdict_text")
 
-    # 1) 销号已确认攻克的历史弱点
+    # 1) 销号已确认攻克的历史弱点（严格整数列表，排除 bool 与非列表类型防止崩盘或误删 #1）
     valid_open_map = {int(w["id"]): str(w["content"]) for w in open_weaknesses}
     conquered_ids: list[int] = []
-    for raw_id in list(sp.get("conquered_weakness_ids") or []) + list(parsed.get("conquered_weakness_ids") or []):
-        if isinstance(raw_id, int) and raw_id in valid_open_map and raw_id not in conquered_ids:
+    for raw_id in _safe_strict_int_list(sp.get("conquered_weakness_ids")) + _safe_strict_int_list(parsed.get("conquered_weakness_ids")):
+        if raw_id in valid_open_map and raw_id not in conquered_ids:
             conquered_ids.append(raw_id)
 
     cleared_notes: list[str] = []
@@ -1285,41 +1322,45 @@ async def continue_interview(
     clean_input, _ = _scrub_pii(user_text or "")
     clean_draft, _ = _scrub_pii(flushed_draft or "")
 
-    # 1. /stop 随时交卷（若 3.5s 防抖缓冲里有刚打的回答，先补记入实录不吞字）
+    # 1. /stop 随时交卷（先基于快照成功产出终审报告，再原子清理会话，防止网络抖动永久丢失整场实录）
     if is_interview_stop_text(clean_input):
+        work_sess = copy.deepcopy(sess)
         if clean_draft.strip():
-            sess.setdefault("transcript", []).append(
+            work_sess.setdefault("transcript", []).append(
                 {
                     "role": "candidate",
-                    "round": int(sess.get("round") or 1),
-                    "stage": sess.get("stage", STAGE_PROJECT),
+                    "round": int(work_sess.get("round") or 1),
+                    "stage": work_sess.get("stage", STAGE_PROJECT),
                     "is_voice": False,
                     "skipped": False,
                     "text": clean_draft.strip()[:1500],
                 }
             )
+        verdict = await _render_una_interview_verdict(agent, user_id, work_sess, early_stop=True)
         clear_active_interview(agent, user_id)
         agent.save_state()
-        return await _render_una_interview_verdict(agent, user_id, sess, early_stop=True)
+        return verdict
 
     # 2. /hint 手动求助（若防抖缓冲里有半截思路，一并传给教练参考）
     if is_interview_hint_text(clean_input):
         return await _render_manual_hint(agent, user_id, sess, pending_draft=clean_draft)
 
-    mode = str(sess.get("mode") or "hard")
+    # 所有轮次变更均先在深拷贝快照 work_sess 上演进，LLM 成功返回后再原子提交到 active_interview
+    work_sess = copy.deepcopy(sess)
+    mode = str(work_sess.get("mode") or "hard")
     mode_label = _mode_display_label(mode, agent)
-    cur_round = int(sess.get("round") or 1)
-    max_rounds = int(sess.get("max_rounds") or INTERVIEW_DEFAULT_ROUNDS)
-    cur_stage = str(sess.get("stage") or compute_stage_for_round(cur_round, max_rounds))
-    sp = sess.setdefault("scratchpad", {})
+    cur_round = int(work_sess.get("round") or 1)
+    max_rounds = int(work_sess.get("max_rounds") or INTERVIEW_DEFAULT_ROUNDS)
+    cur_stage = str(work_sess.get("stage") or compute_stage_for_round(cur_round, max_rounds))
+    sp = work_sess.setdefault("scratchpad", {})
     prof = _get_profile(agent, user_id)
 
     is_skip = is_interview_next_text(clean_input)
     if is_skip:
         sp["skips_used"] = int(sp.get("skips_used") or 0) + 1
-        cur_dim = str(sess.get("current_dimension") or "未命名维度")
+        cur_dim = str(work_sess.get("current_dimension") or "未命名维度")
         sp.setdefault("honest_unknowns", []).append(f"第{cur_round}轮主动跳过：{cur_dim}")
-        sess.setdefault("transcript", []).append(
+        work_sess.setdefault("transcript", []).append(
             {
                 "role": "candidate",
                 "round": cur_round,
@@ -1331,8 +1372,8 @@ async def continue_interview(
         )
     else:
         if is_voice:
-            sess["voice_rounds"] = int(sess.get("voice_rounds") or 0) + 1
-        sess.setdefault("transcript", []).append(
+            work_sess["voice_rounds"] = int(work_sess.get("voice_rounds") or 0) + 1
+        work_sess.setdefault("transcript", []).append(
             {
                 "role": "candidate",
                 "round": cur_round,
@@ -1343,9 +1384,9 @@ async def continue_interview(
             }
         )
 
-    sess["updated_at"] = time.time()
+    work_sess["updated_at"] = time.time()
 
-    # 3. 若当前已是最后 1 轮（REVERSE_QA 候选人反问环节），面试官简短回应后进入 DEBRIEF 终审
+    # 3. 若当前已是最后 1 轮（REVERSE_QA 候选人反问环节），先完整生成回应与终审报告，成功后再清理会话
     if cur_round >= max_rounds or cur_stage == STAGE_REVERSE_QA:
         raw_q = clean_input.strip().rstrip("。！？!?~ ")
         wrap_reply = ""
@@ -1359,7 +1400,7 @@ async def continue_interview(
                 "并在 `strong_point` 或 `spotted_flaw` 中简短记录该反问的质量（如是否关注工程痛点/业务核心指标）。"
                 '输出 JSON，`action` 固定填 `"wrap_up"`。'
             )
-            messages = _build_interview_messages(agent, user_id, sess, prof, wrap_directive)
+            messages = _build_interview_messages(agent, user_id, work_sess, prof, wrap_directive)
             resp = await agent.safe_chat_completion(model=agent.llm_model, messages=messages, temperature=0.45)
             raw_wrap = agent.clean_reply(resp.choices[0].message.content or "")
             parsed_w, wrap_reply = _extract_safe_json_and_reply(
@@ -1370,22 +1411,23 @@ async def continue_interview(
             qa_eval = str(parsed_w.get("strong_point") or parsed_w.get("spotted_flaw") or "已完成反问交流").strip()
             sp["reverse_qa_note"] = f"候选人反问「{clean_input[:60]}」 -> 考官评价：{qa_eval[:100]}"
 
+        verdict = await _render_una_interview_verdict(
+            agent, user_id, work_sess, early_stop=False, interviewer_wrap_up=wrap_reply
+        )
         clear_active_interview(agent, user_id)
         agent.save_state()
-        return await _render_una_interview_verdict(
-            agent, user_id, sess, early_stop=False, interviewer_wrap_up=wrap_reply
-        )
+        return verdict
 
     # 4. 常规技术交锋轮次（第 1 .. max_rounds - 1 轮）
-    clarify_used = int(sess.get("clarify_count_in_round") or 0)
+    clarify_used = int(work_sess.get("clarify_count_in_round") or 0)
     can_free_clarify = (not is_skip) and (clarify_used < MAX_CLARIFY_PER_ROUND)
 
     next_round = cur_round + 1
     next_stage = compute_stage_for_round(next_round, max_rounds)
     crossing_stage = next_stage != cur_stage
 
-    drill_streak = int(sess.get("drill_streak") or 0)
-    max_drill = int(sess.get("max_drill_streak") or (HARD_MAX_DRILL_STREAK if mode == "hard" else EASY_MAX_DRILL_STREAK))
+    drill_streak = int(work_sess.get("drill_streak") or 0)
+    max_drill = int(work_sess.get("max_drill_streak") or (HARD_MAX_DRILL_STREAK if mode == "hard" else EASY_MAX_DRILL_STREAK))
     force_pivot = is_skip or crossing_stage or (drill_streak >= max_drill)
 
     if next_stage == STAGE_REVERSE_QA:
@@ -1395,14 +1437,14 @@ async def continue_interview(
             "然后明确说：“技术问题我们先聊到这里。最后几分钟，你对我们的业务场景、团队技术栈或者这个岗位有什么想问我的吗？”"
         )
     elif force_pivot:
-        avoid = "、".join(sess.get("covered_dimensions") or []) or "无"
+        avoid = "、".join(work_sess.get("covered_dimensions") or []) or "无"
         stage_instruction = (
             f"【强制切维】若非免扣轮澄清，下一轮必须进入第 {next_round}/{max_rounds} 轮 `{next_stage}`（{STAGE_LABELS[next_stage]}），"
             f'`action` 必须设为 `"pivot"`，严禁继续停留在原题！请避开已考维度（{avoid}），切换至新的核心考察面。'
         )
     else:
         easy_guide_hint = (
-            f'；若候选人卡壳或答偏，优先用 `action="hint_and_guide"` 并设置 `hint_level`（当前已给提示级别：{sess.get("current_hint_level", 0)}）做阶梯引导'
+            f'；若候选人卡壳或答偏，优先用 `action="hint_and_guide"` 并设置 `hint_level`（当前已给提示级别：{work_sess.get("current_hint_level", 0)}）做阶梯引导'
             if mode == "easy"
             else ""
         )
@@ -1420,12 +1462,12 @@ async def continue_interview(
     voice_rule = "候选人本轮为【语音口述】，请在 `voice_note` 中记录表达结构（如是否结论前置、有无口语绕弯）。" if is_voice else ""
 
     control_directive = (
-        f"[考官内部控制块] 当前第 {cur_round}/{max_rounds} 轮（阶段：`{cur_stage}`，维度：{sess.get('current_dimension', '')}，关联旧弱点ID：{sess.get('current_weakness_id')}）。\n"
+        f"[考官内部控制块] 当前第 {cur_round}/{max_rounds} 轮（阶段：`{cur_stage}`，维度：{work_sess.get('current_dimension', '')}，关联旧弱点ID：{work_sess.get('current_weakness_id')}）。\n"
         f"{clarify_rule}\n{stage_instruction}\n{voice_rule}\n"
         "请严格输出 JSON。"
     )
 
-    messages = _build_interview_messages(agent, user_id, sess, prof, control_directive)
+    messages = _build_interview_messages(agent, user_id, work_sess, prof, control_directive)
     resp = await agent.safe_chat_completion(
         model=agent.llm_model,
         messages=messages,
@@ -1445,26 +1487,27 @@ async def continue_interview(
 
     # 分支 A：合理反问澄清 -> 免扣轮次、免涨 drill_streak
     if can_free_clarify and (user_intent == "clarify" or raw_action == "clarify_reply"):
-        sess["clarify_count_in_round"] = clarify_used + 1
-        sess["transcript"].append(
+        work_sess["clarify_count_in_round"] = clarify_used + 1
+        work_sess["transcript"].append(
             {
                 "role": "interviewer",
                 "round": cur_round,
                 "stage": cur_stage,
                 "action": "clarify_reply",
-                "dim": sess.get("current_dimension", ""),
+                "dim": work_sess.get("current_dimension", ""),
                 "text": reply,
             }
         )
-        sess["updated_at"] = time.time()
+        work_sess["updated_at"] = time.time()
+        agent.state.setdefault("active_interview", {})[user_id] = work_sess
         agent.save_state()
         return (
             f"【{mode_label} · 第 {cur_round}/{max_rounds} 轮 · 约束澄清 "
-            f"({sess['clarify_count_in_round']}/{MAX_CLARIFY_PER_ROUND}，不扣轮次)】\n{reply}"
+            f"({work_sess['clarify_count_in_round']}/{MAX_CLARIFY_PER_ROUND}，不扣轮次)】\n{reply}"
         )
 
     # 分支 B：正式推进到下一轮
-    sess["clarify_count_in_round"] = 0
+    work_sess["clarify_count_in_round"] = 0
 
     flaw = str(parsed.get("spotted_flaw") or "").strip()[:150]
     if flaw:
@@ -1474,66 +1517,67 @@ async def continue_interview(
         sp.setdefault("strong_points", []).append(strong)
     honest_u = str(parsed.get("honest_unknown") or "").strip()[:150]
     if honest_u or str(parsed.get("answer_quality") or "").lower() == "honest_unknown":
-        note = honest_u or f"坦诚未涉猎：{sess.get('current_dimension', '')}"
+        note = honest_u or f"坦诚未涉猎：{work_sess.get('current_dimension', '')}"
         sp.setdefault("honest_unknowns", []).append(note)
     vnote = str(parsed.get("voice_note") or "").strip()[:150]
     if is_voice and vnote:
         sp.setdefault("voice_notes", []).append(vnote)
 
-    open_w = sess.get("open_weaknesses") or []
-    cwid = parsed.get("conquered_weakness_id")
-    if isinstance(cwid, int) and any(w["id"] == cwid for w in open_w):
+    open_w = work_sess.get("open_weaknesses") or []
+    cwid = _safe_strict_int(parsed.get("conquered_weakness_id"))
+    if cwid is not None and any(w["id"] == cwid for w in open_w):
         if cwid not in sp.setdefault("conquered_weakness_ids", []):
             sp["conquered_weakness_ids"].append(cwid)
 
     if next_stage == STAGE_REVERSE_QA:
         action = "to_reverse_qa"
         dim = "候选人反问"
-        sess["drill_streak"] = 0
-        sess["current_hint_level"] = 0
-        sess["current_weakness_id"] = None
+        work_sess["drill_streak"] = 0
+        work_sess["current_hint_level"] = 0
+        work_sess["current_weakness_id"] = None
     elif force_pivot:
         action = "pivot"
         dim = str(parsed.get("dimension") or STAGE_LABELS[next_stage]).strip()[:20]
-        sess["drill_streak"] = 0
-        sess["current_hint_level"] = 0
-        nwid = parsed.get("next_weakness_id")
-        sess["current_weakness_id"] = nwid if isinstance(nwid, int) and any(w["id"] == nwid for w in open_w) else None
+        work_sess["drill_streak"] = 0
+        work_sess["current_hint_level"] = 0
+        nwid = _safe_strict_int(parsed.get("next_weakness_id"))
+        work_sess["current_weakness_id"] = nwid if (nwid is not None and any(w["id"] == nwid for w in open_w)) else None
     else:
         if mode == "easy" and raw_action == "hint_and_guide":
             action = "hint_and_guide"
-            lvl = int(parsed.get("hint_level") or (int(sess.get("current_hint_level") or 0) + 1))
-            sess["current_hint_level"] = max(1, min(3, lvl))
+            lvl = _safe_hint_level(parsed.get("hint_level"), int(work_sess.get("current_hint_level") or 0) + 1)
+            work_sess["current_hint_level"] = lvl
             sp["auto_hints_given"] = int(sp.get("auto_hints_given") or 0) + 1
-            sess["drill_streak"] = drill_streak + 1
-            dim = str(parsed.get("dimension") or sess.get("current_dimension") or "引导拆解").strip()[:20]
+            work_sess["drill_streak"] = drill_streak + 1
+            dim = str(parsed.get("dimension") or work_sess.get("current_dimension") or "引导拆解").strip()[:20]
         elif raw_action == "drill":
             action = "drill"
-            sess["drill_streak"] = drill_streak + 1
-            sess["current_hint_level"] = 0
-            dim = str(parsed.get("dimension") or sess.get("current_dimension") or "细节深挖").strip()[:20]
+            work_sess["drill_streak"] = drill_streak + 1
+            work_sess["current_hint_level"] = 0
+            dim = str(parsed.get("dimension") or work_sess.get("current_dimension") or "细节深挖").strip()[:20]
         else:
             action = "pivot"
-            sess["drill_streak"] = 0
-            sess["current_hint_level"] = 0
+            work_sess["drill_streak"] = 0
+            work_sess["current_hint_level"] = 0
             dim = str(parsed.get("dimension") or STAGE_LABELS[next_stage]).strip()[:20]
-            nwid = parsed.get("next_weakness_id")
-            sess["current_weakness_id"] = nwid if isinstance(nwid, int) and any(w["id"] == nwid for w in open_w) else None
+            nwid = _safe_strict_int(parsed.get("next_weakness_id"))
+            work_sess["current_weakness_id"] = nwid if (nwid is not None and any(w["id"] == nwid for w in open_w)) else None
 
-    sess["round"] = next_round
-    sess["stage"] = next_stage
-    sess["current_dimension"] = dim
-    if dim and dim not in sess.setdefault("covered_dimensions", []):
-        sess["covered_dimensions"].append(dim)
-    sess["transcript"].append(
+    work_sess["round"] = next_round
+    work_sess["stage"] = next_stage
+    work_sess["current_dimension"] = dim
+    if dim and dim not in work_sess.setdefault("covered_dimensions", []):
+        work_sess["covered_dimensions"].append(dim)
+    work_sess["transcript"].append(
         {"role": "interviewer", "round": next_round, "stage": next_stage, "action": action, "dim": dim, "text": reply}
     )
-    sess["updated_at"] = time.time()
+    work_sess["updated_at"] = time.time()
+    agent.state.setdefault("active_interview", {})[user_id] = work_sess
     agent.save_state()
 
     action_tag = {
         "drill": "连环追问",
-        "hint_and_guide": f"阶梯引导 L{sess.get('current_hint_level', 1)}",
+        "hint_and_guide": f"阶梯引导 L{work_sess.get('current_hint_level', 1)}",
         "pivot": STAGE_LABELS.get(next_stage, "切维考察"),
         "to_reverse_qa": STAGE_LABELS[STAGE_REVERSE_QA],
     }.get(action, STAGE_LABELS.get(next_stage, "技术考察"))
