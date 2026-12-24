@@ -5,6 +5,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 import types
 import unittest
 import zipfile
@@ -312,7 +313,7 @@ class TestCoreAndSoulAgent(unittest.TestCase):
         guard2.record_error(RuntimeError("asr2"), kind="ASR")
         self.assertFalse(guard2.check_allowed("ASR")[0])
         self.assertTrue(guard2.check_allowed("LLM")[0])
-        guard2.day_calls.appendleft(0.0)
+        guard2.day_calls.appendleft(time.monotonic() - 90000.0)
         self.assertEqual(guard2.get_daily_used(), 1)
 
         # P2-4b: load_json 遇非 dict 或损坏 JSON 自动备份 .corrupt.* 并返回默认 dict
