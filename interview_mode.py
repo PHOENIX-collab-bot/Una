@@ -1477,7 +1477,10 @@ async def continue_interview(
 
     drill_streak = int(work_sess.get("drill_streak") or 0)
     max_drill = int(work_sess.get("max_drill_streak") or (HARD_MAX_DRILL_STREAK if mode == "hard" else EASY_MAX_DRILL_STREAK))
-    force_pivot = is_skip or crossing_stage or (drill_streak >= max_drill)
+    cur_hint_lvl = int(work_sess.get("current_hint_level") or 0)
+    # EASY 模式下正常深挖仍限 2 层，但若处于阶梯提示中途（L1/L2）允许再给到终级 L3 脚手架后再强制切维
+    hint_ladder_has_room = (mode == "easy") and (0 < cur_hint_lvl < 3) and (drill_streak < 3)
+    force_pivot = is_skip or crossing_stage or (drill_streak >= max_drill and not hint_ladder_has_room)
 
     if next_stage == STAGE_REVERSE_QA:
         stage_instruction = (
@@ -1491,9 +1494,16 @@ async def continue_interview(
             f"【强制切维】若非免扣轮澄清，下一轮必须进入第 {next_round}/{max_rounds} 轮 `{next_stage}`（{STAGE_LABELS[next_stage]}），"
             f'`action` 必须设为 `"pivot"`，严禁继续停留在原题！请避开已考维度（{avoid}），切换至新的核心考察面。'
         )
+    elif hint_ladder_has_room and drill_streak >= max_drill:
+        avoid = "、".join(work_sess.get("covered_dimensions") or []) or "无"
+        stage_instruction = (
+            f"下一轮为第 {next_round}/{max_rounds} 轮（目标阶段 `{next_stage}`），当前已在阶梯提示 L{cur_hint_lvl}。"
+            '若候选人仍卡壳，请给出最后一级 `action="hint_and_guide"`（`hint_level=3` 拆步脚手架）；'
+            f'若候选人已答通，必须选 `action="pivot"` 切换新维度（避开：{avoid}），不再继续深挖原题。'
+        )
     else:
         easy_guide_hint = (
-            f'；若候选人卡壳或答偏，优先用 `action="hint_and_guide"` 并设置 `hint_level`（当前已给提示级别：{work_sess.get("current_hint_level", 0)}）做阶梯引导'
+            f'；若候选人卡壳或答偏，优先用 `action="hint_and_guide"` 并设置 `hint_level`（当前已给提示级别：{cur_hint_lvl}）做阶梯引导'
             if mode == "easy"
             else ""
         )
@@ -1599,7 +1609,7 @@ async def continue_interview(
             sp["auto_hints_given"] = int(sp.get("auto_hints_given") or 0) + 1
             work_sess["drill_streak"] = drill_streak + 1
             dim = str(parsed.get("dimension") or work_sess.get("current_dimension") or "引导拆解").strip()[:20]
-        elif raw_action == "drill":
+        elif raw_action == "drill" and drill_streak < max_drill:
             action = "drill"
             work_sess["drill_streak"] = drill_streak + 1
             work_sess["current_hint_level"] = 0

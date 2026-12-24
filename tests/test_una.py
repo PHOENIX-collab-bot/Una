@@ -1334,7 +1334,7 @@ class TestInterviewMode(unittest.TestCase):
                 self.assertIn("主从延迟", weak_after[0]["content"])
                 self.assertEqual(eva_rag.count_memories("tg:42"), 1)
 
-                # AC 2c: /interview easy 默认 8 轮、max_drill_streak=2 + 自动阶梯提示
+                # AC 2c & P1-8: /interview easy 默认 8 轮、max_drill_streak=2，且连续卡壳可顺序走通 L1 -> L2 -> L3 再强制切维
                 ez1 = await eva.handle_message("tg:42", "/interview easy")
                 self.assertIn("Una 引导面 · 第 1/8 轮", ez1)
                 ez_sess = interview_mode.get_active_interview(eva, "tg:42")
@@ -1345,6 +1345,36 @@ class TestInterviewMode(unittest.TestCase):
                 ez2 = await eva.handle_message("tg:42", "这块我没实际调优过，有点卡壳")
                 self.assertIn("阶梯引导 L1", ez2)
                 self.assertEqual(interview_mode.get_active_interview(eva, "tg:42")["scratchpad"]["auto_hints_given"], 1)
+
+                # 继续卡壳 2 次 -> L2 与 L3 必须全部可达，第 4 次自动强制 pivot 归零提示等级
+                llm_mock.side_effect = [
+                    _fake_llm_resp(
+                        json.dumps(
+                            {"user_intent": "stuck", "action": "hint_and_guide", "hint_level": 2, "dimension": "连接池调优", "reply": "Level 2：关注队列等待超时与舱壁隔离。"},
+                            ensure_ascii=False,
+                        )
+                    ),
+                    _fake_llm_resp(
+                        json.dumps(
+                            {"user_intent": "stuck", "action": "hint_and_guide", "hint_level": 3, "dimension": "连接池调优", "reply": "Level 3：拆两步，第一步如何隔离慢查询？"},
+                            ensure_ascii=False,
+                        )
+                    ),
+                    _fake_llm_resp(
+                        json.dumps(
+                            {"user_intent": "stuck", "action": "hint_and_guide", "hint_level": 3, "dimension": "缓存治理", "reply": "我们先换个维度聊缓存雪崩。"},
+                            ensure_ascii=False,
+                        )
+                    ),
+                ]
+                ez3 = await eva.handle_message("tg:42", "还是不太明白怎么隔离")
+                self.assertIn("阶梯引导 L2", ez3)
+                ez4 = await eva.handle_message("tg:42", "能再拆细一点吗")
+                self.assertIn("阶梯引导 L3", ez4)
+                self.assertEqual(interview_mode.get_active_interview(eva, "tg:42")["current_hint_level"], 3)
+                ez5 = await eva.handle_message("tg:42", "这题实在不会了")
+                self.assertNotIn("阶梯引导", ez5)
+                self.assertEqual(interview_mode.get_active_interview(eva, "tg:42")["current_hint_level"], 0)
 
                 # AC 7b: /interview wipe 彻底清空简历、JD、活跃会话及所有 interview_weakness，但保留日常记忆
                 wipe_msg = await eva.handle_message("tg:42", "/interview wipe")
