@@ -474,12 +474,14 @@ def _mode_display_label(mode: str, agent=None) -> str:
 
 
 def _collect_memory_background(agent, user_id: str) -> str:
-    """当用户未上传简历时，只读扫描双魂日常记忆库挖掘真实项目/技术栈/背景"""
+    """当用户未上传简历时，只读扫描双魂日常记忆库挖掘真实项目/技术栈/背景（严格遵守主人隔离）"""
     lines: list[str] = []
     for rag_store, label in ((agent.rag, agent.name), (agent.sister_rag, agent.sister_name)):
         if rag_store is None:
             continue
-        uid = user_id if rag_store is agent.rag else rag_store.latest_user_id()
+        uid = user_id if rag_store is agent.rag else (
+            agent.resolve_sister_uid(user_id) if hasattr(agent, "resolve_sister_uid") else ""
+        )
         if not uid:
             continue
         items = rag_store.get_resident_memories(uid, limit=8) + rag_store.get_recent_memories(uid, limit=6)

@@ -340,12 +340,14 @@ async def _excavate_target_and_query(agent, user_id: str, explicit_topic: str) -
         topic = explicit_topic.strip()[:180]
         return topic, f"{topic} 反例 争议 缺陷", "explicit"
 
-    # 从双独立记忆库只读扫描用户真实偏好/立场/习惯
+    # 从双独立记忆库只读扫描用户真实偏好/立场/习惯（严格遵守主人绑定隔离）
     mem_lines: list[str] = []
     for rag_store, label in ((agent.rag, agent.name), (agent.sister_rag, agent.sister_name)):
         if rag_store is None:
             continue
-        uid = user_id if rag_store is agent.rag else rag_store.latest_user_id()
+        uid = user_id if rag_store is agent.rag else (
+            agent.resolve_sister_uid(user_id) if hasattr(agent, "resolve_sister_uid") else ""
+        )
         if not uid:
             continue
         items = rag_store.get_resident_memories(uid, limit=8) + rag_store.get_recent_memories(uid, limit=6)

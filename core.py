@@ -540,8 +540,11 @@ def peek_sister_diary(
     sister_name: str,
     current_text: str = "",
     force_prob: float | None = None,
+    sister_uid: str | None = None,
 ) -> list[dict]:
     if sister_rag is None or (force_prob is not None and force_prob <= 0.0):
+        return []
+    if sister_uid is not None and not sister_uid:
         return []
     _TURN_COUNTER[reader_key] += 1
     turn_no = _TURN_COUNTER[reader_key]
@@ -554,17 +557,21 @@ def peek_sister_diary(
         if random.random() >= (0.25 if force_prob is None else force_prob):
             return []
 
-    sister_uid = sister_rag.latest_user_id()
-    if not sister_uid:
+    target_uid = sister_uid
+    if target_uid is None:
+        if sister_rag.distinct_user_count() > 1:
+            return []
+        target_uid = sister_rag.latest_user_id()
+    if not target_uid:
         return []
 
     picked = (
-        sister_rag.search_memories(sister_uid, current_text, limit=2, strict_gate=True, touch_recall=False)
+        sister_rag.search_memories(target_uid, current_text, limit=2, strict_gate=True, touch_recall=False)
         if current_text.strip()
         else []
     )
     if not picked:
-        pool = sister_rag.get_recent_memories(sister_uid, limit=8) or sister_rag.get_resident_memories(sister_uid, limit=6)
+        pool = sister_rag.get_recent_memories(target_uid, limit=8) or sister_rag.get_resident_memories(target_uid, limit=6)
         picked = random.sample(pool, k=min(2, len(pool))) if len(pool) > 2 else pool[:2]
     if picked:
         _LAST_PEEK_TURN[reader_key] = turn_no
@@ -643,6 +650,9 @@ class SoulAgent:
         cat_enabled: bool = False,
         debate_ambush_enabled: bool = False,
         started_at: float = 0.0,
+        owner_user_id: str = "",
+        sister_owner_user_id: str = "",
+        allowed_user_ids: set[str] | None = None,
     ):
         self.soul_kind = soul_kind  # "una" | "eva"
         self.is_eva = soul_kind == "eva"
@@ -665,6 +675,9 @@ class SoulAgent:
         self.cat_enabled = bool(cat_enabled)
         self.debate_ambush_enabled = bool(debate_ambush_enabled)
         self.started_at = started_at or time.time()
+        self.owner_user_id = (owner_user_id or "").strip()
+        self.sister_owner_user_id = (sister_owner_user_id or "").strip()
+        self.allowed_user_ids = set(allowed_user_ids) if allowed_user_ids is not None else None
 
         self.state = load_json(self.state_file, {"history": {}, "diary": {}, "last_news_date": ""})
         self.state.setdefault("history", {})
@@ -681,6 +694,26 @@ class SoulAgent:
 
     def is_in_interview(self, user_id: str) -> bool:
         return bool(self.is_eva and get_active_interview(self, user_id) is not None)
+
+    def resolve_sister_uid(self, user_id: str) -> str:
+        """严格按主人绑定关系解析姐妹库目标 UID，彻底阻断多用户/陌生人跨库泄露与投毒"""
+        if self.sister_rag is None:
+            return ""
+        if self.owner_user_id:
+            if user_id != self.owner_user_id:
+                return ""
+        elif self.allowed_user_ids is not None:
+            if len(self.allowed_user_ids) != 1 or user_id not in self.allowed_user_ids:
+                return ""
+        else:
+            if self.rag.distinct_user_count() > 1:
+                return ""
+
+        if self.sister_owner_user_id:
+            return self.sister_owner_user_id
+        if self.sister_rag.distinct_user_count() > 1:
+            return ""
+        return self.sister_rag.latest_user_id()
 
     async def run_web_search(self, query: str) -> str:
         return await web_search(query, tavily_key=self.tavily_key)
@@ -814,6 +847,7 @@ class SoulAgent:
             sister_name=self.sister_name,
             current_text=recall_q,
             force_prob=force_peek_prob,
+            sister_uid=self.resolve_sister_uid(user_id),
         )
 
         sections: list[str] = []

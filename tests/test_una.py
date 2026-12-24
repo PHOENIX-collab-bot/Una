@@ -289,6 +289,70 @@ class TestCoreAndSoulAgent(unittest.TestCase):
                 self.assertIn("看海", sys_prompt)
                 self.assertEqual(eva_rag.count_memories("tg:99"), 0)
 
+                # P0-2: 跨用户隔离验证 — 开放 QQ（无白名单/无绑定主人）的陌生人绝对不能窥探 Telegram 主人的 Eva 记忆库
+                eva_rag.save_memory("tg:99", "TG主人的高度机密项目代号：ProjectOrion", importance=5, category="重要经历", tags=["机密"])
+                open_una = core.SoulAgent(
+                    soul_kind="una",
+                    name="Una",
+                    sister_name="Eva",
+                    user_nickname="测试者",
+                    extra_persona="",
+                    rag=una_rag,
+                    sister_rag=eva_rag,
+                    state_file=td_path / "open_una_state.json",
+                    llm_model="deepseek-flash",
+                    safe_chat_completion=llm_mock,
+                    api_guard=guard,
+                    tavily_key="",
+                    ai_news_feeds=[],
+                    deal_rss_feeds=[],
+                    deal_keywords=[],
+                    news_time_str="",
+                    owner_user_id="",
+                    sister_owner_user_id="tg:99",
+                    allowed_user_ids=set(),
+                )
+                stranger_prompt = open_una.build_system_prompt("qq:stranger", query_text="偷看姐姐 Eva 的日记", force_peek_prob=1.0)
+                self.assertNotIn("ProjectOrion", stranger_prompt)
+                self.assertEqual(open_una.resolve_sister_uid("qq:stranger"), "")
+
+                # 多 QQ 用户写入 una_rag 且未显式绑定 QQ_OWNER_OPENID 时，Eva 拒绝模糊 latest_user_id() 防投毒
+                una_rag.save_memory("qq:stranger", "陌生人的投毒记忆：PoisonToken999", importance=5, category="重要经历", tags=["投毒"])
+                self.assertEqual(eva.resolve_sister_uid("tg:99"), "")
+                poison_prompt = eva.build_system_prompt("tg:99", query_text="妹妹的日记里写了什么", force_peek_prob=1.0)
+                self.assertNotIn("PoisonToken999", poison_prompt)
+
+                # 显式绑定主人配对后，主人可安全读取配对库，非主人仍被拒绝
+                paired_eva = core.SoulAgent(
+                    soul_kind="eva",
+                    name="Eva",
+                    sister_name="Una",
+                    user_nickname="测试者",
+                    extra_persona="",
+                    rag=eva_rag,
+                    sister_rag=una_rag,
+                    state_file=td_path / "paired_eva_state.json",
+                    llm_model="deepseek-flash",
+                    safe_chat_completion=llm_mock,
+                    api_guard=guard,
+                    tavily_key="",
+                    ai_news_feeds=[],
+                    deal_rss_feeds=[],
+                    deal_keywords=[],
+                    news_time_str="",
+                    owner_user_id="tg:99",
+                    sister_owner_user_id="qq:1",
+                )
+                self.assertEqual(paired_eva.resolve_sister_uid("tg:99"), "qq:1")
+                self.assertEqual(paired_eva.resolve_sister_uid("tg:other"), "")
+                paired_prompt = paired_eva.build_system_prompt("tg:99", query_text="妹妹日记", force_peek_prob=1.0)
+                self.assertIn("看海", paired_prompt)
+                self.assertNotIn("PoisonToken999", paired_prompt)
+
+                # 清理测试用临时数据，不影响下方原有断言
+                eva_rag.forget_by_query("tg:99", "ProjectOrion")
+                una_rag.forget_by_query("qq:stranger", "PoisonToken999")
+
                 # 核心命令检查
                 help_txt = await eva.handle_message("tg:99", "/help")
                 self.assertIn("/deals", help_txt)

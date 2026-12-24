@@ -455,6 +455,19 @@ class MemoryRAGStore:
             ).fetchone()
             return str(row["user_id"]) if row and row["user_id"] else ""
 
+    def distinct_user_count(
+        self,
+        exclude_sources: set[str] | tuple[str, ...] | None = INTERNAL_SOURCES,
+    ) -> int:
+        clause, extra = self._excl_clause(exclude_sources)
+        where = f" WHERE 1=1{clause}" if clause else ""
+        with self._connect() as conn:
+            row = conn.execute(
+                f"SELECT COUNT(DISTINCT user_id) AS cnt FROM memories{where}",
+                extra,
+            ).fetchone()
+            return int(row["cnt"]) if row else 0
+
     def get_resident_memories(
         self,
         user_id: str,

@@ -74,10 +74,19 @@ def _split_csv(raw: str, lower: bool = False) -> list[str]:
 # === 精简配置（完全兼容既有 .env） ===
 QQ_APPID = os.getenv("QQ_APPID", "").strip()
 QQ_SECRET = os.getenv("QQ_SECRET", "").strip()
+QQ_ALLOWED_OPENIDS = set(_split_csv(os.getenv("QQ_ALLOWED_OPENIDS", "")))
+QQ_OWNER_OPENID = os.getenv("QQ_OWNER_OPENID", "").strip() or (
+    next(iter(QQ_ALLOWED_OPENIDS)) if len(QQ_ALLOWED_OPENIDS) == 1 else ""
+)
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 TELEGRAM_ALLOWED_USER_IDS = _parse_int_set(os.getenv("TELEGRAM_ALLOWED_USER_IDS", ""))
 _raw_push = os.getenv("TELEGRAM_PUSH_CHAT_ID", "").strip()
 TELEGRAM_PUSH_CHAT_ID = int(_raw_push) if (_raw_push and _raw_push.lstrip("-").isdigit()) else None
+TG_OWNER_UID = (
+    f"tg:{TELEGRAM_PUSH_CHAT_ID}"
+    if TELEGRAM_PUSH_CHAT_ID is not None
+    else (f"tg:{sorted(TELEGRAM_ALLOWED_USER_IDS)[0]}" if len(TELEGRAM_ALLOWED_USER_IDS) == 1 else "")
+)
 
 LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.deepseek.com").strip() or "https://api.deepseek.com"
 LLM_API_KEY = os.getenv("LLM_API_KEY", "").strip()
@@ -165,6 +174,9 @@ una_agent = SoulAgent(
     deal_keywords=DEAL_KEYWORDS,
     news_time_str="",
     started_at=STARTED_AT,
+    owner_user_id=QQ_OWNER_OPENID,
+    sister_owner_user_id=TG_OWNER_UID,
+    allowed_user_ids=QQ_ALLOWED_OPENIDS,
 )
 
 eva_agent = SoulAgent(
@@ -187,6 +199,9 @@ eva_agent = SoulAgent(
     cat_enabled=EVA_CAT_ENABLED,
     debate_ambush_enabled=EVA_DEBATE_AMBUSH,
     started_at=STARTED_AT,
+    owner_user_id=TG_OWNER_UID,
+    sister_owner_user_id=QQ_OWNER_OPENID,
+    allowed_user_ids={f"tg:{i}" for i in TELEGRAM_ALLOWED_USER_IDS},
 )
 
 
@@ -341,6 +356,9 @@ if botpy is not None:
 
         async def on_c2c_message_create(self, message: C2CMessage):
             uid = message.author.user_openid
+            if QQ_ALLOWED_OPENIDS and uid not in QQ_ALLOWED_OPENIDS:
+                print(f"[QQ SECURITY] 拦截未授权用户 openid={str(uid)[:8]}...")
+                return
             msg_id = str(getattr(message, "id", "") or "")
             if msg_id:
                 if msg_id in SEEN_MSG_IDS:
