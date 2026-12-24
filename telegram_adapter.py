@@ -79,7 +79,7 @@ def sanitize_for_telegram(text: str, strip_dsml_fn: Callable[[str], str] | None 
 
 def _markdown_to_telegram_html(text: str, strip_dsml_fn: Callable[[str], str] | None = None) -> str:
     """将技术面试中的代码块、行内代码与加粗安全转换为 Telegram HTML（其余文本严格 html.escape）"""
-    cleaned = (strip_dsml_fn(text) if strip_dsml_fn else (text or "")).replace("\r\n", "\n")
+    cleaned = (strip_dsml_fn(text) if strip_dsml_fn else (text or "")).replace("\r\n", "\n").replace("\x00", "")
 
     pre_blocks: list[str] = []
 
@@ -88,7 +88,7 @@ def _markdown_to_telegram_html(text: str, strip_dsml_fn: Callable[[str], str] | 
         pre_blocks.append(f"<pre><code>{body}</code></pre>")
         return f"\x00PRE{len(pre_blocks) - 1}\x00"
 
-    cleaned = re.sub(r"```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```", _hold_pre, cleaned)
+    cleaned = re.sub(r"```([^\n]*)\n?([\s\S]*?)```", _hold_pre, cleaned)
 
     code_blocks: list[str] = []
 
@@ -101,18 +101,29 @@ def _markdown_to_telegram_html(text: str, strip_dsml_fn: Callable[[str], str] | 
     cleaned = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r"\1 \2", cleaned)
     cleaned = html.escape(cleaned, quote=False)
 
-    cleaned = re.sub(r"(?m)^\s*#{1,6}\s+(.+)$", r"<b>\1</b>", cleaned)
-    cleaned = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", cleaned, flags=re.S)
+    cleaned = re.sub(r"(?m)^\s*#{1,6}\s+([^\x00\n]+)$", r"<b>\1</b>", cleaned)
+    # 严禁 <b> 跨 <pre> 占位符产生非法嵌套 <b><pre>...</pre></b>
+    cleaned = re.sub(r"\*\*((?:(?!\x00PRE\d+\x00)[\s\S])+?)\*\*", r"<b>\1</b>", cleaned)
     cleaned = re.sub(r"(?m)^\s*[*+]\s+", "- ", cleaned)
 
-    for idx, c_html in enumerate(code_blocks):
-        cleaned = cleaned.replace(f"\x00CODE{idx}\x00", c_html)
-    for idx, p_html in enumerate(pre_blocks):
-        cleaned = cleaned.replace(f"\x00PRE{idx}\x00", p_html)
+    def _restore(m: re.Match) -> str:
+        kind, idx = m.group(1), int(m.group(2))
+        return code_blocks[idx] if kind == "CODE" else pre_blocks[idx]
+
+    cleaned = re.sub(r"\x00(CODE|PRE)(\d+)\x00", _restore, cleaned)
     return re.sub(r"\n{3,}", "\n\n", cleaned).strip()
 
 
-def split_telegram_chunks(text: str, limit: int = 4000) -> list[str]:
+def _open_fence_at(text: str) -> str | None:
+    open_fence: str | None = None
+    for line in (text or "").splitlines():
+        s = line.strip()
+        if s.startswith("```"):
+            open_fence = None if open_fence is not None else s
+    return open_fence
+
+
+def split_telegram_chunks(text: str, limit: int = 4000, *, preserve_fences: bool = False) -> list[str]:
     text = (text or "").strip()
     if not text or len(text) <= limit:
         return [text] if text else []
@@ -124,8 +135,15 @@ def split_telegram_chunks(text: str, limit: int = 4000) -> list[str]:
             cut = remaining.rfind("\n", 0, limit)
         if cut < limit // 3:
             cut = limit
-        chunks.append(remaining[:cut].rstrip())
-        remaining = remaining[cut:].lstrip()
+        head = remaining[:cut].rstrip()
+        tail = remaining[cut:].lstrip()
+        if preserve_fences:
+            fence = _open_fence_at(head)
+            if fence is not None:
+                head = f"{head}\n```"
+                tail = f"{fence}\n{tail}" if tail else ""
+        chunks.append(head)
+        remaining = tail
     if remaining:
         chunks.append(remaining)
     return chunks
@@ -183,6 +201,7 @@ class TelegramBotAdapter:
         detect_asr_audio_format: Callable[[bytes], tuple[str, str] | None],
         transcribe_audio_deepseek: Callable[..., Awaitable[str]],
         strip_dsml: Callable[[str], str],
+        decode_audio_to_wav_sync: Callable[[bytes, str], bytes | None] | None = None,
         max_image_bytes: int = 8 * 1024 * 1024,
         max_audio_bytes: int = 8 * 1024 * 1024,
         max_doc_bytes: int = MAX_DOC_BYTES,
@@ -200,6 +219,7 @@ class TelegramBotAdapter:
         self._detect_asr_audio_format = detect_asr_audio_format
         self._transcribe_audio_deepseek = transcribe_audio_deepseek
         self._strip_dsml = strip_dsml
+        self._decode_audio_to_wav = decode_audio_to_wav_sync
         self.max_image_bytes = max_image_bytes
         self.max_audio_bytes = max_audio_bytes
         self.max_doc_bytes = max_doc_bytes
@@ -255,15 +275,16 @@ class TelegramBotAdapter:
                 await self.api_post("sendMessage", {"chat_id": chat_id, "text": chunk, "disable_web_page_preview": False})
             return bool(chunks)
 
-        raw_chunks = split_telegram_chunks((text or "").strip(), limit=LONG_REPORT_THRESHOLD)
+        raw_chunks = split_telegram_chunks((text or "").strip(), limit=LONG_REPORT_THRESHOLD, preserve_fences=True)
         if not raw_chunks:
             return False
         for raw_chunk in raw_chunks:
             html_chunk = _markdown_to_telegram_html(raw_chunk, self._strip_dsml)
             if not html_chunk:
                 continue
-            if len(html_chunk) > 4090 and len(raw_chunk) > 2600:
-                sub_chunks = split_telegram_chunks(raw_chunk, limit=2600)
+            if len(html_chunk) > 4090 and len(raw_chunk) > 120:
+                half_limit = max(120, len(raw_chunk) // 2)
+                sub_chunks = split_telegram_chunks(raw_chunk, limit=half_limit, preserve_fences=True)
                 if len(sub_chunks) > 1:
                     for sub in sub_chunks:
                         await self.send_text(chat_id, sub, use_html=True)
@@ -314,13 +335,19 @@ class TelegramBotAdapter:
                 cut = text.rfind("\n", 0, 1400)
             if cut < 400:
                 cut = 1200
-            preview = text[:cut].rstrip() + "\n\n…（完整逐题复盘与高分示范改写篇幅较长，已生成下方 `.md` 报告附件）"
+            head_part = text[:cut].rstrip()
+            tail_part = text[cut:].lstrip()
+            open_fence = _open_fence_at(head_part)
+            if open_fence is not None:
+                head_part = f"{head_part}\n```"
+                tail_part = f"{open_fence}\n{tail_part}" if tail_part else ""
+            preview = head_part + "\n\n…（完整逐题复盘与高分示范改写篇幅较长，已生成下方 `.md` 报告附件）"
             await self.send_text(chat_id, preview, use_html=True)
             date_tag = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=8)).strftime("%Y%m%d")
             fname = f"interview_report_{date_tag}.md"
             if await self.send_document(chat_id, fname, text.encode("utf-8"), caption="完整技术面试终审与改写报告"):
                 return True
-            return await self.send_text(chat_id, text[cut:].lstrip(), use_html=True)
+            return await self.send_text(chat_id, tail_part, use_html=True)
         return await self.send_text(chat_id, text, use_html=use_html)
 
     async def push_to_owner(self, text: str) -> bool:
@@ -398,8 +425,14 @@ class TelegramBotAdapter:
 
         voice_obj = msg.get("voice") or msg.get("audio")
         if isinstance(voice_obj, dict) and voice_obj.get("file_id"):
-            aud_bytes, _ = await self._download_tg_file(str(voice_obj["file_id"]), self.max_audio_bytes)
+            aud_bytes, dl_name = await self._download_tg_file(str(voice_obj["file_id"]), self.max_audio_bytes)
             native = self._detect_asr_audio_format(aud_bytes) if aud_bytes else None
+            if aud_bytes and not native and self._decode_audio_to_wav is not None:
+                ext_hint = Path(str(voice_obj.get("file_name") or dl_name or ".mp3")).suffix.lower() or ".mp3"
+                wav_bytes = await asyncio.to_thread(self._decode_audio_to_wav, aud_bytes, ext_hint)
+                if wav_bytes:
+                    aud_bytes = wav_bytes
+                    native = ("voice.wav", "audio/wav")
             if aud_bytes and native:
                 try:
                     txt = await self._transcribe_audio_deepseek(self._get_client(), aud_bytes, native[0], native[1])

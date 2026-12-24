@@ -354,6 +354,7 @@ def build_telegram_adapter() -> TelegramBotAdapter:
         detect_asr_audio_format=detect_asr_audio_format,
         transcribe_audio_deepseek=transcribe_audio,
         strip_dsml=strip_dsml,
+        decode_audio_to_wav_sync=decode_audio_to_wav_sync,
         max_image_bytes=MAX_IMAGE_BYTES,
         max_audio_bytes=MAX_AUDIO_BYTES,
     )

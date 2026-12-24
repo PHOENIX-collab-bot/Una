@@ -576,6 +576,22 @@ class TestTelegramAdapter(unittest.TestCase):
         self.assertIn("<code>SELECT *</code>", rendered)
         self.assertIn("<pre><code>if a &lt; 1 and b &gt; 2:\n    pass</code></pre>", rendered)
 
+        # P2-3a: c# 围栏语言、字面量 \x00PRE0\x00 与跨代码块 **加粗** 不破坏 HTML
+        edge_html = _markdown_to_telegram_html(
+            "**开始\n```c#\nvar x = 1;\n```\n结束** `\x00PRE0\x00`",
+            core.strip_dsml,
+        )
+        self.assertIn("<pre><code>var x = 1;</code></pre>", edge_html)
+        self.assertNotIn("<b><pre>", edge_html)
+        self.assertNotIn("<code><pre>", edge_html)
+
+        # P2-3b: 代码围栏感知拆片自动闭合与重开
+        fenced_long = "```python\n" + ("def f(x):\n    return x + 1\n\n" * 60) + "```"
+        f_chunks = split_telegram_chunks(fenced_long, limit=600, preserve_fences=True)
+        self.assertGreaterEqual(len(f_chunks), 2)
+        for fc in f_chunks:
+            self.assertEqual(fc.count("```") % 2, 0)
+
         async def _run():
             posts: list[tuple[str, dict]] = []
             multiparts: list[tuple[str, dict, dict]] = []
@@ -586,6 +602,7 @@ class TestTelegramAdapter(unittest.TestCase):
                 is_in_interview=lambda uid: in_iv,
                 handle_message=AsyncMock(return_value="收到合并作答：`ok`"),
             )
+            fake_decode = lambda raw, ext: b"RIFF1234WAVEfmt " if ext == ".mp3" else None
             adapter = TelegramBotAdapter(
                 bot_token="123456:FAKE_TOKEN_FOR_TEST_ONLY",
                 allowed_user_ids={42},
@@ -593,9 +610,10 @@ class TestTelegramAdapter(unittest.TestCase):
                 agent=dummy_agent,
                 stream_download_bytes=AsyncMock(return_value=None),
                 detect_image_mime=lambda b: None,
-                detect_asr_audio_format=lambda b: None,
-                transcribe_audio_deepseek=AsyncMock(return_value=""),
+                detect_asr_audio_format=core.detect_asr_audio_format,
+                transcribe_audio_deepseek=AsyncMock(return_value="转写出的 MP3 语音内容"),
                 strip_dsml=core.strip_dsml,
+                decode_audio_to_wav_sync=fake_decode,
                 debounce_seconds=0.06,
             )
 
@@ -614,6 +632,23 @@ class TestTelegramAdapter(unittest.TestCase):
 
             adapter.api_post = _fake_post  # type: ignore
             adapter.api_post_multipart = _fake_multipart  # type: ignore
+
+            # P2-3c: <2600 字但大量 <>& 转义膨胀超 4090 的 HTML 代码块必须自动细分，全部以 HTML 模式发完不降级
+            heavy_angles = "```cpp\n" + ("a<b<c<d<e>>>> && x<y;\n" * 100) + "```"
+            self.assertLess(len(heavy_angles), 2600)
+            self.assertGreater(len(_markdown_to_telegram_html(heavy_angles, core.strip_dsml)), 4090)
+            posts.clear()
+            self.assertTrue(await adapter.send_text(42, heavy_angles, use_html=True))
+            angle_msgs = [p for m, p in posts if m == "sendMessage"]
+            self.assertGreaterEqual(len(angle_msgs), 2)
+            self.assertTrue(all(p.get("parse_mode") == "HTML" and len(p["text"]) <= 4096 for p in angle_msgs))
+            posts.clear()
+
+            # P2-3d: Telegram audio (.mp3) 经 decode_audio_to_wav_sync 转码后成功送入 ASR
+            adapter._download_tg_file = AsyncMock(return_value=(b"ID3mp3data", "voice.mp3"))  # type: ignore
+            _, _, v_texts, f_v, _, _ = await adapter._extract_media({"audio": {"file_id": "a1", "file_name": "note.mp3"}})
+            self.assertEqual(f_v, 0)
+            self.assertEqual(v_texts, ["转写出的 MP3 语音内容"])
 
             # AC 9b: HTML 400 解析异常自动降级纯文本重发，绝不丢消息
             fail_html_once["flag"] = True
