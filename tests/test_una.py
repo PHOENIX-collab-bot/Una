@@ -265,6 +265,15 @@ class TestCoreAndSoulAgent(unittest.TestCase):
         guard.record_error(RuntimeError("boom2"))
         self.assertFalse(guard.check_allowed()[0])
 
+        # P2-1: 全局密钥脱敏（覆盖注册密钥、Telegram Bot URL 与 Bearer Header）
+        core.register_secret("sk-super-secret-123456")
+        red = core.redact_secrets(
+            "POST https://api.telegram.org/bot998877:ABCdefGHI_12345/sendMessage Authorization: Bearer sk-super-secret-123456"
+        )
+        self.assertNotIn("sk-super-secret-123456", red)
+        self.assertNotIn("ABCdefGHI_12345", red)
+        self.assertIn("<REDACTED>", red)
+
     def test_twin_isolation_commands_tools_and_news_schedule(self):
         async def _run():
             with tempfile.TemporaryDirectory() as td:
@@ -500,6 +509,12 @@ class TestTelegramAdapter(unittest.TestCase):
             # 白名单私聊放行
             await adapter.handle_update({"message": {"chat": {"id": 42, "type": "private"}, "from": {"id": 42}, "text": "/deals"}})
             dummy_agent.handle_message.assert_awaited_once()
+
+            # P2-1: /id 遇 Telegram 网络异常时安全脱敏捕获，不外泄含 Bot Token 的未捕获 traceback
+            orig_send = adapter.send_text
+            adapter.send_text = AsyncMock(side_effect=RuntimeError("https://api.telegram.org/bot123456:FAKE_TOKEN_FOR_TEST_ONLY/sendMessage 429"))  # type: ignore
+            await adapter.handle_update({"message": {"chat": {"id": 42, "type": "private"}, "from": {"id": 42}, "text": "/id"}})
+            adapter.send_text = orig_send  # type: ignore
 
             # 支持下载白名单私聊发送的 .txt/.docx/.pdf 文档并透传给 agent
             adapter._download_tg_file = AsyncMock(return_value=(b"# My Resume\nBuilt high-throughput RAG", "resume.md"))  # type: ignore

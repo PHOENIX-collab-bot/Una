@@ -63,6 +63,37 @@ _SISTER_MENTION_HINTS = ("妹妹", "姐姐", "双胞胎", "日记", "笔记本")
 _LAST_PEEK_TURN: dict[str, int] = {}
 _TURN_COUNTER: dict[str, int] = defaultdict(int)
 _BG_TASKS: set[asyncio.Task] = set()
+_REGISTERED_SECRETS: set[str] = set()
+_BEARER_SECRET_RE = re.compile(r"(?i)(Bearer\s+)[^\s\"',;]+")
+_TG_URL_TOKEN_RE = re.compile(r"(bot)\d+:[A-Za-z0-9_-]{10,}")
+
+
+def register_secret(val: str):
+    s = (val or "").strip()
+    if len(s) >= 6:
+        _REGISTERED_SECRETS.add(s)
+
+
+def redact_secrets(err: object) -> str:
+    msg = str(err)
+    for sec in sorted(_REGISTERED_SECRETS, key=len, reverse=True):
+        if sec in msg:
+            msg = msg.replace(sec, "<REDACTED>")
+    msg = _TG_URL_TOKEN_RE.sub(r"\1<REDACTED>", msg)
+    msg = _BEARER_SECRET_RE.sub(r"\1<REDACTED>", msg)
+    return msg
+
+
+async def drain_background_tasks(timeout: float = 5.0):
+    pending = [t for t in list(_BG_TASKS) if not t.done()]
+    if not pending:
+        return
+    try:
+        await asyncio.wait_for(asyncio.gather(*pending, return_exceptions=True), timeout=timeout)
+    except asyncio.TimeoutError:
+        for t in pending:
+            if not t.done():
+                t.cancel()
 
 
 def now_cst() -> datetime.datetime:
@@ -276,7 +307,7 @@ class ApiSafetyGuard:
         if self.consecutive_errors >= self.breaker_threshold:
             self.circuit_open_until = time.time() + self.cooldown_sec
             self.consecutive_errors = 0
-            print(f"[CIRCUIT OPEN] 连续报错 {self.breaker_threshold} 次（{err}），熔断 {self.cooldown_sec} 秒")
+            print(f"[CIRCUIT OPEN] 连续报错 {self.breaker_threshold} 次（{redact_secrets(err)}），熔断 {self.cooldown_sec} 秒")
 
 
 # === 媒体下载、图像魔数与语音转写 ===
@@ -489,7 +520,7 @@ async def web_search(query: str, *, tavily_key: str = "", max_results: int = 5) 
                 if lines:
                     return "\n\n".join(lines)
         except Exception as e:
-            print(f"[SEARCH:Tavily ERR] {e}")
+            print(f"[SEARCH:Tavily ERR] {redact_secrets(e)}")
 
     if DDGS is None:
         return "未配置 TAVILY_API_KEY 且未安装 ddgs。"
@@ -1028,7 +1059,7 @@ class SoulAgent:
                             source="backfill",
                         )
             except Exception as e:
-                print(f"[BACKFILL ERR:{self.soul_kind}] {e}")
+                print(f"[BACKFILL ERR:{self.soul_kind}] {redact_secrets(e)}")
 
     def _save_turn(self, user_id: str, user_text: str, assistant_text: str):
         history = self.state["history"].setdefault(user_id, [])
@@ -1136,7 +1167,7 @@ class SoulAgent:
                 r_msg = getattr(r_choices[0], "message", None) if r_choices else None
                 reply = strip_dsml((r_msg.content if r_msg else "") or "")
             except Exception as e:
-                print(f"[CHAT RETRY ERR:{self.soul_kind}] {e}")
+                print(f"[CHAT RETRY ERR:{self.soul_kind}] {redact_secrets(e)}")
 
         if not reply:
             reply = "啧，刚走神了，再说一遍。" if self.is_eva else f"{self.name}刚刚稍微走了下神，可以再说一遍吗？"
@@ -1464,5 +1495,5 @@ class SoulAgent:
             except asyncio.CancelledError:
                 raise
             except Exception as e:
-                print(f"[SCHED ERR] {e}")
+                print(f"[SCHED ERR] {redact_secrets(e)}")
             await asyncio.sleep(60)

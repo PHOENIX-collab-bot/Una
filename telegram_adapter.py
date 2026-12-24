@@ -2,11 +2,15 @@ import asyncio
 import base64
 import datetime
 import html
+import logging
 import re
 from pathlib import Path
 from typing import Awaitable, Callable
 
 import httpx
+
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 from interview_mode import (
     MAX_DOC_BYTES,
@@ -404,12 +408,29 @@ class TelegramBotAdapter:
                     else:
                         failed_voices += 1
                 except Exception as e:
-                    print(f"[TG ASR ERR] {e}")
+                    print(f"[TG ASR ERR] {self._redact(e)}")
                     failed_voices += 1
             else:
                 failed_voices += 1
 
         return image_urls, failed_images, voice_texts, failed_voices, documents, failed_docs
+
+    def _track_task(self, task: asyncio.Task) -> asyncio.Task:
+        self._inflight.add(task)
+
+        def _done(t: asyncio.Task):
+            self._inflight.discard(t)
+            if t.cancelled():
+                return
+            try:
+                exc = t.exception()
+            except Exception:
+                return
+            if exc is not None:
+                print(f"[TG TASK ERR] {type(exc).__name__}: {self._redact(exc)}")
+
+        task.add_done_callback(_done)
+        return task
 
     def _get_dispatch_lock(self, sender_int: int) -> asyncio.Lock:
         lock = self._user_dispatch_locks.get(sender_int)
@@ -557,11 +578,14 @@ class TelegramBotAdapter:
 
         if not self.allowed_user_ids:
             if raw_text and raw_text.split()[0] in ("/id", "/start"):
-                await self.send_text(
-                    chat_int,
-                    f"你的 Telegram 数字 ID 是：{sender_int}\n"
-                    f"将其写入 .env 的 TELEGRAM_ALLOWED_USER_IDS={sender_int} 并重启即可。",
-                )
+                try:
+                    await self.send_text(
+                        chat_int,
+                        f"你的 Telegram 数字 ID 是：{sender_int}\n"
+                        f"将其写入 .env 的 TELEGRAM_ALLOWED_USER_IDS={sender_int} 并重启即可。",
+                    )
+                except Exception as e:
+                    print(f"[TG ID ERR] {self._redact(e)}")
             return
 
         if sender_int not in self.allowed_user_ids:
@@ -569,7 +593,10 @@ class TelegramBotAdapter:
             return
 
         if raw_text == "/id":
-            await self.send_text(chat_int, f"你的已授权 Telegram ID：{sender_int}")
+            try:
+                await self.send_text(chat_int, f"你的已授权 Telegram ID：{sender_int}")
+            except Exception as e:
+                print(f"[TG ID ERR] {self._redact(e)}")
             return
 
         if self.push_chat_id is None:
@@ -604,10 +631,8 @@ class TelegramBotAdapter:
             prev_task = self._debounce_tasks.pop(sender_int, None)
             if prev_task is not None and not prev_task.done():
                 prev_task.cancel()
-            task = asyncio.create_task(self._flush_debounced_after(sender_int, chat_int))
+            task = self._track_task(asyncio.create_task(self._flush_debounced_after(sender_int, chat_int)))
             self._debounce_tasks[sender_int] = task
-            self._inflight.add(task)
-            task.add_done_callback(self._inflight.discard)
             return
 
         # 收到指令或附件时，按智能冲刷规则处理防抖缓冲：
@@ -665,9 +690,7 @@ class TelegramBotAdapter:
                         uid = int(upd.get("update_id") or 0)
                         if uid >= self._offset:
                             self._offset = uid + 1
-                        task = asyncio.create_task(self.handle_update(upd))
-                        self._inflight.add(task)
-                        task.add_done_callback(self._inflight.discard)
+                        self._track_task(asyncio.create_task(self.handle_update(upd)))
                 except asyncio.CancelledError:
                     raise
                 except Exception as e:
@@ -679,6 +702,24 @@ class TelegramBotAdapter:
             for dtask in list(self._debounce_tasks.values()):
                 dtask.cancel()
             self._debounce_tasks.clear()
+            pending = [t for t in list(self._inflight) if not t.done()]
+            if pending:
+                try:
+                    await asyncio.wait_for(asyncio.gather(*pending, return_exceptions=True), timeout=5.0)
+                except asyncio.TimeoutError:
+                    for t in pending:
+                        if not t.done():
+                            t.cancel()
+            try:
+                await asyncio.gather(scheduler_task, return_exceptions=True)
+            except Exception:
+                pass
+            try:
+                from core import drain_background_tasks
+
+                await drain_background_tasks(timeout=3.0)
+            except Exception:
+                pass
             if self._client is not None:
                 await self._client.aclose()
                 self._client = None

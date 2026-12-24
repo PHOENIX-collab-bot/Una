@@ -1,6 +1,8 @@
 import asyncio
 import base64
+import logging
 import os
+import signal
 import sys
 import time
 from collections import OrderedDict
@@ -20,6 +22,8 @@ from core import (
     is_safe_public_url,
     load_json,
     pilk,
+    redact_secrets,
+    register_secret,
     safe_stream_download_bytes,
     sanitize_for_qq,
     stream_download_bytes,
@@ -28,6 +32,9 @@ from core import (
 )
 from memory_rag import MemoryRAGStore
 from telegram_adapter import TelegramBotAdapter
+
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 try:
     import botpy
@@ -95,6 +102,9 @@ LLM_MAX_TOKENS = _env_int("LLM_MAX_TOKENS", 2400, 600)
 ASR_API_URL = os.getenv("ASR_API_URL", "https://api.deepseek.com/v1/tools/asr").strip() or "https://api.deepseek.com/v1/tools/asr"
 ASR_API_KEY = os.getenv("ASR_API_KEY", "").strip() or LLM_API_KEY
 TAVILY_API_KEY = os.getenv("TAVILY_API_KEY", "").strip()
+
+for _sec in (QQ_SECRET, TELEGRAM_BOT_TOKEN, LLM_API_KEY, ASR_API_KEY, TAVILY_API_KEY):
+    register_secret(_sec)
 
 BOT_NAME = os.getenv("BOT_NAME", "Una").strip() or "Una"
 USER_NICKNAME = os.getenv("USER_NICKNAME", "你").strip() or "你"
@@ -305,7 +315,7 @@ async def extract_qq_media(message) -> tuple[list[str], int, list[str], int]:
                     try:
                         text = await transcribe_audio(client, payload[0], payload[1], payload[2])
                     except Exception as e:
-                        print(f"[VOICE ASR ERR] {e}")
+                        print(f"[VOICE ASR ERR] {redact_secrets(e)}")
                 text = text or qq_asr
                 if text:
                     voices.append(text)
@@ -377,6 +387,18 @@ if botpy is not None:
             if TELEGRAM_BOT_TOKEN and self._tg_task is None:
                 self._tg_task = asyncio.create_task(build_telegram_adapter().run_forever())
 
+                def _on_tg_done(t: asyncio.Task):
+                    if t.cancelled():
+                        return
+                    try:
+                        exc = t.exception()
+                    except Exception:
+                        return
+                    if exc is not None:
+                        print(f"[TG TASK ERR] {type(exc).__name__}: {redact_secrets(exc)}")
+
+                self._tg_task.add_done_callback(_on_tg_done)
+
         async def on_c2c_message_create(self, message: C2CMessage):
             uid = message.author.user_openid
             if QQ_ALLOWED_OPENIDS and uid not in QQ_ALLOWED_OPENIDS:
@@ -403,7 +425,7 @@ if botpy is not None:
             except ApiGuardBlocked as e:
                 reply = f"{USER_NICKNAME}，{BOT_NAME}刚刚触发了防空转保护（{e}），稍等一会再聊好不好？"
             except Exception as e:
-                print(f"[QQ CHAT ERR] {type(e).__name__}: {e}")
+                print(f"[QQ CHAT ERR] {type(e).__name__}: {redact_secrets(e)}")
                 reply = f"抱歉，{USER_NICKNAME}……{BOT_NAME}刚刚有点恍神了（{type(e).__name__}），再说一遍好吗？"
             finally:
                 if msg_id:
@@ -419,7 +441,24 @@ if botpy is not None:
                     content=clean_content,
                 )
             except Exception as e:
-                print(f"[QQ SEND ERR] {type(e).__name__}: {e}")
+                print(f"[QQ SEND ERR] {type(e).__name__}: {redact_secrets(e)}")
+
+
+async def _run_telegram_with_signals():
+    """在 POSIX/Docker PID 1 下响应 SIGTERM/SIGINT，优雅排空在途任务并关闭 SQLite/httpx"""
+    task = asyncio.create_task(build_telegram_adapter().run_forever())
+    loop = asyncio.get_running_loop()
+    for sig_name in ("SIGTERM", "SIGINT"):
+        sig = getattr(signal, sig_name, None)
+        if sig is not None:
+            try:
+                loop.add_signal_handler(sig, task.cancel)
+            except (NotImplementedError, RuntimeError):
+                pass
+    try:
+        await task
+    except asyncio.CancelledError:
+        print("[SHUTDOWN] 收到终止信号，已优雅收尾退出。")
 
 
 def main():
@@ -436,7 +475,7 @@ def main():
         client = CompanionBotClient(intents=botpy.Intents(public_messages=True))
         client.run(appid=QQ_APPID, secret=QQ_SECRET)
     else:
-        asyncio.run(build_telegram_adapter().run_forever())
+        asyncio.run(_run_telegram_with_signals())
 
 
 if __name__ == "__main__":
