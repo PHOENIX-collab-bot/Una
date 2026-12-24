@@ -111,7 +111,12 @@ AI_NEWS_FEEDS = _split_csv(os.getenv("AI_NEWS_FEEDS", ""))
 RSS_FEEDS = _split_csv(os.getenv("RSS_FEEDS", ""))
 DEAL_KEYWORDS = _split_csv(os.getenv("DEAL_KEYWORDS", ""), lower=True)
 
-DATA_DIR = Path(os.getenv("DATA_DIR", "/opt/studybot/data")).expanduser()
+def _resolve_data_dir(raw: str | None = None) -> Path:
+    val = (os.getenv("DATA_DIR", "") if raw is None else raw).strip()
+    return Path(val).expanduser() if val else (Path(__file__).resolve().parent / "data")
+
+
+DATA_DIR = _resolve_data_dir()
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 STARTED_AT = time.time()
 

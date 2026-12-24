@@ -6,7 +6,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY requirements.txt pyproject.toml ./
+COPY requirements.txt ./
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     gcc \

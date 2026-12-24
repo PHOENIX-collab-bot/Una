@@ -1427,6 +1427,10 @@ class TestBotBootstrap(unittest.TestCase):
                 self.assertEqual(bot.una_agent.soul_kind, "una")
                 self.assertEqual(bot.eva_agent.soul_kind, "eva")
                 self.assertEqual(bot.una_agent.news_time_str, "")
+                # P0-6: 未配置或空 DATA_DIR 时默认落盘至项目同级 data/（不再强建 /opt/studybot/data）
+                self.assertEqual(bot._resolve_data_dir(""), Path(bot.__file__).resolve().parent / "data")
+                self.assertEqual(bot._resolve_data_dir("   "), Path(bot.__file__).resolve().parent / "data")
+                self.assertEqual(bot._resolve_data_dir(td), Path(td))
             finally:
                 if old_dir is None:
                     os.environ.pop("DATA_DIR", None)
