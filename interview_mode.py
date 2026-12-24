@@ -42,11 +42,21 @@ EASY_MODE_ALIASES = frozenset({"easy", "guide", "gentle", "宽松", "引导", "�
 
 _URL_RE = re.compile(r"https?://[^\s<>)\]]+")
 _ID_CARD_RE = re.compile(
-    r"(?<![0-9A-Za-z])[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx](?![0-9A-Za-z])"
+    r"(?<![0-9A-Za-z])[1-9]\d{5}[\s-]?(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])[\s-]?\d{3}[\dXx](?![0-9A-Za-z])"
 )
-_PHONE_RE = re.compile(r"(?<!\d)1[3-9]\d{9}(?!\d)")
-_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-_WECHAT_RE = re.compile(r"(?:微信|WeChat|wechat|WX|wx)\s*(?:号|ID|id)?\s*[:：]?\s*[A-Za-z][A-Za-z0-9_-]{4,24}")
+_PHONE_RE = re.compile(r"(?<!\d)(?:\+?86[\s-]?)?1[3-9]\d[\s-]?\d{4}[\s-]?\d{4}(?!\d)")
+_NON_PHONE_CTX_RE = re.compile(
+    r"(?:订单号|流水号|运单号|工单号|单号|编号|trace_?id|order_?id|request_?id|span_?id|job_?id)\s*[:：=#]?\s*$",
+    re.I,
+)
+_EMAIL_RE = re.compile(r"(?<![A-Za-z0-9._%+-])([A-Za-z0-9._%+-]+)@([A-Za-z0-9.-]+\.[A-Za-z]{2,})(?![A-Za-z0-9-])")
+_EMAIL_SKIP_USERS = frozenset({"git", "ssh", "root", "deploy", "ci", "runner"})
+_EMAIL_SKIP_TLDS = (".local", ".internal", ".lan", ".corp", ".svc", ".cluster")
+_WECHAT_RE = re.compile(
+    r"(?<![A-Za-z0-9_])(?:微信|wechat|wx)\s*(?:(?:账号|号|id)\s*[:：]?\s+|(?:账号|号|id)\s*[:：]\s*|[:：]\s*)"
+    r"(?:[A-Za-z_][A-Za-z0-9_-]{4,24}|1[3-9]\d[\s-]?\d{4}[\s-]?\d{4})",
+    re.I,
+)
 
 _INTERVIEW_STOP_PHRASES = frozenset({
     "/stop", "结束面试", "交卷", "提前交卷", "退出面试", "不面了", "投降",
@@ -151,20 +161,48 @@ def is_supported_document(filename: str = "", mime_type: str = "") -> bool:
 
 
 def _scrub_pii(text: str) -> tuple[str, list[str]]:
-    """在任何 LLM 调用和状态落盘之前脱敏手机号、邮箱、身份证号与微信号"""
+    """在任何 LLM 调用和状态落盘之前脱敏手机号、邮箱、身份证号与微信号（放行技术框架名与 Git SSH）"""
     if not text:
         return "", []
     found: list[str] = []
     out = text
+
     if _ID_CARD_RE.search(out):
         out = _ID_CARD_RE.sub("[证件号已脱敏]", out)
         found.append("证件号")
-    if _PHONE_RE.search(out):
-        out = _PHONE_RE.sub("[手机已脱敏]", out)
+
+    phone_hit = False
+
+    def _sub_phone(m: re.Match) -> str:
+        nonlocal phone_hit
+        ctx = out[max(0, m.start() - 24) : m.start()]
+        if _NON_PHONE_CTX_RE.search(ctx):
+            return m.group(0)
+        phone_hit = True
+        return "[手机已脱敏]"
+
+    out = _PHONE_RE.sub(_sub_phone, out)
+    if phone_hit:
         found.append("手机号")
-    if _EMAIL_RE.search(out):
-        out = _EMAIL_RE.sub("[邮箱已脱敏]", out)
+
+    email_hit = False
+
+    def _sub_email(m: re.Match) -> str:
+        nonlocal email_hit
+        local_p = m.group(1).lower()
+        domain_p = m.group(2).lower()
+        after = out[m.end() : m.end() + 1]
+        if domain_p.endswith(_EMAIL_SKIP_TLDS):
+            return m.group(0)
+        if local_p in _EMAIL_SKIP_USERS and (after == ":" or domain_p in ("github.com", "gitlab.com", "gitee.com", "bitbucket.org")):
+            return m.group(0)
+        email_hit = True
+        return "[邮箱已脱敏]"
+
+    out = _EMAIL_RE.sub(_sub_email, out)
+    if email_hit:
         found.append("邮箱")
+
     if _WECHAT_RE.search(out):
         out = _WECHAT_RE.sub("微信: [已脱敏]", out)
         found.append("微信号")

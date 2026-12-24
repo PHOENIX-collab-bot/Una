@@ -957,6 +957,19 @@ class TestInterviewMode(unittest.TestCase):
         self.assertIn("Redis Cluster 16384", clean_cv)
         self.assertIn("P99 降至 4.2ms", clean_cv)
 
+        # P1-6: 格式变体 PII 必须脱敏，同时绝不误杀技术术语 / Git SSH / 订单号
+        tricky_cv = (
+            "电话 +86 138-1234-5678 / 8613812345678 | 身份证 110101 19950101 1234\n"
+            "微信账号：zhangsan_dev | WECHAT: _alice_99\n"
+            "技术栈：WeChat MiniProgram、wxPython、wxWidgets、微信OpenAPI、微信OAuth2\n"
+            "仓库 git@github.com:org/repo.git 与内网 user@db.prod.local，排障订单号 13900001234。"
+        )
+        clean_tricky, _ = interview_mode._scrub_pii(tricky_cv)
+        for leak in ("138-1234-5678", "8613812345678", "110101 19950101 1234", "zhangsan_dev", "_alice_99"):
+            self.assertNotIn(leak, clean_tricky)
+        for keep in ("WeChat MiniProgram", "wxPython", "wxWidgets", "微信OpenAPI", "微信OAuth2", "git@github.com:org/repo.git", "user@db.prod.local", "订单号 13900001234"):
+            self.assertIn(keep, clean_tricky)
+
         # 移除单字 "过" 误触跳题
         self.assertFalse(interview_mode.is_interview_next_text("过"))
         self.assertTrue(interview_mode.is_interview_next_text("跳过这题"))
