@@ -1231,7 +1231,7 @@ async def _render_una_interview_verdict(
 
     cleared_notes: list[str] = []
     for wid in conquered_ids:
-        deleted = agent.rag.delete_memory(user_id, wid)
+        deleted = agent.rag.delete_memory(user_id, wid, exclude_sources=None)
         if deleted:
             cleared_notes.append(f"#{wid} {deleted['content']}")
 

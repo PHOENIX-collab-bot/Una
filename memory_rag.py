@@ -656,10 +656,18 @@ class MemoryRAGStore:
                 [(now_ts, mid) for mid in mem_ids],
             )
 
-    def delete_memory(self, user_id: str, mem_id: int) -> dict | None:
+    def delete_memory(
+        self,
+        user_id: str,
+        mem_id: int,
+        *,
+        exclude_sources: set[str] | tuple[str, ...] | None = INTERNAL_SOURCES,
+    ) -> dict | None:
+        clause, extra = self._excl_clause(exclude_sources)
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT * FROM memories WHERE id = ? AND user_id = ?", (int(mem_id), user_id)
+                f"SELECT * FROM memories WHERE id = ? AND user_id = ?{clause}",
+                [int(mem_id), user_id, *extra],
             ).fetchone()
             if not row:
                 return None
@@ -669,16 +677,22 @@ class MemoryRAGStore:
                 conn.execute("DELETE FROM memories_fts WHERE memory_id = ?", (int(mem_id),))
             return item
 
-    def forget_by_query(self, user_id: str, query: str) -> dict | None:
-        """自然语言删记忆：支持直接按编号或按关键词定位最匹配的一条并删除"""
+    def forget_by_query(
+        self,
+        user_id: str,
+        query: str,
+        *,
+        exclude_sources: set[str] | tuple[str, ...] | None = INTERNAL_SOURCES,
+    ) -> dict | None:
+        """自然语言删记忆：支持直接按编号或按关键词定位最匹配的一条并删除（默认隔离 INTERNAL_SOURCES）"""
         q = (query or "").strip()
         m = re.fullmatch(r"#?(\d+)", q)
         if m:
-            return self.delete_memory(user_id, int(m.group(1)))
-        hits = self.search_memories(user_id, q, limit=1, strict_gate=False)
+            return self.delete_memory(user_id, int(m.group(1)), exclude_sources=exclude_sources)
+        hits = self.search_memories(user_id, q, limit=1, strict_gate=False, exclude_sources=exclude_sources)
         if not hits:
             return None
-        return self.delete_memory(user_id, hits[0]["id"])
+        return self.delete_memory(user_id, hits[0]["id"], exclude_sources=exclude_sources)
 
     def format_items_for_prompt(self, items: list[dict]) -> str:
         lines: list[str] = []

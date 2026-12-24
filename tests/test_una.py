@@ -899,11 +899,14 @@ class TestInterviewMode(unittest.TestCase):
                 )
                 old_wid = int(old_w["id"])
 
-                # AC 7: get_resident / get_recent / search / count / 偷看日记 / 辩论挖靶 均彻底屏蔽 interview_weakness
+                # AC 7: get_resident / get_recent / search / count / 偷看日记 / 辩论挖靶 / 日常删记忆 均彻底屏蔽 interview_weakness
                 self.assertEqual(eva_rag.count_memories("tg:42"), 1)
                 self.assertTrue(all(m["source"] != interview_mode.WEAKNESS_SOURCE for m in eva_rag.get_resident_memories("tg:42")))
                 self.assertTrue(all(m["source"] != interview_mode.WEAKNESS_SOURCE for m in eva_rag.get_recent_memories("tg:42")))
                 self.assertEqual(eva_rag.search_memories("tg:42", "分布式锁看门狗", strict_gate=False), [])
+                # P0-3: 日常聊天按 #ID 删除绝不能触碰或泄露 interview_weakness
+                self.assertIsNone(eva_rag.forget_by_query("tg:42", f"#{old_wid}"))
+                self.assertIsNone(eva_rag.delete_memory("tg:42", old_wid))
                 self.assertEqual(len(eva_rag.get_memories_by_source("tg:42", interview_mode.WEAKNESS_SOURCE)), 1)
                 peeked = core.peek_sister_diary(eva_rag, "una:qq1", "Eva", "分布式锁", force_prob=1.0)
                 self.assertTrue(all("分布式锁" not in m["content"] for m in peeked))
