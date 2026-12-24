@@ -121,11 +121,42 @@ def strip_dsml(text: str) -> str:
     return t.strip()
 
 
+_QQ_BARE_DOMAIN_RE = re.compile(
+    r"(?<![A-Za-z0-9@._-])(?:[a-zA-Z0-9-]+\.)+(?:com|cn|org|net|io|dev|ai|me|do|co|app|gg|xyz|edu|gov|cc|tv|sh|to|ly|so)"
+    r"(?:/[^\s)）\]】>，。；！？]*)?",
+    re.I,
+)
+_QQ_SOURCE_LABELS = {
+    "www.v2ex.com": "V2EX社区",
+    "v2ex.com": "V2EX社区",
+    "rss.nodeseek.com": "NodeSeek社区",
+    "nodeseek.com": "NodeSeek社区",
+    "linux.do": "LinuxDo社区",
+    "lowendtalk.com": "LowEndTalk社区",
+    "openai.com": "OpenAI官方博客",
+    "simonwillison.net": "SimonWillison博客",
+    "techcrunch.com": "TechCrunch科技",
+}
+
+
+def _safe_source_label(source: str, allow_urls: bool) -> str:
+    s = (source or "").strip()
+    if allow_urls or not s:
+        return s
+    low = s.lower()
+    if low in _QQ_SOURCE_LABELS:
+        return _QQ_SOURCE_LABELS[low]
+    return re.sub(r"\.(?:com|cn|org|net|io|dev|ai|me|do|co|app|gg|xyz)\b", "", s, flags=re.I).replace(".", " ").strip() or "社区资讯"
+
+
 def sanitize_for_qq(text: str) -> str:
-    """QQ 官方机器人禁止回复未备案链接，并清除生硬 Markdown 符号与 DSML 标签"""
+    """QQ 官方机器人禁止回复未备案链接/裸域名，并清除生硬 Markdown 符号与 DSML 标签"""
     t = strip_dsml(text).replace("\r\n", "\n")
-    t = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r"\1 [链接已省略]", t)
-    t = re.sub(r"https?://\S+", "[链接已省略]", t)
+    t = re.sub(r"\[([^\]]+)\]\(((?:https?:)?//[^)\s]+)\)", r"\1 [链接已省略]", t, flags=re.I)
+    t = re.sub(r"https?://\S+", "[链接已省略]", t, flags=re.I)
+    t = re.sub(r"(?<![A-Za-z0-9:/])//[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\S*", "[链接已省略]", t)
+    t = re.sub(r"(?<![A-Za-z0-9._-])www\.[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?:/\S*)?", "[链接已省略]", t, flags=re.I)
+    t = _QQ_BARE_DOMAIN_RE.sub("[链接已省略]", t)
     t = re.sub(r"```[a-zA-Z0-9_-]*\n?", "", t).replace("```", "")
     t = re.sub(r"`([^`\n]+)`", r"\1", t)
     t = re.sub(r"(?m)^\s*#{1,6}\s+", "", t)
@@ -1096,7 +1127,8 @@ class SoulAgent:
             return "今天资讯源全线哑火，稍后再试。" if self.is_eva else f"{self.name}刚去翻了一圈，今天资讯源暂时没刷出新内容呢。"
         url_rule = "每条末尾附上原始可点击裸网址，严禁任何 Markdown 符号。" if self.allow_urls else "绝对不要输出任何 http/https 网址或 Markdown 符号。"
         raw = "\n".join(
-            f"[{i}] ({it['source']}) {it['title']} | {it['desc']}" + (f" | {it['link']}" if self.allow_urls and it.get("link") else "")
+            f"[{i}] ({_safe_source_label(it['source'], self.allow_urls)}) {it['title']} | {it['desc']}"
+            + (f" | {it['link']}" if self.allow_urls and it.get("link") else "")
             for i, it in enumerate(items, 1)
         )
         prompt = f"以下是刚抓取的今日 AI 与科技一手热点，请挑出最值得关注的 4~6 条用你的口吻精炼解读。{url_rule}\n\n{raw}"
@@ -1116,7 +1148,8 @@ class SoulAgent:
             return "刚替你扫了一圈，全是废话，没一个值得捡的羊毛。" if self.is_eva else f"{self.name}刚去逛了一圈社区，眼下还没看到特别划算的新羊毛呢。"
         url_rule = "保留可点击裸网址，严禁 Markdown 符号。" if self.allow_urls else "绝对不要输出任何 http/https 网址或 Markdown 符号。"
         raw = "\n".join(
-            f"[{i}] ({it['source']}) {it['title']} | {it['desc']}" + (f" | {it['link']}" if self.allow_urls and it.get("link") else "")
+            f"[{i}] ({_safe_source_label(it['source'], self.allow_urls)}) {it['title']} | {it['desc']}"
+            + (f" | {it['link']}" if self.allow_urls and it.get("link") else "")
             for i, it in enumerate(items, 1)
         )
         prompt = f"以下是用户主动要求拉取的社区最新羊毛与优惠线索，请挑出最值当的 3~6 条精简汇报。{url_rule}\n\n{raw}"

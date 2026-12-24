@@ -132,10 +132,17 @@ class TestNewsAndDeals(unittest.TestCase):
 
 class TestCoreAndSoulAgent(unittest.TestCase):
     def test_sanitizers_ssrf_media_and_guard(self):
-        qq_out = core.sanitize_for_qq("### **标题** `code` https://example.com/a [点我](https://a.com)")
-        self.assertNotIn("https://", qq_out)
+        qq_out = core.sanitize_for_qq(
+            "### **标题** `code` https://example.com/a HTTPS://openai.com/news/1 [点我](HTTP://a.com) "
+            "//cdn.example.com/x www.v2ex.com github.com/PHOENIX-collab-bot/Una t.me/demo linux.do | Python 3.11 bot.py Node.js"
+        )
+        for blocked in ("https://", "HTTPS://", "HTTP://", "example.com", "openai.com", "v2ex.com", "github.com", "t.me", "linux.do"):
+            self.assertNotIn(blocked, qq_out)
         self.assertNotIn("**", qq_out)
         self.assertNotIn("###", qq_out)
+        for kept in ("Python 3.11", "bot.py", "Node.js"):
+            self.assertIn(kept, qq_out)
+        self.assertNotIn(".", core._safe_source_label("www.v2ex.com", allow_urls=False))
 
         # P1-4: 嵌套/截断/孤立 DSML 闭合标签彻底清除，确保空回复兜底重试不被击穿
         nested_dsml = (

@@ -406,13 +406,17 @@ if botpy is not None:
                 if msg_id:
                     RAW_ATTACHMENTS_CACHE.pop(msg_id, None)
 
-            await message._api.post_c2c_message(
-                openid=uid,
-                msg_type=0,
-                msg_id=message.id,
-                msg_seq=int(time.time() * 1000) % 100000000,
-                content=sanitize_for_qq(reply),
-            )
+            clean_content = sanitize_for_qq(reply) or f"{BOT_NAME}刚刚整理思路卡了一下，再发一次好吗？"
+            try:
+                await message._api.post_c2c_message(
+                    openid=uid,
+                    msg_type=0,
+                    msg_id=message.id,
+                    msg_seq=int(time.time() * 1000) % 100000000,
+                    content=clean_content,
+                )
+            except Exception as e:
+                print(f"[QQ SEND ERR] {type(e).__name__}: {e}")
 
 
 def main():
