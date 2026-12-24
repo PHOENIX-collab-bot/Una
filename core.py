@@ -7,6 +7,7 @@ import os
 import random
 import re
 import shutil
+import socket
 import subprocess
 import tempfile
 import time
@@ -14,7 +15,7 @@ import wave
 from collections import defaultdict, deque
 from pathlib import Path
 from typing import Awaitable, Callable
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import httpx
 
@@ -133,23 +134,70 @@ def sanitize_for_qq(text: str) -> str:
     return (t[:1420] + "\n…" if len(t) > 1450 else t).strip()
 
 
+_NON_CANONICAL_NUMERIC_LABEL = re.compile(r"^(?:[0-9]+|0[xX][0-9a-fA-F]+)$")
+
+
+def _is_public_ip(ip) -> bool:
+    mapped = getattr(ip, "ipv4_mapped", None)
+    if mapped is not None:
+        ip = mapped
+    return bool(ip.is_global and not ip.is_multicast)
+
+
 def is_safe_public_url(url: str) -> bool:
     try:
         parsed = urlparse(url)
         if parsed.scheme not in ("http", "https") or not parsed.hostname:
             return False
-        host = parsed.hostname.lower()
-        if host in ("localhost", "127.0.0.1", "0.0.0.0", "::1") or host.endswith(".local"):
+        host = parsed.hostname.lower().rstrip(".")
+        if not host or "%" in host:
+            return False
+        if host in ("localhost", "localhost.localdomain", "127.0.0.1", "0.0.0.0", "::1") or host.endswith(
+            (".local", ".internal", ".localhost")
+        ):
             return False
         try:
             ip = ipaddress.ip_address(host)
-            if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
-                return False
+            return _is_public_ip(ip)
         except ValueError:
-            pass
+            labels = host.split(".")
+            if labels and all(_NON_CANONICAL_NUMERIC_LABEL.match(lb) for lb in labels):
+                return False
         return True
     except Exception:
         return False
+
+
+async def validate_public_url_async(url: str) -> bool:
+    """完整公网 URL 校验：包含静态校验 + 异步 DNS 解析全记录公网性校验（防重绑定/内网域名）"""
+    if not is_safe_public_url(url):
+        return False
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower().rstrip(".")
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        pass
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    try:
+        loop = asyncio.get_running_loop()
+        infos = await loop.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except Exception:
+        return False
+    if not infos:
+        return False
+    for info in infos:
+        sockaddr = info[4]
+        if not sockaddr:
+            return False
+        raw_ip = str(sockaddr[0]).split("%", 1)[0]
+        try:
+            if not _is_public_ip(ipaddress.ip_address(raw_ip)):
+                return False
+        except ValueError:
+            return False
+    return True
 
 
 class ApiGuardBlocked(RuntimeError):
@@ -201,14 +249,50 @@ async def stream_download_bytes(client: httpx.AsyncClient, url: str, max_bytes: 
     chunks = bytearray()
     async with client.stream("GET", url) as r:
         r.raise_for_status()
-        cl = r.headers.get("content-length", "")
-        if cl.isdigit() and int(cl) > max_bytes:
+        cl = (r.headers.get("content-length") or "").strip()
+        if cl.isascii() and cl.isdigit() and int(cl) > max_bytes:
             return None
         async for chunk in r.aiter_bytes():
             chunks.extend(chunk)
             if len(chunks) > max_bytes:
                 return None
     return bytes(chunks) if chunks else None
+
+
+async def safe_stream_download_bytes(
+    client: httpx.AsyncClient,
+    url: str,
+    max_bytes: int,
+    *,
+    max_redirects: int = 5,
+    headers: dict | None = None,
+) -> bytes | None:
+    """带逐跳 SSRF 校验的安全流式下载：禁用自动重定向，每跳均验证公网 IP 与 DNS"""
+    current_url = url
+    for _ in range(max_redirects + 1):
+        if not await validate_public_url_async(current_url):
+            return None
+        req_kw: dict = {"follow_redirects": False}
+        if headers:
+            req_kw["headers"] = headers
+        async with client.stream("GET", current_url, **req_kw) as r:
+            if r.status_code in (301, 302, 303, 307, 308):
+                loc = (r.headers.get("location") or "").strip()
+                if not loc:
+                    return None
+                current_url = urljoin(current_url, loc)
+                continue
+            r.raise_for_status()
+            cl = (r.headers.get("content-length") or "").strip()
+            if cl.isascii() and cl.isdigit() and int(cl) > max_bytes:
+                return None
+            chunks = bytearray()
+            async for chunk in r.aiter_bytes():
+                chunks.extend(chunk)
+                if len(chunks) > max_bytes:
+                    return None
+            return bytes(chunks) if chunks else None
+    return None
 
 
 def detect_image_mime(data: bytes) -> str | None:
@@ -404,7 +488,7 @@ async def _read_github_url(url: str) -> str | None:
 
 async def read_url(url: str, *, tavily_key: str = "") -> str:
     url = (url or "").strip().rstrip(".,;!?，。；！？)）]】>》")
-    if not is_safe_public_url(url):
+    if not await validate_public_url_async(url):
         return "该链接不是合法公网 http/https 网址，无法读取。"
 
     try:
@@ -430,15 +514,15 @@ async def read_url(url: str, *, tavily_key: str = "") -> str:
             pass
 
     ua = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/126.0 Safari/537.36"}
-    async with httpx.AsyncClient(timeout=22, follow_redirects=True, headers=ua) as client:
+    async with httpx.AsyncClient(timeout=22, follow_redirects=False, headers=ua) as client:
         try:
-            r = await client.get(f"https://r.jina.ai/{url}")
+            r = await client.get(f"https://r.jina.ai/{url}", follow_redirects=True)
             if r.status_code == 200 and len(r.text.strip()) > 80:
                 return f"【网页正文】\n{r.text.strip()[:6500]}"
         except Exception:
             pass
         try:
-            raw = await stream_download_bytes(client, url, max_bytes=2 * 1024 * 1024)
+            raw = await safe_stream_download_bytes(client, url, max_bytes=2 * 1024 * 1024)
             if raw:
                 text = re.sub(r"(?is)<(script|style|noscript).*?>.*?</\1>", " ", raw.decode("utf-8", errors="replace"))
                 text = " ".join(re.sub(r"<[^>]+>", " ", html.unescape(text)).split())[:5500]

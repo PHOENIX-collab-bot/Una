@@ -183,14 +183,16 @@ async def fetch_huggingface_papers(client: httpx.AsyncClient, limit: int = 5) ->
 
 
 async def fetch_rss_sources(client: httpx.AsyncClient, feed_urls: list[str], per_feed_limit: int = 8) -> list[dict]:
+    from core import safe_stream_download_bytes
+
     async def _one(url: str) -> list[dict]:
         u = (url or "").strip()
         if not u:
             return []
         source = urlparse(u).netloc or u
         try:
-            r = await client.get(u)
-            return parse_feed_xml(r.text, source, limit=per_feed_limit) if r.status_code == 200 else []
+            raw = await safe_stream_download_bytes(client, u, max_bytes=2 * 1024 * 1024)
+            return parse_feed_xml(raw.decode("utf-8", errors="replace"), source, limit=per_feed_limit) if raw else []
         except Exception as e:
             print(f"[RSS ERR] {source} -> {e}")
             return []

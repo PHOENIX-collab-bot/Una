@@ -20,6 +20,7 @@ from core import (
     is_safe_public_url,
     load_json,
     pilk,
+    safe_stream_download_bytes,
     sanitize_for_qq,
     stream_download_bytes,
     strip_dsml,
@@ -251,7 +252,7 @@ async def extract_qq_media(message) -> tuple[list[str], int, list[str], int]:
     failed_img = failed_voice = 0
     ua = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/126.0 Safari/537.36"}
 
-    async with httpx.AsyncClient(timeout=30, follow_redirects=True, headers=ua) as client:
+    async with httpx.AsyncClient(timeout=30, follow_redirects=False, headers=ua) as client:
         for att in atts:
             if _is_voice_att(att):
                 if len(voices) >= MAX_VOICES_PER_MSG:
@@ -263,7 +264,7 @@ async def extract_qq_media(message) -> tuple[list[str], int, list[str], int]:
                 payload = None
                 for u in (x for x in (wav_url, raw_url) if x):
                     try:
-                        data = await stream_download_bytes(client, u, MAX_AUDIO_BYTES)
+                        data = await safe_stream_download_bytes(client, u, MAX_AUDIO_BYTES)
                         if not data:
                             continue
                         fmt = detect_asr_audio_format(data)
@@ -298,7 +299,7 @@ async def extract_qq_media(message) -> tuple[list[str], int, list[str], int]:
                 if not url:
                     continue
                 try:
-                    data = await stream_download_bytes(client, url, MAX_IMAGE_BYTES)
+                    data = await safe_stream_download_bytes(client, url, MAX_IMAGE_BYTES)
                     mime = detect_image_mime(data) if data else None
                     if data and mime:
                         images.append(f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}")

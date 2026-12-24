@@ -140,6 +140,76 @@ class TestCoreAndSoulAgent(unittest.TestCase):
         self.assertTrue(core.is_safe_public_url("https://github.com/PHOENIX-collab-bot/Una"))
         self.assertFalse(core.is_safe_public_url("http://127.0.0.1:8787/admin"))
         self.assertFalse(core.is_safe_public_url("http://192.168.1.1/"))
+        # P0-1: 阿里云元数据 / CGNAT / 组播 / 非规范 IP / 尾点 localhost / 内网域名全部拦截
+        for bad_url in (
+            "http://100.100.100.200/latest/meta-data/",
+            "http://[::ffff:100.100.100.200]/",
+            "http://[::ffff:127.0.0.1]/",
+            "http://224.0.0.1/",
+            "http://2130706433/",
+            "http://0x7f000001/",
+            "http://127.1/",
+            "http://0177.0.0.1/",
+            "http://localhost./",
+            "http://metadata.google.internal/",
+            "http://host.docker.internal/",
+        ):
+            self.assertFalse(core.is_safe_public_url(bad_url), f"Should block SSRF URL: {bad_url}")
+
+        async def _test_ssrf_async():
+            loop = asyncio.get_running_loop()
+            fake_private_dns = AsyncMock(return_value=[(2, 1, 6, "", ("100.100.100.200", 80))])
+            with patch.object(loop, "getaddrinfo", fake_private_dns):
+                self.assertFalse(await core.validate_public_url_async("http://evil-rebind.example/"))
+
+            fake_public_dns = AsyncMock(return_value=[(2, 1, 6, "", ("93.184.216.34", 443))])
+            with patch.object(loop, "getaddrinfo", fake_public_dns):
+                self.assertTrue(await core.validate_public_url_async("https://public.example/doc"))
+
+                # 模拟 302 跳转至云元数据 -> 必须被逐跳拦截
+                class _FakeStreamResp:
+                    def __init__(self, status_code, headers=None, body=b""):
+                        self.status_code = status_code
+                        self.headers = headers or {}
+                        self._body = body
+
+                    async def __aenter__(self):
+                        return self
+
+                    async def __aexit__(self, *a):
+                        return False
+
+                    def raise_for_status(self):
+                        if self.status_code >= 400:
+                            raise RuntimeError(f"HTTP {self.status_code}")
+
+                    async def aiter_bytes(self):
+                        if self._body:
+                            yield self._body
+
+                class _FakeClient:
+                    def __init__(self, responses):
+                        self._responses = list(responses)
+                        self.seen = []
+
+                    def stream(self, method, url, **kw):
+                        self.seen.append((url, kw.get("follow_redirects")))
+                        return self._responses.pop(0)
+
+                c_block = _FakeClient([_FakeStreamResp(302, {"location": "http://169.254.169.254/latest/meta-data/"})])
+                self.assertIsNone(await core.safe_stream_download_bytes(c_block, "https://public.example/hop", 1024))
+                self.assertEqual(len(c_block.seen), 1)
+                self.assertFalse(c_block.seen[0][1])
+
+                c_ok = _FakeClient(
+                    [
+                        _FakeStreamResp(302, {"location": "/final"}),
+                        _FakeStreamResp(200, {"content-length": "5"}, b"hello"),
+                    ]
+                )
+                self.assertEqual(await core.safe_stream_download_bytes(c_ok, "https://public.example/start", 1024), b"hello")
+
+        asyncio.run(_test_ssrf_async())
 
         self.assertEqual(core.detect_image_mime(b"\x89PNG\r\n\x1a\n1234"), "image/png")
         self.assertEqual(core.detect_asr_audio_format(b"OggS1234"), ("voice.ogg", "audio/ogg"))
