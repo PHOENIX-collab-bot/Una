@@ -143,6 +143,9 @@ async def safe_chat_completion(**kwargs):
     kwargs.setdefault("timeout", 45)
     try:
         resp = await llm_client.chat.completions.create(**kwargs)
+        choices = getattr(resp, "choices", None)
+        if not choices or getattr(choices[0], "message", None) is None:
+            raise RuntimeError("LLM returned empty choices")
         api_guard.record_success()
         return resp
     except Exception as e:

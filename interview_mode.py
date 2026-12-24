@@ -80,6 +80,10 @@ _LEAK_MARKERS = (
     '"clarify_reply"',
     '"attack_vectors"',
     '"resume_card"',
+    '"jd_card"',
+    '"tech_stack"',
+    '"dimension"',
+    '"domain"',
     '"verdict_text"',
     '"new_weaknesses"',
 )
@@ -362,18 +366,27 @@ def extract_document_text(data: bytes, filename: str = "", mime_type: str = "") 
     return "", f"暂不支持该文件格式（{ext or mime or '未知'}），目前支持 .pdf / .docx / .md / .txt 文档。"
 
 
+_JSON_ESC_MAP = {
+    '"': '"',
+    "\\": "\\",
+    "/": "/",
+    "b": "\b",
+    "f": "\f",
+    "n": "\n",
+    "r": "\r",
+    "t": "\t",
+}
+
+
 def _unescape_json_string_fragment(frag: str) -> str:
+    # 若被 max_tokens 截断在奇数个反斜杠上，先去掉末尾孤立反斜杠
+    trailing_bs = len(frag) - len(frag.rstrip("\\"))
+    cleaned = frag[:-1] if trailing_bs % 2 == 1 else frag
     try:
-        return json.loads(f'"{frag}"')
+        return json.loads(f'"{cleaned}"')
     except Exception:
-        cleaned = frag.rstrip("\\")
-        return (
-            cleaned.replace('\\"', '"')
-            .replace("\\n", "\n")
-            .replace("\\r", "\r")
-            .replace("\\t", "\t")
-            .replace("\\\\", "\\")
-        )
+        # 单遍正则反转义，防止先替换 \n 再替换 \\ 破坏字面量 \\n
+        return re.sub(r'\\(["\\/bfnrt])', lambda m: _JSON_ESC_MAP[m.group(1)], cleaned)
 
 
 def _extract_safe_json_and_reply(
@@ -401,7 +414,7 @@ def _extract_safe_json_and_reply(
                 val = str(parsed.get(reply_key) or "").strip()
                 if val and not any(mk in val for mk in _LEAK_MARKERS):
                     return parsed, val
-                if val == "" and reply_key not in parsed:
+                if val == "":
                     return parsed, fallback_reply
         except Exception:
             pass
@@ -423,11 +436,10 @@ def _extract_safe_json_and_reply(
         if extracted and not any(mk in extracted for mk in _LEAK_MARKERS):
             return partial, extracted
 
-    # 兼容末尾被 max_tokens 截断、缺少闭合引号的 reply 字段
-    trunc_m = re.search(rf'"{re.escape(reply_key)}"\s*:\s*"((?:[^"\\]|\\.)+)$', stripped)
+    # 兼容末尾被 max_tokens 截断（含截断在孤立反斜杠上）、缺少闭合引号的 reply 字段
+    trunc_m = re.search(rf'"{re.escape(reply_key)}"\s*:\s*"((?:[^"\\]|\\.)*\\?)$', stripped)
     if trunc_m:
         extracted = _unescape_json_string_fragment(trunc_m.group(1)).strip()
-        # 剔除可能残留的尾部 JSON 闭合碎片
         extracted = re.sub(r'"\s*\}\s*$', "", extracted).strip()
         if extracted and not any(mk in extracted for mk in _LEAK_MARKERS):
             return partial, extracted

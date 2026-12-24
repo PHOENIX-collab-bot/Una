@@ -1060,43 +1060,68 @@ class SoulAgent:
 
         tools = self._tools_schema()
         reply = ""
+        resp = None
         for _ in range(4):
             resp = await self.safe_chat_completion(
                 model=self.llm_model, messages=messages, tools=tools, tool_choice="auto", temperature=0.82 if self.is_eva else 0.78
             )
-            msg = resp.choices[0].message
+            choices = getattr(resp, "choices", None) or []
+            msg = getattr(choices[0], "message", None) if choices else None
+            if msg is None:
+                break
             if not msg.tool_calls:
                 reply = strip_dsml(msg.content or "")
                 break
-            messages.append(
-                {
-                    "role": "assistant",
-                    "content": msg.content or "",
-                    "tool_calls": [
-                        {
-                            "id": tc.id,
-                            "type": "function",
-                            "function": {"name": tc.function.name, "arguments": tc.function.arguments},
-                        }
-                        for tc in msg.tool_calls
-                    ],
-                }
-            )
+
+            parsed_calls: list[tuple[object, dict | None, str]] = []
+            serialized_tcs: list[dict] = []
             for tc in msg.tool_calls:
-                try:
-                    args = json.loads(tc.function.arguments or "{}")
-                except Exception:
-                    args = {}
-                result = await self._execute_tool(user_id, tc.function.name, args)
+                raw_args = tc.function.arguments
+                parsed_args: dict | None = None
+                arg_err = ""
+                if raw_args is None or (isinstance(raw_args, str) and not raw_args.strip()):
+                    parsed_args = {}
+                else:
+                    try:
+                        loaded = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
+                        if isinstance(loaded, dict):
+                            parsed_args = loaded
+                        else:
+                            arg_err = "工具参数必须是合法 JSON 对象，请修正参数后重试或直接回答。"
+                    except Exception:
+                        arg_err = "工具参数 JSON 格式非法，请修正参数后重试或直接回答。"
+                safe_args_str = json.dumps(parsed_args if parsed_args is not None else {}, ensure_ascii=False)
+                serialized_tcs.append(
+                    {
+                        "id": tc.id,
+                        "type": "function",
+                        "function": {"name": tc.function.name, "arguments": safe_args_str},
+                    }
+                )
+                parsed_calls.append((tc, parsed_args, arg_err))
+
+            messages.append({"role": "assistant", "content": msg.content or "", "tool_calls": serialized_tcs})
+            for tc, parsed_args, arg_err in parsed_calls:
+                if parsed_args is None:
+                    result = arg_err
+                else:
+                    try:
+                        result = await self._execute_tool(user_id, tc.function.name, parsed_args)
+                    except Exception as e:
+                        print(f"[TOOL ERR:{self.soul_kind}:{tc.function.name}] {type(e).__name__}: {e}")
+                        result = f"工具 {tc.function.name} 临时执行异常，请基于已有信息直接自然回应。"
                 messages.append({"role": "tool", "tool_call_id": tc.id, "content": result})
         else:
             resp = await self.safe_chat_completion(model=self.llm_model, messages=messages, temperature=0.8)
-            reply = strip_dsml(resp.choices[0].message.content or "")
+            choices = getattr(resp, "choices", None) or []
+            msg = getattr(choices[0], "message", None) if choices else None
+            reply = strip_dsml((msg.content if msg else "") or "")
 
         if not reply:
             raw_preview = ""
             try:
-                raw_preview = repr((resp.choices[0].message.content or "")[:120])
+                choices = getattr(resp, "choices", None) or []
+                raw_preview = repr(((choices[0].message.content if choices else "") or "")[:120])
             except Exception:
                 pass
             print(
@@ -1107,7 +1132,9 @@ class SoulAgent:
                 retry_resp = await self.safe_chat_completion(
                     model=self.llm_model, messages=messages, temperature=0.72
                 )
-                reply = strip_dsml(retry_resp.choices[0].message.content or "")
+                r_choices = getattr(retry_resp, "choices", None) or []
+                r_msg = getattr(r_choices[0], "message", None) if r_choices else None
+                reply = strip_dsml((r_msg.content if r_msg else "") or "")
             except Exception as e:
                 print(f"[CHAT RETRY ERR:{self.soul_kind}] {e}")
 
@@ -1140,7 +1167,9 @@ class SoulAgent:
             ],
             temperature=0.75,
         )
-        return strip_dsml(resp.choices[0].message.content or "")
+        choices = getattr(resp, "choices", None) or []
+        out = strip_dsml((choices[0].message.content if choices and getattr(choices[0], "message", None) else "") or "")
+        return out or ("早报生成刚抽风了，稍后再发 /news 试试。" if self.is_eva else f"{self.name}整理早报时稍微走了下神，稍后再发 /news 试试好吗？")
 
     async def build_deals_digest(self, user_id: str) -> str:
         items = await collect_deals(self.deal_rss_feeds or None, self.deal_keywords or None)
@@ -1161,7 +1190,9 @@ class SoulAgent:
             ],
             temperature=0.72,
         )
-        return strip_dsml(resp.choices[0].message.content or "")
+        choices = getattr(resp, "choices", None) or []
+        out = strip_dsml((choices[0].message.content if choices and getattr(choices[0], "message", None) else "") or "")
+        return out or ("羊毛简报刚生成空了，稍后再发 /deals 试试。" if self.is_eva else f"{self.name}汇总优惠线索时刚走神了，稍后再试一次好吗？")
 
     def format_help(self) -> str:
         interview_line = (

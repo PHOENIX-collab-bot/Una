@@ -274,7 +274,11 @@ async def run_cat_forage(agent, user_id: str, *, autonomous: bool = False) -> st
         ],
         temperature=0.85,
     )
-    return agent.clean_reply(resp.choices[0].message.content or "")
+    out = agent.clean_reply(resp.choices[0].message.content or "")
+    if not out:
+        url_tail = f" {item['url']}" if (agent.allow_urls and item.get("url")) else ""
+        out = f"刚从冷门角落叼回一条「{item['title']}」：{item['summary'][:120]}{url_tail}"
+    return out
 
 
 async def maybe_run_cat_tick(
@@ -431,6 +435,8 @@ async def start_debate(agent, user_id: str, explicit_topic: str = "", *, ambush:
         temperature=0.8,
     )
     opening = agent.clean_reply(resp.choices[0].message.content or "")
+    if not opening:
+        opening = f"先挑战你的观点「{belief}」：请拿出可验证的反例或长期量化证据，别只靠直觉站队（共 {DEBATE_MAX_ROUNDS} 回合，发 /stop 可提前结案）。"
 
     sess = {
         "topic": belief,
@@ -540,6 +546,8 @@ async def continue_debate(agent, user_id: str, user_text: str) -> str:
         temperature=0.8,
     )
     counter = agent.clean_reply(resp.choices[0].message.content or "")
+    if not counter:
+        counter = f"别绕开核心前提，把你刚才论点的边界条件和反例补齐（第 {next_round}/{max_r} 回合）。"
     work_sess["transcript"].append({"role": "attacker", "text": counter})
     work_sess["updated_at"] = time.time()
     agent.state.setdefault("active_debate", {})[user_id] = work_sess

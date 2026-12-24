@@ -1025,6 +1025,26 @@ class TestInterviewMode(unittest.TestCase):
         self.assertNotIn("spotted_flaw", r3)
         self.assertNotIn("胡编乱造", r3)
 
+        # P1-10: 单遍反转义保真 \\n、尾随 \ 截断恢复、空 reply 保留结构字段、以及带前缀的破损 jd_card 拦截
+        self.assertEqual(interview_mode._unescape_json_string_fragment(r"foo\\nbar"), r"foo\nbar")
+        _, r_bs = interview_mode._extract_safe_json_and_reply(
+            '{"action": "drill", "reply": "请分析日志路径 C:\\\\var\\\\',
+            "兜底提问",
+        )
+        self.assertIn("日志路径", r_bs)
+        p_empty, r_empty = interview_mode._extract_safe_json_and_reply(
+            '{"spotted_flaw": "缺压测数据", "reply": ""}',
+            "兜底提问",
+        )
+        self.assertEqual(p_empty.get("spotted_flaw"), "缺压测数据")
+        self.assertEqual(r_empty, "兜底提问")
+        _, r_jd_leak = interview_mode._extract_safe_json_and_reply(
+            '分析如下：\n{"jd_card": "高级后端", "tech_stack": ["Go"], "rev',
+            "建档兜底",
+            reply_key="review",
+        )
+        self.assertEqual(r_jd_leak, "建档兜底")
+
         # AC 8.2: Prompt 严格隔离自检（interview_mode.py 0 处调用 build_system_prompt，且 hard/easy 实质差异化）
         iv_src = (ROOT / "interview_mode.py").read_text(encoding="utf-8")
         self.assertNotIn("build_system_prompt(", iv_src)
@@ -1630,6 +1650,65 @@ class TestBotBootstrap(unittest.TestCase):
                 self.assertEqual(bot._resolve_data_dir(""), Path(bot.__file__).resolve().parent / "data")
                 self.assertEqual(bot._resolve_data_dir("   "), Path(bot.__file__).resolve().parent / "data")
                 self.assertEqual(bot._resolve_data_dir(td), Path(td))
+
+                # P1-10a: safe_chat_completion 遇空 choices 必须记入 api_guard 错误并抛异常（不绕过熔断）
+                async def _check_empty_choices():
+                    before_errs = bot.api_guard.consecutive_errors
+                    with patch.object(
+                        bot.llm_client.chat.completions,
+                        "create",
+                        AsyncMock(return_value=types.SimpleNamespace(choices=[])),
+                    ):
+                        with self.assertRaises(RuntimeError):
+                            await bot.safe_chat_completion(model="test", messages=[])
+                    self.assertEqual(bot.api_guard.consecutive_errors, before_errs + 1)
+                    bot.api_guard.record_success()
+
+                asyncio.run(_check_empty_choices())
+
+                # P1-10b: chat() 遇非 dict tool_calls.arguments ("null"/"[]") 与工具异常不崩盘
+                async def _check_bad_tool_args():
+                    rag_t = MemoryRAGStore(Path(td) / "tool_err.db", bot_name="Eva", user_nickname="测试者")
+                    mock_llm = AsyncMock(
+                        side_effect=[
+                            _fake_llm_resp(
+                                "",
+                                tool_calls=[
+                                    types.SimpleNamespace(
+                                        id="tc_bad",
+                                        function=types.SimpleNamespace(name="save_memory", arguments="null"),
+                                    ),
+                                    types.SimpleNamespace(
+                                        id="tc_boom",
+                                        function=types.SimpleNamespace(name="web_search", arguments='{"query": "test"}'),
+                                    ),
+                                ],
+                            ),
+                            _fake_llm_resp("虽然刚才工具出了点小状况，但我已经正常接住了。"),
+                        ]
+                    )
+                    ag = core.SoulAgent(
+                        soul_kind="eva",
+                        name="Eva",
+                        sister_name="Una",
+                        user_nickname="测试者",
+                        extra_persona="",
+                        rag=rag_t,
+                        sister_rag=None,
+                        state_file=Path(td) / "tool_err.json",
+                        llm_model="deepseek-flash",
+                        safe_chat_completion=mock_llm,
+                        api_guard=core.ApiSafetyGuard(),
+                        tavily_key="",
+                        ai_news_feeds=[],
+                        deal_rss_feeds=[],
+                        deal_keywords=[],
+                    )
+                    with patch.object(core, "web_search", AsyncMock(side_effect=RuntimeError("network down"))):
+                        ans = await ag.chat("tg:77", "帮我查一下")
+                    self.assertIn("正常接住了", ans)
+
+                asyncio.run(_check_bad_tool_args())
             finally:
                 if old_dir is None:
                     os.environ.pop("DATA_DIR", None)
